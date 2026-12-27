@@ -1,7 +1,19 @@
 # Build output: MSBuild writes objects, logs and libraries next to each project
+BUILD/
 Release/
 Debug/
 Xbox 360/
+Release_LTCG/
+Debug Xbox No Memory Tracking/
+Profile/
+Profile_FastCap/
+xbmc/interfaces/python/generated/
+tools/BuildDependencies/
+svn_rev.h
+saveimage.h
+saveimage.xbx
+titleimage.h
+titleimage.xbx
 *.log
 *.tlog
 
