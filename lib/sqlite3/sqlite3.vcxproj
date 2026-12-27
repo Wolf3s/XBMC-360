@@ -87,7 +87,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir)include;$(ProjectDir)include\wrapper;$(ProjectDir)source\ext\fts3;$(ProjectDir)source\ext\rtree;$(ProjectDir)source\ext\session;$(ProjectDir)source\ext\rbu;$(ProjectDir)source\ext\misc;$(ProjectDir)..\..\xbmc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir)include;$(ProjectDir)source\ext\fts3;$(ProjectDir)source\ext\rtree;$(ProjectDir)source\ext\session;$(ProjectDir)source\ext\rbu;$(ProjectDir)source\ext\misc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_DEBUG;_XBOX;_LIB;_ITERATOR_DEBUG_LEVEL=0;_HAS_ITERATOR_DEBUGGING=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ForcedIncludeFiles>config-xbox360.h</ForcedIncludeFiles>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -107,7 +107,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Release' or '$(Configuration)'=='Release_New' or '$(Configuration)'=='Release_LTCG'">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir)include;$(ProjectDir)include\wrapper;$(ProjectDir)source\ext\fts3;$(ProjectDir)source\ext\rtree;$(ProjectDir)source\ext\session;$(ProjectDir)source\ext\rbu;$(ProjectDir)source\ext\misc;$(ProjectDir)..\..\xbmc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir)include;$(ProjectDir)source\ext\fts3;$(ProjectDir)source\ext\rtree;$(ProjectDir)source\ext\session;$(ProjectDir)source\ext\rbu;$(ProjectDir)source\ext\misc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_XBOX;_LIB;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ForcedIncludeFiles>config-xbox360.h</ForcedIncludeFiles>
       <Optimization>MaxSpeed</Optimization>
@@ -126,7 +126,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='CodeAnalysis'">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir)include;$(ProjectDir)include\wrapper;$(ProjectDir)source\ext\fts3;$(ProjectDir)source\ext\rtree;$(ProjectDir)source\ext\session;$(ProjectDir)source\ext\rbu;$(ProjectDir)source\ext\misc;$(ProjectDir)..\..\xbmc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir)include;$(ProjectDir)source\ext\fts3;$(ProjectDir)source\ext\rtree;$(ProjectDir)source\ext\session;$(ProjectDir)source\ext\rbu;$(ProjectDir)source\ext\misc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_XBOX;_LIB;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ForcedIncludeFiles>config-xbox360.h</ForcedIncludeFiles>
       <Optimization>MaxSpeed</Optimization>
@@ -145,7 +145,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Profile' or '$(Configuration)'=='Profile_FastCap'">
     <ClCompile>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir)include;$(ProjectDir)include\wrapper;$(ProjectDir)source\ext\fts3;$(ProjectDir)source\ext\rtree;$(ProjectDir)source\ext\session;$(ProjectDir)source\ext\rbu;$(ProjectDir)source\ext\misc;$(ProjectDir)..\..\xbmc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)source;$(ProjectDir)include;$(ProjectDir)source\ext\fts3;$(ProjectDir)source\ext\rtree;$(ProjectDir)source\ext\session;$(ProjectDir)source\ext\rbu;$(ProjectDir)source\ext\misc;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_XBOX;_LIB;NDEBUG;PROFILE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ForcedIncludeFiles>config-xbox360.h</ForcedIncludeFiles>
       <Optimization>MaxSpeed</Optimization>
@@ -202,10 +202,6 @@
     <ClInclude Include="source\ext\rtree\sqlite3rtree.h" />
     <ClInclude Include="source\ext\rbu\sqlite3rbu.h" />
     <ClInclude Include="source\ext\session\sqlite3session.h" />
-    <!-- C++ wrapper headers -->
-    <ClInclude Include="include\wrapper\qry_dat.h" />
-    <ClInclude Include="include\wrapper\dataset.h" />
-    <ClInclude Include="include\wrapper\sqlitedataset.h" />
   </ItemGroup>
   <!-- ============================================================ -->
   <!-- Source files                                                  -->
@@ -315,16 +311,6 @@
     <ClCompile Include="source\ext\rbu\sqlite3rbu.c" />
     <!-- Extension source: Misc -->
     <ClCompile Include="source\ext\misc\stmt.c" />
-    <!-- C++ wrapper source -->
-    <ClCompile Include="source\wrapper\qry_dat.cpp">
-      <CompileAs>CompileAsCpp</CompileAs>
-    </ClCompile>
-    <ClCompile Include="source\wrapper\dataset.cpp">
-      <CompileAs>CompileAsCpp</CompileAs>
-    </ClCompile>
-    <ClCompile Include="source\wrapper\sqlitedataset.cpp">
-      <CompileAs>CompileAsCpp</CompileAs>
-    </ClCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
