@@ -206,6 +206,12 @@ if errorlevel 1 (
     set FAILED=1
 )
 
+SET DEST=BUILD
+SET COMPRESS=C:\Program Files\7-zip\7z.exe
+
+if %FAILED%==0 CALL :MAKE_BUILD %DEST% || set FAILED=1
+if %FAILED%==0 CALL :COMPRESS %DEST% || set FAILED=1
+
 :: --- Summary ---
 
 echo.
@@ -219,3 +225,59 @@ if %FAILED%==1 (
     echo ============================================
     exit /b 0
 )
+
+:MAKE_BUILD
+
+  IF EXIST %~1 RMDIR %~1 /S /Q
+  MKDIR %~1 || EXIT /B 1
+
+  ECHO Copying files to %~1 ...
+
+  COPY /Y %CONFIG%\xbmc360.xex %~1\default.xex || EXIT /B 1
+
+  ECHO .svn>exclude.txt
+  ECHO Thumbs.db>>exclude.txt
+  ECHO Desktop.ini>>exclude.txt
+  ECHO dsstdfx.bin>>exclude.txt
+  ECHO Splash_2007.png>>exclude.txt
+  ECHO Splash_2008.png>>exclude.txt
+  ECHO Splash_2014.png>>exclude.txt
+  ECHO exclude.txt>>exclude.txt
+  ECHO version.txt>>exclude.txt
+  ECHO addons\script.python.tools>>exclude.txt
+
+  mkdir %~1\home
+  xcopy userdata %~1\home\userdata /E /Q /I /Y /EXCLUDE:exclude.txt || EXIT /B 1
+  xcopy *.txt %~1 /EXCLUDE:exclude.txt
+
+  cd "addons/skin.estuary" || EXIT /B 1
+  CALL build.bat --target x360 || EXIT /B 1
+  cd ..\..
+  xcopy "addons/skin.estuary\BUILD\skin.estuary" "%~1\addons\skin.estuary" /E /Q /I /Y /EXCLUDE:exclude.txt || EXIT /B 1
+
+  ECHO addons\skin>>exclude.txt
+  xcopy addons %~1\addons /E /Q /I /Y /EXCLUDE:exclude.txt || EXIT /B 1
+  xcopy system %~1\system /E /Q /I /Y /EXCLUDE:exclude.txt || EXIT /B 1
+  xcopy media   %~1\media   /E /Q /I /Y /EXCLUDE:exclude.txt || EXIT /B 1
+  IF EXIST updater.xex (
+    xcopy updater.xex %~1 /Y /Q
+  )
+
+  del exclude.txt
+  GOTO:EOF
+
+
+:COMPRESS
+  ECHO ------------------------------------------------------------
+  ECHO Compressing build to Xodi.zip file...
+  ECHO ------------------------------------------------------------
+  IF EXIST "%COMPRESS%" (
+    DEL Xodi.zip
+    DEL Xodi.tar
+    "%COMPRESS%" a Xodi.zip "%~1" || EXIT /B 1
+    "%COMPRESS%" a Xodi.tar "%~1" || EXIT /B 1
+  ) ELSE (
+    ECHO 7-Zip not installed!  Skipping compression...
+  )
+  ECHO ------------------------------------------------------------
+  GOTO:EOF
