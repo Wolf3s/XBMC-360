@@ -150,10 +150,10 @@ Add these files to your `xbmc360.vcxproj`:
 
 ```xml
 <!-- In the ClCompile ItemGroup -->
-<ClCompile Include="guilib\TextureBundle.cpp" />
-<ClCompile Include="guilib\minilzo.cpp" />
+<ClCompile Include="xbmc\guilib\TextureBundle.cpp" />
+<ClCompile Include="xbmc\utils\minilzo.cpp" />
 
 <!-- In the ClInclude ItemGroup -->
-<ClInclude Include="guilib\TextureBundle.h" />
-<ClInclude Include="guilib\minilzo.h" />
+<ClInclude Include="xbmc\guilib\TextureBundle.h" />
+<ClInclude Include="xbmc\utils\minilzo.h" />
 ```
