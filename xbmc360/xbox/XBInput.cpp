@@ -8,6 +8,8 @@
 //--------------------------------------------------------------------------------------
 
 #include "XBInput.h"
+#include <algorithm>
+#include <limits.h>
 
 //--------------------------------------------------------------------------------------
 // Globals
@@ -15,6 +17,10 @@
 
 // Instance of static member variables
 GAMEPAD   Input::m_Gamepads[4];
+
+// CInputManager applies Xodi's configured deadzone after merging all controllers.
+SHORT GAMEPAD::LEFT_THUMB_DEADZONE = 0;
+SHORT GAMEPAD::RIGHT_THUMB_DEADZONE = 0;
 
 //--------------------------------------------------------------------------------------
 // Name: ConvertThumbstickValue()
@@ -124,9 +130,7 @@ VOID Input::GetInput( GAMEPAD* pGamepads )
 //--------------------------------------------------------------------------------------
 SHORT Input::ClampToShort(INT input)
 {
-    // Use min/max from windef.h. Define NOMINMAX if you don't want these
-    // macros defined.
-    input = min(input, SHRT_MAX);
-    input = max(input, SHRT_MIN);
+    input = std::min(input, SHRT_MAX);
+    input = std::max(input, SHRT_MIN);
     return (SHORT)input;
 }

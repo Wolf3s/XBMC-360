@@ -1,72 +1,76 @@
-#ifndef CLABELFORMATTER_H
-#define CLABELFORMATTER_H
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-#include "utils\StdString.h"
+#pragma once
+
+#include <string>
 #include <vector>
 
 namespace MUSIC_INFO
 {
-	class CMusicInfoTag;
+  class CMusicInfoTag;
 }
 
-class CFileItem; // Forward
+class CFileItem;  // forward
 
-typedef struct _LABEL_MASKS
+struct LABEL_MASKS
 {
-	_LABEL_MASKS(const CStdString& strLabelFile="", const CStdString& strLabel2File="", const CStdString& strLabelFolder="", const CStdString& strLabel2Folder="")
-	{
-		m_strLabelFile = strLabelFile;
-		m_strLabel2File = strLabel2File;
-		m_strLabelFolder = strLabelFolder;
-		m_strLabel2Folder = strLabel2Folder;
-	}
-	
-	CStdString m_strLabelFile;
-	CStdString m_strLabel2File;
-	CStdString m_strLabelFolder;
-	CStdString m_strLabel2Folder;
-} LABEL_MASKS;
+  LABEL_MASKS(const std::string& strLabelFile="", const std::string& strLabel2File="", const std::string& strLabelFolder="", const std::string& strLabel2Folder="") :
+    m_strLabelFile(strLabelFile),
+    m_strLabel2File(strLabel2File),
+    m_strLabelFolder(strLabelFolder),
+    m_strLabel2Folder(strLabel2Folder)
+  {}
+  std::string m_strLabelFile;
+  std::string m_strLabel2File;
+  std::string m_strLabelFolder;
+  std::string m_strLabel2Folder;
+};
 
 class CLabelFormatter
 {
 public:
-	CLabelFormatter(const CStdString &mask, const CStdString &mask2);
+  CLabelFormatter(const std::string &mask, const std::string &mask2);
 
-	void FormatLabel(CFileItem *item) const;
-	void FormatLabel2(CFileItem *item) const;
-	void FormatLabels(CFileItem *item) const // Convenient shorthand
-	{
-		FormatLabel(item);
-		FormatLabel2(item);
-	}
+  void FormatLabel(CFileItem *item) const;
+  void FormatLabel2(CFileItem *item) const;
+  void FormatLabels(CFileItem *item) const // convenient shorthand
+  {
+    FormatLabel(item);
+    FormatLabel2(item);
+  }
 
-	bool FillMusicTag(const CStdString &fileName, MUSIC_INFO::CMusicInfoTag *tag) const;
+  bool FillMusicTag(const std::string &fileName, MUSIC_INFO::CMusicInfoTag *tag) const;
 
 private:
-	class CMaskString
-	{
-	public:
-		CMaskString(const CStdString &prefix, char content, const CStdString &postfix)
-		{
-			m_prefix = prefix; m_content = content; m_postfix = postfix;
-		};
-		CStdString m_prefix;
-		CStdString m_postfix;
-		char m_content;
-	};
+  class CMaskString
+  {
+  public:
+    CMaskString(const std::string &prefix, char content, const std::string &postfix) :
+      m_prefix(prefix),
+      m_postfix(postfix),
+      m_content(content)
+    {};
+    std::string m_prefix;
+    std::string m_postfix;
+    char m_content;
+  };
 
-	// Functions for assembling the mask vectors
-	void AssembleMask(unsigned int label, const CStdString &mask);
-	void SplitMask(unsigned int label, const CStdString &mask);
+  // functions for assembling the mask vectors
+  void AssembleMask(unsigned int label, const std::string &mask);
+  void SplitMask(unsigned int label, const std::string &mask);
 
-	// Functions for retrieving content based on our mask vectors
-	CStdString GetContent(unsigned int label, const CFileItem *item) const;
-	CStdString GetMaskContent(const CMaskString &mask, const CFileItem *item) const;
-	void FillMusicMaskContent(const char mask, const CStdString &value, MUSIC_INFO::CMusicInfoTag *tag) const;
+  // functions for retrieving content based on our mask vectors
+  std::string GetContent(unsigned int label, const CFileItem *item) const;
+  std::string GetMaskContent(const CMaskString &mask, const CFileItem *item) const;
+  void FillMusicMaskContent(const char mask, const std::string &value, MUSIC_INFO::CMusicInfoTag *tag) const;
 
-	std::vector<CStdString> m_staticContent[2];
-	std::vector<CMaskString> m_dynamicContent[2];
-	bool m_hideFileExtensions;
+  std::vector<std::string>   m_staticContent[2];
+  std::vector<CMaskString>  m_dynamicContent[2];
+  bool                 m_hideFileExtensions;
 };
-
-#endif //CLABELFORMATTER_H

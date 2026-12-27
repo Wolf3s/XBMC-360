@@ -1,118 +1,138 @@
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #pragma once
 
-#include "utils/SingleLock.h"
-#include "utils/StdString.h"
-#include <xtl.h>
+#include "guilib/DirtyRegion.h"
+#include "threads/CriticalSection.h"
+#include "utils/ColorUtils.h"
 
-typedef uint32_t color_t;
+#include <boost/move/unique_ptr.hpp>
+#include <string>
+
+class CTexture;
 
 class CSlideShowPic
 {
 public:
-	enum DISPLAY_EFFECT { EFFECT_NONE = 0, EFFECT_FLOAT, EFFECT_ZOOM, EFFECT_RANDOM, EFFECT_NO_TIMEOUT };
-	enum TRANSISTION_EFFECT { TRANSISTION_NONE = 0, FADEIN_FADEOUT, CROSSFADE, TRANSISTION_ZOOM, TRANSISTION_ROTATE };
+  enum DISPLAY_EFFECT { EFFECT_NONE = 0, EFFECT_FLOAT, EFFECT_ZOOM, EFFECT_RANDOM, EFFECT_PANORAMA, EFFECT_NO_TIMEOUT };
+  enum TRANSITION_EFFECT { TRANSITION_NONE = 0, FADEIN_FADEOUT, CROSSFADE, TRANSITION_ZOOM, TRANSITION_ROTATE };
 
-	struct TRANSISTION
-	{
-		TRANSISTION_EFFECT type;
-		int start;
-		int length;
-	};
+  struct TRANSITION
+  {
+    TRANSITION() : type(TRANSITION_NONE), start(0), length(0) {}
 
-	CSlideShowPic();
-	~CSlideShowPic();
+    TRANSITION_EFFECT type;
+    int start;
+    int length;
+  };
 
-	void SetTexture(int iSlideNumber, LPDIRECT3DTEXTURE9 pTexture, int iWidth, int iHeight, int iRotate, DISPLAY_EFFECT dispEffect = EFFECT_RANDOM, TRANSISTION_EFFECT transEffect = FADEIN_FADEOUT);
-	void UpdateTexture(IDirect3DTexture9 *pTexture, int iWidth, int iHeight);
-	bool IsLoaded() const { return m_bIsLoaded;};
-	void UnLoad() {m_bIsLoaded = false;};
-	void Render();
-	void Close();
-	bool IsFinished() const { return m_bIsFinished;};
-	bool DrawNextImage() const { return m_bDrawNextImage;};
+  static boost::movelib::unique_ptr<CSlideShowPic> CreateSlideShowPicture();
 
-	int GetWidth() const { return (int)m_fWidth;};
-	int GetHeight() const { return (int)m_fHeight;};
+  CSlideShowPic();
+  virtual ~CSlideShowPic();
 
-	void Keep();
-	bool StartTransistion();
-	int GetTransistionTime(int iType) const;
-	void SetTransistionTime(int iType, int iTime);
+  void SetTexture(int iSlideNumber,
+                  boost::movelib::unique_ptr<CTexture> pTexture,
+                  DISPLAY_EFFECT dispEffect = EFFECT_RANDOM,
+                  TRANSITION_EFFECT transEffect = FADEIN_FADEOUT);
+  void UpdateTexture(boost::movelib::unique_ptr<CTexture> pTexture);
 
-	int SlideNumber() const { return m_iSlideNumber;};
+  bool IsLoaded() const { return m_bIsLoaded; }
+  void UnLoad() { m_bIsLoaded = false; }
+  void Process(unsigned int currentTime, CDirtyRegionList &dirtyregions);
+  void Render();
+  void Close();
+  void Reset(DISPLAY_EFFECT dispEffect = EFFECT_RANDOM, TRANSITION_EFFECT transEffect = FADEIN_FADEOUT);
+  DISPLAY_EFFECT DisplayEffect() const { return m_displayEffect; }
+  bool DisplayEffectNeedChange(DISPLAY_EFFECT newDispEffect) const;
+  bool IsStarted() const { return m_iCounter > 0; }
+  bool IsFinished() const { return m_bIsFinished; }
+  bool DrawNextImage() const { return m_bDrawNextImage; }
 
-	void Zoom(int iZoomAmount, bool immediate = false);
-	void Rotate(int iRotateAmount);
-	void Pause(bool bPause);
-	void SetInSlideshow(bool slideshow);
-	void SetOriginalSize(int iOriginalWidth, int iOriginalHeight, bool bFullSize);
-	bool FullSize() const { return m_bFullSize;};
-	int GetOriginalWidth();
-	int GetOriginalHeight();
+  int GetWidth() const { return (int)m_fWidth; }
+  int GetHeight() const { return (int)m_fHeight; }
 
-	void Move(float dX, float dY);
-	float GetZoom() const { return m_fZoomAmount;};
+  void Keep();
+  bool StartTransition();
+  int GetTransitionTime(int iType) const;
+  void SetTransitionTime(int iType, int iTime);
 
-	bool m_bIsComic;
+  int SlideNumber() const { return m_iSlideNumber; }
+
+  void Zoom(float fZoomAmount, bool immediate = false);
+  void Rotate(float fRotateAngle, bool immediate = false);
+  void Pause(bool bPause);
+  void SetInSlideshow(bool slideshow);
+  void SetOriginalSize(int iOriginalWidth, int iOriginalHeight, bool bFullSize);
+  bool FullSize() const { return m_bFullSize; }
+  int GetOriginalWidth();
+  int GetOriginalHeight();
+
+  void Move(float dX, float dY);
+  float GetZoom() const { return m_fZoomAmount; }
+
+  bool m_bIsComic;
+  bool m_bCanMoveHorizontally;
+  bool m_bCanMoveVertically;
+
+protected:
+  virtual void Render(float* x, float* y, CTexture* pTexture, UTILS::COLOR::Color color) = 0;
+
 private:
-	void Process();
-	void Render(float *x, float *y, IDirect3DTexture9 *pTexture, color_t color, _D3DFILLMODE fillmode = D3DFILL_SOLID );
-	void EnsureShaders(LPDIRECT3DDEVICE9 pDevice);
+  void SetTexture_Internal(int iSlideNumber,
+                           boost::movelib::unique_ptr<CTexture> pTexture,
+                           DISPLAY_EFFECT dispEffect = EFFECT_RANDOM,
+                           TRANSITION_EFFECT transEffect = FADEIN_FADEOUT);
+  void UpdateVertices(float cur_x[4], float cur_y[4], const float new_x[4], const float new_y[4], CDirtyRegionList &dirtyregions);
 
-	struct VERTEX
-	{
-		D3DXVECTOR4 p;
-		D3DCOLOR col;
-		FLOAT tu, tv;
-	};
+  boost::movelib::unique_ptr<CTexture> m_pImage;
 
-	int m_iOriginalWidth;
-	int m_iOriginalHeight;
-	int m_iSlideNumber;
-	bool m_bIsLoaded;
-	bool m_bIsFinished;
-	bool m_bDrawNextImage;
-	CStdString m_strFileName;
-	IDirect3DTexture9* m_pImage;
-	float m_fWidth;
-	float m_fHeight;
-	// Maximum texture coordinates (image size / texture size, handles
-	// power-of-two padded textures on the 360)
-	float m_fMaxU;
-	float m_fMaxV;
-	color_t m_alpha;
-	// Stuff relative to middle position
-	float m_fPosX;
-	float m_fPosY;
-	float m_fPosZ;
-	float m_fVelocityX;
-	float m_fVelocityY;
-	float m_fVelocityZ;
-	float m_fZoomAmount;
-	float m_fZoomLeft;
-	float m_fZoomTop;
-	// Transistion and display effects
-	DISPLAY_EFFECT m_displayEffect;
-	TRANSISTION m_transistionStart;
-	TRANSISTION m_transistionEnd;
-	TRANSISTION m_transistionTemp; // Used for rotations + zooms
-	float m_fAngle; // Angle (between 0 and 2pi to display the image)
-	float m_fTransistionAngle;
-	float m_fTransistionZoom;
-	int m_iCounter;
-	int m_iTotalFrames;
-	bool m_bPause;
-	bool m_bNoEffect;
-	bool m_bFullSize;
-	bool m_bTransistionImmediately;
+  int m_iOriginalWidth;
+  int m_iOriginalHeight;
+  int m_iSlideNumber;
+  bool m_bIsLoaded;
+  bool m_bIsFinished;
+  bool m_bDrawNextImage;
+  bool m_bIsDirty;
+  std::string m_strFileName;
+  float m_fWidth;
+  float m_fHeight;
+  UTILS::COLOR::Color m_alpha;
+  // stuff relative to middle position
+  float m_fPosX;
+  float m_fPosY;
+  float m_fPosZ;
+  float m_fVelocityX;
+  float m_fVelocityY;
+  float m_fVelocityZ;
+  float m_fZoomAmount;
+  float m_fZoomLeft;
+  float m_fZoomTop;
+  float m_ax[4], m_ay[4];
+  float m_sx[4], m_sy[4];
+  float m_bx[4], m_by[4];
+  float m_ox[4], m_oy[4];
 
-	// Shared shaders for rendering the quad (Xenon has no fixed function
-	// pipeline, modelled on CGUITextureD3D)
-	static IDirect3DVertexDeclaration9* s_pVertexDecl;
-	static IDirect3DVertexShader9*      s_pVertexShader;
-	static IDirect3DPixelShader9*       s_pPixelShader;       // textured
-	static IDirect3DPixelShader9*       s_pPixelShaderPlain;  // diffuse colour only
-	static bool                         s_bShadersAllocated;
+  // transition and display effects
+  DISPLAY_EFFECT m_displayEffect;
+  TRANSITION m_transitionStart;
+  TRANSITION m_transitionEnd;
+  TRANSITION m_transitionTemp; // used for rotations + zooms
+  float m_fAngle; // angle (between 0 and 2pi to display the image)
+  float m_fTransitionAngle;
+  float m_fTransitionZoom;
+  int m_iCounter;
+  int m_iTotalFrames;
+  bool m_bPause;
+  bool m_bNoEffect;
+  bool m_bFullSize;
+  bool m_bTransitionImmediately;
 
-	CCriticalSection m_textureAccess;
+  CCriticalSection m_textureAccess;
 };

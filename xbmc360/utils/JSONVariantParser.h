@@ -1,6 +1,6 @@
-﻿#pragma once
+#pragma once
 /*
- *      Copyright (C) 2005-2010 Team XBMC
+ *      Copyright (C) 2005-2013 Team XBMC
  *      http://www.xbmc.org
  *
  *  This Program is free software; you can redistribute it and/or modify
@@ -12,34 +12,57 @@
  *  but WITHOUT ANY WARRANTY; without even the implied warranty of
  *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with XBMC; see the file COPYING.  If not, write to
+ *  the Free Software Foundation, 675 Mass Ave, Cambridge, MA 02139, USA.
+ *  http://www.gnu.org/copyleft/gpl.html
+ *
  */
 
-#include "utils\Variant.h"
-#include <string>
+#include "system.h"
+#include "Variant.h"
+#include "jsoncpp/json/json.h"
 
-// Simple JSON parser (recursive descent) - replaces yajl dependency from Eden
+class IParseCallback
+{
+public:
+  virtual ~IParseCallback() { }
+
+  virtual void onParsed(CVariant *variant) = 0;
+};
+
+class CSimpleParseCallback : public IParseCallback
+{
+public:
+  virtual void onParsed(CVariant *variant) { m_parsed = *variant; }
+  CVariant &GetOutput() { return m_parsed; }
+
+private:
+  CVariant m_parsed;
+};
+
 class CJSONVariantParser
 {
 public:
-	static CVariant Parse(const char *json, unsigned int length);
-	static CVariant Parse(const std::string &json);
+  CJSONVariantParser(IParseCallback *callback);
+  ~CJSONVariantParser();
+
+  void push_buffer(const unsigned char *buffer, unsigned int length);
+
+  static CVariant Parse(const unsigned char *json, unsigned int length);
+
+  static CVariant Parse(const std::string& json);
 
 private:
-	static CVariant ParseValue(const char *&p, const char *end);
-	static CVariant ParseObject(const char *&p, const char *end);
-	static CVariant ParseArray(const char *&p, const char *end);
-	static std::string ParseString(const char *&p, const char *end);
-	static CVariant ParseNumber(const char *&p, const char *end);
-	static void SkipWhitespace(const char *&p, const char *end);
-};
+  static CVariant ConvertJsonValueToCVariant(const Json::Value &jsonValue);
 
-// Simple JSON writer - replaces yajl dependency from Eden
-class CJSONVariantWriter
-{
-public:
-	static std::string Write(const CVariant &value, bool compact = true);
+  IParseCallback *m_callback;
 
-private:
-	static void WriteValue(const CVariant &value, std::string &output, bool compact, int indent);
-	static void WriteString(const std::string &str, std::string &output);
+  CVariant m_parsedObject;
+  std::vector<CVariant *> m_parse;
+  std::string m_key;
+
+  Json::CharReaderBuilder readerBuilder;
+  Json::CharReader *reader;
 };

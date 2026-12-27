@@ -1,0 +1,37 @@
+<addons>
+  <addon>kodi.binary.global.filesystem</addon>
+  <addon>kodi.binary.global.main</addon>
+  <addon>kodi.binary.instance.screensaver</addon>
+  <addon>kodi.binary.instance.visualization</addon>
+  <addon>kodi.resource</addon>
+  <addon>metadata.albums.theaudiodb.com</addon>
+  <addon>metadata.artists.theaudiodb.com</addon>
+  <addon>metadata.common.fanart.tv</addon>
+  <addon>metadata.common.theaudiodb.com</addon>
+  <addon>metadata.common.themoviedb.org</addon>
+  <addon>metadata.generic.albums</addon>
+  <addon>metadata.generic.artists</addon>
+  <addon>metadata.local</addon>
+  <addon>metadata.musicvideos.theaudiodb.com</addon>
+  <addon>metadata.movies.themoviedb.org</addon>
+  <addon>metadata.themoviedb.org.python</addon>
+  <addon>metadata.tvshows.themoviedb.org</addon>
+  <addon>metadata.tvshows.themoviedb.org.python</addon>
+  <addon>metadata.programs.xbmc4gamers</addon>
+  <addon>repository.xodi.org</addon>
+  <addon>resource.images.weathericons.default</addon>
+  <addon>resource.language.en_gb</addon>
+  <addon>resource.uisounds.kodi</addon>
+  <addon>screensaver.xbmc.builtin.black</addon>
+  <addon>screensaver.xbmc.builtin.dim</addon>
+  <addon>skin.estuary</addon>
+  <addon>weather.xbmc.builtin</addon>
+  <addon>webinterface.default</addon>
+  <addon>xbmc.addon</addon>
+  <addon>xbmc.core</addon>
+  <addon>xbmc.gui</addon>
+  <addon>xbmc.json</addon>
+  <addon>xbmc.metadata</addon>
+  <addon>xbmc.python</addon>
+  <addon>xbmc.webinterface</addon>
+</addons>

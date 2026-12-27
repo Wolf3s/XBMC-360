@@ -1,101 +1,143 @@
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "GUIColorManager.h"
-#include "utils\log.h"
-#include "utils\URIUtils.h"
-#include "SkinInfo.h"
 
-CGUIColorManager g_colorManager;
+#include "addons/Skin.h"
+#include "filesystem/SpecialProtocol.h"
+#include "utils/ColorUtils.h"
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
+#include "utils/XBMCTinyXML.h"
+#include "utils/log.h"
 
-CGUIColorManager::CGUIColorManager(void)
-{
-}
+CGUIColorManager::CGUIColorManager(void) {}
 
 CGUIColorManager::~CGUIColorManager(void)
 {
-	Clear();
+  Clear();
 }
 
 void CGUIColorManager::Clear()
 {
-	m_colors.clear();
+  m_colors.clear();
 }
 
-// Load the color file in
-void CGUIColorManager::Load(const CStdString &colorFile)
+// load the color file in
+void CGUIColorManager::Load(const std::string &colorFile)
 {
-	Clear();
+  Clear();
 
-	// Load the global color map if it exists
-	TiXmlDocument xmlDoc;
-/*
-	if (xmlDoc.LoadFile(PTH_IC("special://xbmc/system/colors.xml"))) // TODO
-		LoadXML(xmlDoc);
-*/
-	// First load the default color map if it exists
-	CStdString path, basePath;
-	URIUtils::AddFileToFolder(g_SkinInfo.GetBaseDir(), "colors", basePath);
-	URIUtils::AddFileToFolder(basePath, "defaults.xml", path);
+  // load the global color map if it exists
+  CXBMCTinyXML xmlDoc;
+  if (xmlDoc.LoadFile(CSpecialProtocol::TranslatePathConvertCase("special://xbmc/system/colors.xml")))
+    LoadXML(xmlDoc);
 
-	if (xmlDoc.LoadFile(path))
-		LoadXML(xmlDoc);
+  // first load the default color map if it exists
+  std::string path = URIUtils::AddFileToFolder(g_SkinInfo->Path(), "colors", "defaults.xml");
 
-	// Now the color map requested
-	if (colorFile.CompareNoCase("SKINDEFAULT") == 0)
-		return; // Nothing to do
+  if (xmlDoc.LoadFile(CSpecialProtocol::TranslatePathConvertCase(path)))
+    LoadXML(xmlDoc);
 
-	URIUtils::AddFileToFolder(basePath, colorFile, path);
-	CLog::Log(LOGINFO, "Loading colors from %s", path.c_str());
+  // now the color map requested
+  if (StringUtils::EqualsNoCase(colorFile, "SKINDEFAULT"))
+    return; // nothing to do
 
-	if (xmlDoc.LoadFile(path))
-		LoadXML(xmlDoc);
+  path = URIUtils::AddFileToFolder(g_SkinInfo->Path(), "colors", colorFile);
+  if (!URIUtils::HasExtension(path))
+    path += ".xml";
+  CLog::Log(LOGINFO, "Loading colors from %s", path.c_str());
+
+  if (xmlDoc.LoadFile(path))
+    LoadXML(xmlDoc);
 }
 
-bool CGUIColorManager::LoadXML(TiXmlDocument &xmlDoc)
+bool CGUIColorManager::LoadXML(CXBMCTinyXML &xmlDoc)
 {
-	TiXmlElement* pRootElement = xmlDoc.RootElement();
+  TiXmlElement* pRootElement = xmlDoc.RootElement();
 
-	CStdString strValue = pRootElement->Value();
-	if (strValue != CStdString("colors"))
-	{
-		CLog::Log(LOGERROR, "color file doesnt start with <colors>");
-		return false;
-	}
+  std::string strValue = pRootElement->Value();
+  if (strValue != std::string("colors"))
+  {
+    CLog::Log(LOGERROR, "color file doesn't start with <colors>");
+    return false;
+  }
 
-	const TiXmlElement *color = pRootElement->FirstChildElement("color");
+  const TiXmlElement *color = pRootElement->FirstChildElement("color");
 
-	while (color)
-	{
-		if (color->FirstChild() && color->Attribute("name"))
-		{
-			color_t value = 0xffffffff;
-			sscanf(color->FirstChild()->Value(), "%x", (unsigned int*) &value);
-			CStdString name = color->Attribute("name");
-			iColor it = m_colors.find(name);
-			
-			if (it != m_colors.end())
-				(*it).second = value;
-			else
-				m_colors.insert(make_pair(name, value));
-		}
-		color = color->NextSiblingElement("color");
-	}
-
-	return true;
+  while (color)
+  {
+    if (color->FirstChild() && color->Attribute("name"))
+    {
+      UTILS::COLOR::Color value = 0xffffffff;
+      sscanf(color->FirstChild()->Value(), "%x", (unsigned int*) &value);
+      std::string name = color->Attribute("name");
+      std::map<std::string, UTILS::COLOR::Color>::iterator it = m_colors.find(name);
+      if (it != m_colors.end())
+        (*it).second = value;
+      else
+        m_colors.insert(make_pair(name, value));
+    }
+    color = color->NextSiblingElement("color");
+  }
+  return true;
 }
 
-// Lookup a color and return it's hex value
-color_t CGUIColorManager::GetColor(const CStdString &color) const
+// lookup a color and return it's hex value
+UTILS::COLOR::Color CGUIColorManager::GetColor(const std::string& color) const
 {
-	// Look in our color map
-	CStdString trimmed(color);
-	trimmed.TrimLeft("= ");
-	icColor it = m_colors.find(trimmed);
-	
-	if (it != m_colors.end())
-		return (*it).second;
+  // look in our color map
+  std::string trimmed(color);
+  StringUtils::TrimLeft(trimmed, "= ");
+  std::map<std::string, UTILS::COLOR::Color>::const_iterator it = m_colors.find(trimmed);
+  if (it != m_colors.end())
+    return (*it).second;
 
-	// Try converting hex directly
-	color_t value = 0;
-	sscanf(trimmed.c_str(), "%x", &value);
+  // try converting hex directly
+  UTILS::COLOR::Color value = 0;
+  sscanf(trimmed.c_str(), "%x", &value);
+  return value;
+}
 
-	return value;
+bool CGUIColorManager::LoadColorsListFromXML(
+    const std::string& filePath,
+    std::vector<std::pair<std::string, UTILS::COLOR::ColorInfo> >& colors,
+    bool sortColors)
+{
+  CLog::Log(LOGDEBUG, "Loading colors from file %s", filePath.c_str());
+  CXBMCTinyXML xmlDoc;
+  if (!xmlDoc.LoadFile(filePath))
+  {
+    CLog::Log(LOGERROR, "%s - Failed to load colors from file %s", __FUNCTION__, filePath.c_str());
+    return false;
+  }
+
+  TiXmlElement* pRootElement = xmlDoc.RootElement();
+  std::string strValue = pRootElement->Value();
+  if (strValue != std::string("colors"))
+  {
+    CLog::Log(LOGERROR, "%s - Color file doesn't start with <colors>", __FUNCTION__);
+    return false;
+  }
+
+  const TiXmlElement* xmlColor = pRootElement->FirstChildElement("color");
+  while (xmlColor)
+  {
+    if (xmlColor->FirstChild() && xmlColor->Attribute("name"))
+    {
+      colors.push_back(std::make_pair(xmlColor->Attribute("name"),
+                          UTILS::COLOR::MakeColorInfo(xmlColor->FirstChild()->Value())));
+    }
+    xmlColor = xmlColor->NextSiblingElement("color");
+  }
+
+  if (sortColors)
+    std::sort(colors.begin(), colors.end(), UTILS::COLOR::comparePairColorInfo);
+
+  return true;
 }

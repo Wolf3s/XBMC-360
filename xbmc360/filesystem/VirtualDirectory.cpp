@@ -1,15 +1,28 @@
-//#include "system.h" // TODO
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "VirtualDirectory.h"
-//#include "DirectoryFactory.h"
-#include "utils\Util.h"
-#include "Profile.h"
-#include "Settings.h"
+
 #include "Directory.h"
-//#include "DirectoryCache.h" 
-//#include "storage\DetectDVDType.h" // TODO
-#include "FileSystem\File.h"
+#include "DirectoryFactory.h"
 #include "FileItem.h"
-#include "utils\URIUtils.h"
+#include "ServiceBroker.h"
+#include "SourcesDirectory.h"
+#include "URL.h"
+#include "Util.h"
+#include "storage/DetectDVDType.h"
+#include "storage/MediaManager.h"
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
+
+#ifndef TARGET_X360
+#include "platform/xbox/filesystem/MemoryUnitManager.h"
+#endif
 
 using namespace XFILE;
 
@@ -18,197 +31,167 @@ namespace XFILE
 
 CVirtualDirectory::CVirtualDirectory(void)
 {
-	m_allowPrompting = true; // By default, prompting is allowed.
-	m_cacheDirectory = DIR_CACHE_ONCE; // By default, caching is done.
-	m_allowNonLocalSources = true;
+  m_flags = DIR_FLAG_ALLOW_PROMPT;
+  m_allowNonLocalSources = true;
 }
 
-CVirtualDirectory::~CVirtualDirectory(void)
-{
-}
+CVirtualDirectory::~CVirtualDirectory(void) {}
 
-// Add shares to the virtual directory
-// VECSOURCES Shares to add
-// CMediaSource, VECSOURCES
+/*!
+ \brief Add shares to the virtual directory
+ \param VECSOURCES Shares to add
+ \sa CMediaSource, VECSOURCES
+ */
 void CVirtualDirectory::SetSources(const VECSOURCES& vecSources)
 {
-	m_vecSources = vecSources;
+  m_vecSources = vecSources;
 }
 
-// Retrieve the shares or the content of a directory.
-// param strPath Specifies the path of the directory to retrieve or pass an empty string to get the shares.
-// param items Content of the directory.
-// return Returns \e true, if directory access is successfull.
-// note If \e strPath is an empty string, the share \e items have thumbnails and icons set, else the thumbnails
-//  and icons have to be set manually.
-bool CVirtualDirectory::GetDirectory(const CStdString& strPath, CFileItemList &items)
+/*!
+ \brief Retrieve the shares or the content of a directory.
+ \param strPath Specifies the path of the directory to retrieve or pass an empty string to get the shares.
+ \param items Content of the directory.
+ \return Returns \e true, if directory access is successful.
+ \note If \e strPath is an empty string, the share \e items have thumbnails and icons set, else the thumbnails
+    and icons have to be set manually.
+ */
+
+bool CVirtualDirectory::GetDirectory(const CURL& url, CFileItemList &items)
 {
-	return GetDirectory(strPath,items,true);
+  return GetDirectory(url, items, true, false);
 }
 
-bool CVirtualDirectory::GetDirectory(const CStdString& strPath, CFileItemList &items, bool bUseFileDirectories)
+bool CVirtualDirectory::GetDirectory(const CURL& url, CFileItemList &items, bool bUseFileDirectories, bool keepImpl)
 {
-	VECSOURCES shares;
-	GetSources(shares);
-	
-	if (!strPath.IsEmpty() && strPath != "files://")
-		return CDirectory::GetDirectory(strPath, items, m_strFileMask, bUseFileDirectories, m_allowPrompting, m_cacheDirectory, m_extFileInfo);
+  std::string strPath = url.Get();
+  int flags = m_flags;
+  if (!bUseFileDirectories)
+    flags |= DIR_FLAG_NO_FILE_DIRS;
+  if (!strPath.empty() && strPath != "files://")
+  {
+    CURL realURL = URIUtils::SubstitutePath(url);
+    if (!m_pDir)
+      m_pDir.reset(CDirectoryFactory::Create(realURL));
+    bool ret = CDirectory::GetDirectory(strPath, m_pDir, items, m_strFileMask, flags);
+    if (!keepImpl)
+      m_pDir.reset();
+    return ret;
+  }
 
-	// If strPath is blank, clear the list (to avoid parent items showing up)
-	if (strPath.IsEmpty())
-		items.Clear();
+  // if strPath is blank, clear the list (to avoid parent items showing up)
+  if (strPath.empty())
+    items.Clear();
 
-	// Return the root listing
-	items.SetPath(strPath);
+  // return the root listing
+  items.SetPath(strPath);
 
-	// Grab our shares
-	for (unsigned int i = 0; i < shares.size(); ++i)
-	{
-		CMediaSource& share = shares[i];
-		CFileItemPtr pItem(new CFileItem(share));
-		
-//		if (pItem->IsLastFM() || pItem->IsShoutCast() || (pItem->GetPath().Left(14).Equals("musicsearch://"))) // TODO
-//			pItem->SetCanQueue(false);
-		
-		CStdString strPathUpper = pItem->GetPath();
-		strPathUpper.ToUpper();
-
-		CStdString strIcon;
-		// We have the real DVD-ROM, set icon on disktype
-		if (share.m_iDriveType == CMediaSource::SOURCE_TYPE_DVD && share.m_strThumbnailImage.IsEmpty())
-		{
-//			CUtil::GetDVDDriveIcon( pItem->GetPath(), strIcon ); // TODO
-			// CDetectDVDMedia::SetNewDVDShareUrl() caches disc thumb as special://temp/dvdicon.tbn
-			CStdString strThumb = "special://temp/dvdicon.tbn";
-			
-			if (XFILE::CFile::Exists(strThumb))
-				pItem->SetThumbnailImage(strThumb);
-		}
-/*		else if (strPathUpper.Left(11) == "SOUNDTRACK:") // TODO
-			strIcon = "DefaultHardDisk.png";
-		else if (pItem->IsLastFM()
-			|| pItem->IsShoutCast()
-			|| pItem->IsVideoDb()
-			|| pItem->IsMusicDb()
-			|| pItem->IsPlugin()
-			|| pItem->IsPluginRoot()
-			|| pItem->GetPath() == "special://musicplaylists/"
-			|| pItem->GetPath() == "special://videoplaylists/"
-			|| pItem->GetPath() == "musicsearch://")
-		strIcon = "DefaultFolder.png";*/
-		else if (pItem->IsRemote())
-			strIcon = "DefaultNetwork.png";
-/*		else if (pItem->IsISO9660())
-			strIcon = "DefaultDVDRom.png";
-		else if (pItem->IsDVD())
-			strIcon = "DefaultDVDRom.png";
-		else if (pItem->IsCDDA())
-			strIcon = "DefaultCDDA.png";
-*/		else
-			strIcon = "DefaultHardDisk.png";
-
-		pItem->SetIconImage(strIcon);
-	
-		if (share.m_iHasLock == 2 && g_settings.GetMasterProfile().getLockMode() != LOCK_MODE_EVERYONE)
-			pItem->SetOverlayImage(CGUIListItem::ICON_OVERLAY_LOCKED);
-		else
-			pItem->SetOverlayImage(CGUIListItem::ICON_OVERLAY_NONE);
-
-		items.Add(pItem);
-	}
-	return true;
+  // grab our shares
+  VECSOURCES shares;
+  GetSources(shares);
+  CSourcesDirectory dir;
+  return dir.GetDirectory(shares, items);
 }
 
-// Is the share \e strPath in the virtual directory.
-// param strPath Share to test
-// return Returns \e true, if share is in the virtual directory.
-// note The parameter \e strPath can not be a share with directory. Eg. "iso9660://dir" will return \e false.
-// It must be "iso9660://".
-bool CVirtualDirectory::IsSource(const CStdString& strPath, VECSOURCES *sources, CStdString *name) const
+void CVirtualDirectory::CancelDirectory()
 {
-	CStdString strPathCpy = strPath;
-	strPathCpy.TrimRight("/");
-	strPathCpy.TrimRight("\\");
-
-	// Just to make sure there's no mixed slashing in share/default defines
-	// ie. f:/video and f:\video was not be recognised as the same directory,
-	// resulting in navigation to a lower directory then the share.
-	if(URIUtils::IsDOSPath(strPathCpy))
-		strPathCpy.Replace("/", "\\");
-
-	VECSOURCES shares;
-	if (sources)
-		shares = *sources;
-	else
-		GetSources(shares);
-	
-	for (int i = 0; i < (int)shares.size(); ++i)
-	{
-		const CMediaSource& share = shares.at(i);
-		CStdString strShare = share.strPath;
-		strShare.TrimRight("/");
-		strShare.TrimRight("\\");
-		
-		if(URIUtils::IsDOSPath(strShare))
-			strShare.Replace("/", "\\");
-		if (strShare == strPathCpy)
-		{
-			if (name)
-				*name = share.strName;
-			
-			return true;
-		}
-	}
-	return false;
+  if (m_pDir)
+    m_pDir->CancelDirectory();
 }
 
-// Is the share \e path in the virtual directory.
-// param path Share to test
-// return Returns \e true, if share is in the virtual directory.
-// note The parameter \e path CAN be a share with directory. Eg. "iso9660://dir" will
-// return the same as "iso9660://".
-bool CVirtualDirectory::IsInSource(const CStdString &path) const
+/*!
+ \brief Is the share \e strPath in the virtual directory.
+ \param strPath Share to test
+ \return Returns \e true, if share is in the virtual directory.
+ \note The parameter \e strPath can not be a share with directory. Eg. "iso9660://dir" will return \e false.
+    It must be "iso9660://".
+ */
+bool CVirtualDirectory::IsSource(const std::string& strPath, VECSOURCES *sources, std::string *name) const
 {
-	bool isSourceName;
-	VECSOURCES shares;
-	GetSources(shares);
-	
-	int iShare = CUtil::GetMatchingSource(path, shares, isSourceName);
-//	if (URIUtils::IsOnDVD(path)) // TODO
-	{
-		// Check to see if our share path is still available and of the same type, as it changes during autodetect
-		// and GetMatchingSource() is too naive at it's matching
-		for (unsigned int i = 0; i < shares.size(); i++)
-		{
-			CMediaSource &share = shares[i];
-///			if (URIUtils::IsOnDVD(share.strPath) && share.strPath.Equals(path.Left(share.strPath.GetLength()))) // TODO
-				return true;
-		}
-		return false;
-	}
-	// TODO: May need to handle other special cases that GetMatchingSource() fails on
-	(iShare > -1);
+  std::string strPathCpy = strPath;
+  StringUtils::TrimRight(strPathCpy, "/\\");
+
+  // just to make sure there's no mixed slashing in share/default defines
+  // ie. f:/video and f:\video was not be recognised as the same directory,
+  // resulting in navigation to a lower directory then the share.
+  if(URIUtils::IsDOSPath(strPathCpy))
+    StringUtils::Replace(strPathCpy, '/', '\\');
+
+  VECSOURCES shares;
+  if (sources)
+    shares = *sources;
+  else
+    GetSources(shares);
+  for (int i = 0; i < (int)shares.size(); ++i)
+  {
+    const CMediaSource& share = shares.at(i);
+    std::string strShare = share.strPath;
+    StringUtils::TrimRight(strShare, "/\\");
+    if(URIUtils::IsDOSPath(strShare))
+      StringUtils::Replace(strShare, '/', '\\');
+    if (strShare == strPathCpy)
+    {
+      if (name)
+        *name = share.strName;
+      return true;
+    }
+  }
+  return false;
+}
+
+/*!
+ \brief Is the share \e path in the virtual directory.
+ \param path Share to test
+ \return Returns \e true, if share is in the virtual directory.
+ \note The parameter \e path CAN be a share with directory. Eg. "iso9660://dir" will
+       return the same as "iso9660://".
+ */
+bool CVirtualDirectory::IsInSource(const std::string &path) const
+{
+  bool isSourceName;
+  VECSOURCES shares;
+  GetSources(shares);
+  int iShare = CUtil::GetMatchingSource(path, shares, isSourceName);
+  if (URIUtils::IsOnDVD(path))
+  { // check to see if our share path is still available and of the same type, as it changes during autodetect
+    // and GetMatchingSource() is too naive at it's matching
+    for (unsigned int i = 0; i < shares.size(); i++)
+    {
+      CMediaSource &share = shares[i];
+      if (URIUtils::IsOnDVD(share.strPath) &&
+          URIUtils::PathHasParent(path, share.strPath))
+        return true;
+    }
+    return false;
+  }
+  //! @todo May need to handle other special cases that GetMatchingSource() fails on
+  return (iShare > -1);
 }
 
 void CVirtualDirectory::GetSources(VECSOURCES &shares) const
 {
-	shares = m_vecSources;
+  shares = m_vecSources;
+  // add our plug n play shares
 
-	// Add our plug n play shares
-	if (m_allowNonLocalSources)
-	{
-	//	CUtil::AutoDetectionGetSource(shares); // TODO
-	}
+  if (m_allowNonLocalSources)
+  {
+#ifndef TARGET_X360
+    g_memoryUnitManager.GetMemoryUnitSources(shares);
+#endif
+    CUtil::AutoDetectionGetSource(shares);
+  }
 
-	// and update our dvd share
-	for (unsigned int i = 0; i < shares.size(); ++i)
-	{
-		CMediaSource& share = shares[i];
-		if (share.m_iDriveType == CMediaSource::SOURCE_TYPE_DVD)
-		{
-//			share.strStatus = MEDIA_DETECT::CDetectDVDMedia::GetDVDLabel(); // TODO
-//			share.strPath = MEDIA_DETECT::CDetectDVDMedia::GetDVDPath(); // TODO
-		}
-	}
+#ifdef HAS_OPTICAL_DRIVE
+  // and update our dvd share
+  for (unsigned int i = 0; i < shares.size(); ++i)
+  {
+    CMediaSource& share = shares[i];
+    if (share.m_iDriveType == CMediaSource::SOURCE_TYPE_DVD)
+    {
+      share.strStatus = MEDIA_DETECT::CDetectDVDMedia::GetDVDLabel();
+      share.strPath = MEDIA_DETECT::CDetectDVDMedia::GetDVDPath();
+    }
+  }
+#endif
 }
 }
+

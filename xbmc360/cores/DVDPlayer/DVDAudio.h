@@ -1,7 +1,7 @@
 #ifndef H_CDVDAUDIO
 #define H_CDVDAUDIO
 
-#include "utils\SingleLock.h"
+#include "threads/SingleLock.h"
 #include "..\AudioRenderers\IAudioRenderer.h"
 #include"..\AudioRenderers\IAudioCallback.h"
 #include <queue>
@@ -38,6 +38,7 @@ public:
 
 
 	void SetVolume(int iVolume);
+	void SetMute(bool mute);
 	void Pause();
 	void Resume();
 	bool Create(const DVDAudioFrame &audioframe, AVCodecID codec);

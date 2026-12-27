@@ -1,0 +1,6 @@
+<node order="1" type="filter" visible="Library.HasContent(Movies)">
+  <label>342</label>
+  <icon>DefaultMovieTitle.png</icon>
+  <content>movies</content>
+  <order direction="ascending">sorttitle</order>
+</node>

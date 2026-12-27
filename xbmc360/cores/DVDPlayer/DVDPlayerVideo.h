@@ -1,7 +1,7 @@
 #ifndef H_CDVDPLAYERVIDEO
 #define H_CDVDPLAYERVIDEO
 
-#include "utils\Thread.h"
+#include "threads/Thread.h"
 
 #include "DVDStreamInfo.h"
 #include "DVDMessageQueue.h"

@@ -1,480 +1,626 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-// =============================================================================
-// Xbox 360 port of xbmc4xbox CPicture.
-//
-// Load() uses CJpegIO for JPEG fast-path, D3DXCreateTextureFromFileInMemoryEx
-// as fallback for PNG/BMP/etc.
-// =============================================================================
-
 #include "Picture.h"
-#include "filesystem\File.h"
-#include "filesystem\Directory.h"
-#include "utils\URIUtils.h"
-#include "utils\Log.h"
-#include "utils\JpegIO.h"
-#include "guilib\GraphicContext.h"
-#include "AdvancedSettings.h"
-#include "GUISettings.h"
+
+#ifdef TARGET_X360
+#include <zlib.h>
+#else
+#include "DllImageLib.h"
+#endif
 #include "FileItem.h"
+#include "ServiceBroker.h"
+#include "URL.h"
+#include "cores/dvdplayer/Codecs/DllSwScale.h"
+#include "filesystem/File.h"
+#include "filesystem/SpecialProtocol.h"
+#include "guilib/Texture.h"
+#include "settings/AdvancedSettings.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "utils/JpegIO.h"
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
+#include "utils/log.h"
 
 #include <algorithm>
+#include <boost/move/make_unique.hpp>
+#include <cmath>
+#include <cstring>
 
 using namespace XFILE;
 
-// Helper: ensure the full directory tree for a file path exists
-static void EnsureDirectoryExists(const CStdString& filePath)
+#ifdef TARGET_X360
+namespace
 {
-	CStdString strDir;
-	URIUtils::GetDirectory(filePath, strDir);
-	if (!strDir.IsEmpty() && !CDirectory::Exists(strDir))
-	{
-		CStdString normalized(strDir);
-		normalized.Replace("/", "\\");
-		int pos = normalized.Find('\\');
-		while (pos != -1)
-		{
-			CStdString partial = normalized.Left(pos);
-			if (!partial.IsEmpty() && partial.GetLength() > 2)
-			{
-				if (!CDirectory::Exists(partial))
-					CDirectory::Create(partial);
-			}
-			pos = normalized.Find('\\', pos + 1);
-		}
-		if (!CDirectory::Exists(normalized))
-			CDirectory::Create(normalized);
-	}
+bool WritePNGChunk(CFile& file, const char* type, const uint8_t* data, uint32_t size)
+{
+  uint32_t crc = crc32(0, reinterpret_cast<const Bytef*>(type), 4);
+  if (size)
+    crc = crc32(crc, data, size);
+
+  // PNG integers are already in native PowerPC byte order.
+  return file.Write(&size, 4) == 4 && file.Write(type, 4) == 4 &&
+         (!size || file.Write(data, size) == size) && file.Write(&crc, 4) == 4;
 }
 
-// Helper: use D3DX to decode any image format from memory, resize, then
-// re-encode as JPEG via CJpegIO.  This is the 360 equivalent of the OG's
-// DllImageLib (CxImage) fallback path.
-static bool D3DXCreateThumbnail(const unsigned char* fileData, unsigned int fileSize,
-                                const CStdString& destFile, int width, int height)
+bool SavePNG(const uint8_t* pixels, int width, int height, int stride, const std::string& path)
 {
-	LPDIRECT3DDEVICE9 pDevice = g_graphicsContext.Get3DDevice();
-	if (!pDevice || !fileData || fileSize == 0)
-		return false;
+  if (!pixels || width <= 0 || height <= 0)
+    return false;
 
-	LPDIRECT3DTEXTURE9 pTexture = NULL;
-	D3DXIMAGE_INFO imgInfo;
-	
-	// Maybe called from a loader thread - D3D device usage needs thread
-	// ownership on Xenon.  Only held around the device call: the lock/read/
-	// re-encode below works on the managed texture's system memory copy.
-	g_graphicsContext.TLock();
-	HRESULT hr = D3DXCreateTextureFromFileInMemoryEx(
-		pDevice, fileData, fileSize,
-		width, height, 1, 0,
-		D3DFMT_LIN_A8R8G8B8, D3DPOOL_MANAGED,
-		D3DX_FILTER_LINEAR, D3DX_FILTER_LINEAR,
-		0, &imgInfo, NULL, &pTexture);
-	g_graphicsContext.TUnlock();
+  const uint8_t signature[] = {137, 80, 78, 71, 13, 10, 26, 10};
+  uint8_t header[13] = {0};
+  memcpy(header, &width, 4);
+  memcpy(header + 4, &height, 4);
+  header[8] = 8;
+  header[9] = 6;
 
-	if (FAILED(hr) || !pTexture)
-	{
-		CLog::Log(LOGERROR, "%s - D3DX decode failed (0x%08X)", __FUNCTION__, hr);
-		return false;
-	}
+  std::vector<uint8_t> rows(height * (width * 4 + 1));
+  uint8_t* dst = &rows[0];
+  for (int y = 0; y < height; ++y)
+  {
+    *dst++ = 0; // No PNG filter
+    const uint8_t* src = pixels + y * stride;
+    for (int x = 0; x < width; ++x, src += 4)
+    {
+      *dst++ = src[1];
+      *dst++ = src[2];
+      *dst++ = src[3];
+      *dst++ = src[0];
+    }
+  }
 
-	D3DLOCKED_RECT lr;
-	hr = pTexture->LockRect(0, &lr, NULL, 0);
-	if (FAILED(hr))
-	{
-		pTexture->Release();
-		return false;
-	}
+  uLongf size = compressBound(rows.size());
+  std::vector<uint8_t> compressed(size);
+  if (compress(&compressed[0], &size, &rows[0], rows.size()) != Z_OK)
+    return false;
 
-	// Get actual texture dimensions (D3DX may pad to POT)
-	D3DSURFACE_DESC desc;
-	pTexture->GetLevelDesc(0, &desc);
-	unsigned int texW = (std::min)((unsigned int)width,  desc.Width);
-	unsigned int texH = (std::min)((unsigned int)height, desc.Height);
+  CFile file;
+  return file.OpenForWrite(path, true) && file.Write(signature, sizeof(signature)) == sizeof(signature) &&
+         WritePNGChunk(file, "IHDR", header, sizeof(header)) &&
+         WritePNGChunk(file, "IDAT", &compressed[0], size) &&
+         WritePNGChunk(file, "IEND", NULL, 0);
+}
+}
+#endif
 
-	CJpegIO jpegImage;
-	bool ret = jpegImage.CreateThumbnailFromSurface(
-		(unsigned char*)lr.pBits, texW, texH,
-		XB_FMT_A8R8G8B8, lr.Pitch, destFile);
+bool CPicture::GetThumbnailFromSurface(const unsigned char* buffer, int width, int height, int stride, const std::string &thumbFile, uint8_t* &result, size_t& result_size)
+{
+  result = NULL;
+  result_size = 0;
 
-	pTexture->UnlockRect(0);
-	pTexture->Release();
-	return ret;
+  struct TemporaryThumbnail
+  {
+    explicit TemporaryThumbnail(const std::string& filename) : path(filename) {}
+    ~TemporaryThumbnail() { CFile::Delete(path); }
+    std::string path;
+  } thumbnail(CSpecialProtocol::TranslatePath("special://temp/" + StringUtils::CreateUUID() + URIUtils::GetExtension(thumbFile)));
+
+  if (!CreateThumbnailFromSurface(buffer, width, height, stride, thumbnail.path))
+    return false;
+
+  CFile file;
+  std::vector<uint8_t> encoded;
+  if (file.LoadFile(thumbnail.path, encoded) <= 0)
+    return false;
+
+  result = new uint8_t[encoded.size()];
+  memcpy(result, &encoded[0], encoded.size());
+  result_size = encoded.size();
+
+  return true;
 }
 
-CPicture::CPicture(void)
+bool CPicture::CreateThumbnailFromSurface(const unsigned char *buffer, int width, int height, int stride, const std::string &thumbFile)
 {
-	ZeroMemory(&m_info, sizeof(ImageInfo));
+  CLog::Log(LOGDEBUG, "cached image '%s' size %ix%i", CURL::GetRedacted(thumbFile).c_str(), width, height);
+
+#ifdef TARGET_X360
+  if (URIUtils::HasExtension(thumbFile, ".png"))
+    return SavePNG(buffer, width, height, stride, thumbFile);
+#else
+  if (URIUtils::HasExtension(thumbFile, ".jpg"))
+#endif
+  {
+    CJpegIO jpegImage;
+    if (jpegImage.CreateThumbnailFromSurface((BYTE *)buffer, width, height, XB_FMT_A8R8G8B8, stride, thumbFile.c_str()))
+      return true;
+  }
+
+#ifdef TARGET_X360
+  return false;
+#else
+  DllImageLib dll;
+  if (!buffer || !dll.Load())
+    return false;
+
+  return dll.CreateThumbnailFromSurface((BYTE *)buffer, width, height, stride, thumbFile.c_str());
+#endif
 }
 
-CPicture::~CPicture(void)
+bool CPicture::ResizeTexture(const std::string& image,
+                             CTexture* texture,
+                             uint32_t& dest_width,
+                             uint32_t& dest_height,
+                             uint8_t*& result,
+                             size_t& result_size,
+                             CPictureScalingAlgorithm::Algorithm
+                                 scalingAlgorithm /* = CPictureScalingAlgorithm::NoAlgorithm */)
 {
+  if (image.empty() || texture == NULL)
+    return false;
+
+  return ResizeTexture(image, texture->GetPixels(), texture->GetWidth(), texture->GetHeight(), texture->GetPitch(),
+                       dest_width, dest_height, result, result_size,
+                       scalingAlgorithm);
 }
 
-LPDIRECT3DTEXTURE9 CPicture::Load(const CStdString& file, int width, int height)
+bool CPicture::ResizeTexture(const std::string &image, uint8_t *pixels, uint32_t width, uint32_t height, uint32_t pitch,
+  uint32_t &dest_width, uint32_t &dest_height, uint8_t* &result, size_t& result_size,
+  CPictureScalingAlgorithm::Algorithm scalingAlgorithm /* = CPictureScalingAlgorithm::NoAlgorithm */)
 {
-	// JPEG fast-path via libjpeg-turbo
-	if (URIUtils::GetExtension(file).Equals(".jpg") || URIUtils::GetExtension(file).Equals(".tbn")
-	    || URIUtils::GetExtension(file).Equals(".jpeg"))
-	{
-		CJpegIO jpegImage;
-		if (jpegImage.Open(file, width, height))
-		{
-			if (jpegImage.OrgWidth() == 0 || jpegImage.OrgHeight() == 0)
-				return NULL;
+  if (image.empty() || pixels == NULL)
+    return false;
 
-			memset(&m_info, 0, sizeof(ImageInfo));
-			m_info.originalwidth = jpegImage.OrgWidth();
-			m_info.originalheight = jpegImage.OrgHeight();
-			m_info.width = jpegImage.Width();
-			m_info.height = jpegImage.Height();
-			
-			// Expose the EXIF orientation so the slideshow can rotate the
-			// (unrotated) decoded texture accordingly
-			m_info.exifInfo.Orientation = (int)jpegImage.Orientation();
+  dest_width = std::min(width, dest_width);
+  dest_height = std::min(height, dest_height);
 
-			LPDIRECT3DTEXTURE9 pTexture = NULL;
-			LPDIRECT3DDEVICE9 pDevice = g_graphicsContext.Get3DDevice();
-			if (!pDevice)
-				return NULL;
+  // if no max width or height is specified, don't resize
+  if (dest_width == 0 && dest_height == 0)
+  {
+    dest_width = width;
+    dest_height = height;
+  }
+  else if (dest_width == 0)
+  {
+    double factor = (double)dest_height / (double)height;
+    dest_width = (uint32_t)(width * factor);
+  }
+  else if (dest_height == 0)
+  {
+    double factor = (double)dest_width / (double)width;
+    dest_height = (uint32_t)(height * factor);
+  }
 
-			// Maybe called from a loader thread - D3D device usage needs
-			// thread ownership on Xenon.  Only the device call is held: the
-			// lock/decode below works on the managed texture's system memory
-			// copy and would otherwise stall the render thread.
-			g_graphicsContext.TLock();
-			pDevice->CreateTexture(
-				((m_info.width + 3) / 4) * 4,
-				((m_info.height + 3) / 4) * 4,
-				1, 0, D3DFMT_LIN_A8R8G8B8, D3DPOOL_MANAGED, &pTexture, NULL);
-			g_graphicsContext.TUnlock();
+  // nothing special to do if the dimensions already match
+  if (dest_width >= width || dest_height >= height)
+    return GetThumbnailFromSurface(pixels, dest_width, dest_height, pitch, image, result, result_size);
 
-			if (pTexture)
-			{
-				D3DLOCKED_RECT lr;
-				if (D3D_OK == pTexture->LockRect(0, &lr, NULL, 0))
-				{
-					DWORD destPitch = lr.Pitch;
-					BYTE *pixels = (BYTE *)lr.pBits;
-					bool ret = jpegImage.Decode(pixels, destPitch, XB_FMT_A8R8G8B8);
-					pTexture->UnlockRect(0);
-					if (ret)
-						return pTexture;
-				}
-				pTexture->Release();
-			}
-			else
-			{
-				CLog::Log(LOGERROR, "%s - failed to create texture while loading image %s", __FUNCTION__, file.c_str());
-			}
-			return NULL;
-		}
-		// JpegIO failed (e.g. EXIF rotation) - fall through to D3DX loader
-	}
+  // create a buffer large enough for the resulting image
+  GetScale(width, height, dest_width, dest_height);
 
-	// Fallback: load entire file into memory, then use D3DXCreateTextureFromFileInMemoryEx
-	CFile cfile;
-	if (!cfile.Open(file, READ_TRUNCATED))
-	{
-		CLog::Log(LOGERROR, "%s - failed to open %s", __FUNCTION__, file.c_str());
-		return NULL;
-	}
+  // Let's align so that stride is always divisible by 16, and then add some 32 bytes more on top
+  // See: https://github.com/FFmpeg/FFmpeg/blob/75638fe9402f70645bdde4d95672fa640a327300/libswscale/tests/swscale.c#L157
+  uint32_t dest_width_aligned = ((dest_width + 15) & ~0x0f);
+  uint32_t stride = dest_width_aligned * sizeof(uint32_t);
 
-	unsigned int filesize = (unsigned int)cfile.GetLength();
-	if (filesize == 0)
-		filesize = 64 * 1024; // unknown size, start with 64k
+  uint32_t* buffer = new uint32_t[dest_width_aligned * dest_height + 8];
+#ifdef TARGET_X360
+  if (!ScaleImage(pixels, width, height, pitch, AV_PIX_FMT_ARGB, (uint8_t*)buffer, dest_width,
+                  dest_height, stride, AV_PIX_FMT_ARGB, scalingAlgorithm))
+#else
+  if (!ScaleImage(pixels, width, height, pitch, AV_PIX_FMT_BGRA, (uint8_t*)buffer, dest_width,
+                  dest_height, stride, AV_PIX_FMT_BGRA, scalingAlgorithm))
+#endif
+  {
+    delete[] buffer;
+    result = NULL;
+    result_size = 0;
+    return false;
+  }
 
-	unsigned char* buffer = NULL;
-	unsigned int totalRead = 0;
-	unsigned int bufSize = filesize + 1;
-	buffer = (unsigned char*)malloc(bufSize);
-	if (!buffer)
-	{
-		cfile.Close();
-		return NULL;
-	}
+  bool success = GetThumbnailFromSurface((unsigned char*)buffer, dest_width, dest_height, stride,
+                                         image, result, result_size);
+  delete[] buffer;
 
-	while (true)
-	{
-		if (totalRead >= bufSize)
-		{
-			bufSize *= 2;
-			unsigned char* newBuf = (unsigned char*)realloc(buffer, bufSize);
-			if (!newBuf)
-			{
-				free(buffer);
-				cfile.Close();
-				return NULL;
-			}
-			buffer = newBuf;
-		}
-		unsigned int bytesRead = cfile.Read(buffer + totalRead, bufSize - totalRead);
-		if (!bytesRead)
-			break;
-		totalRead += bytesRead;
-	}
-	cfile.Close();
+  if (!success)
+  {
+    result = NULL;
+    result_size = 0;
+  }
 
-	if (totalRead == 0)
-	{
-		free(buffer);
-		return NULL;
-	}
-
-	LPDIRECT3DTEXTURE9 pTexture = NULL;
-	LPDIRECT3DDEVICE9 pDevice = g_graphicsContext.Get3DDevice();
-	D3DXIMAGE_INFO imgInfo;
-
-	if (pDevice)
-	{
-		// Maybe called from a loader thread - D3D device usage needs
-		// thread ownership on Xenon
-		g_graphicsContext.TLock();
-		HRESULT hr = D3DXCreateTextureFromFileInMemoryEx(
-			pDevice, buffer, totalRead,
-			width, height, 1, 0,
-			D3DFMT_LIN_A8R8G8B8, D3DPOOL_MANAGED,
-			D3DX_FILTER_LINEAR, D3DX_FILTER_LINEAR,
-			0, &imgInfo, NULL, &pTexture);
-		g_graphicsContext.TUnlock();
-		if (SUCCEEDED(hr) && pTexture)
-		{
-			memset(&m_info, 0, sizeof(ImageInfo));
-			m_info.width = imgInfo.Width;
-			m_info.height = imgInfo.Height;
-			m_info.originalwidth = imgInfo.Width;
-			m_info.originalheight = imgInfo.Height;
-		}
-		else
-		{
-			CLog::Log(LOGERROR, "%s - D3DXCreateTextureFromFileInMemoryEx failed for %s (0x%08X)", __FUNCTION__, file.c_str(), hr);
-			pTexture = NULL;
-		}
-	}
-
-	free(buffer);
-	return pTexture;
+  return success;
 }
 
-bool CPicture::CreateThumbnail(const CStdString& file, const CStdString& thumbFile, bool checkExistence /* = false */)
+bool CPicture::CacheTexture(CTexture* texture,
+                            uint32_t& dest_width,
+                            uint32_t& dest_height,
+                            const std::string& dest,
+                            CPictureScalingAlgorithm::Algorithm
+                                scalingAlgorithm /* = CPictureScalingAlgorithm::NoAlgorithm */)
 {
-	// Don't create the thumb if it already exists
-	if (checkExistence && CFile::Exists(thumbFile))
-		return true;
-
-	return CacheImage(file, thumbFile, g_advancedSettings.m_thumbSize, g_advancedSettings.m_thumbSize);
+  return CacheTexture(texture->GetPixels(), texture->GetWidth(), texture->GetHeight(), texture->GetPitch(),
+                      texture->GetOrientation(), dest_width, dest_height, dest, scalingAlgorithm);
 }
 
-bool CPicture::CacheThumb(const CStdString& sourceUrl, const CStdString& destFile)
+bool CPicture::CacheTexture(uint8_t *pixels, uint32_t width, uint32_t height, uint32_t pitch, int orientation,
+  uint32_t &dest_width, uint32_t &dest_height, const std::string &dest,
+  CPictureScalingAlgorithm::Algorithm scalingAlgorithm /* = CPictureScalingAlgorithm::NoAlgorithm */)
 {
-	return CacheImage(sourceUrl, destFile, g_advancedSettings.m_thumbSize, g_advancedSettings.m_thumbSize);
+  const boost::shared_ptr<CAdvancedSettings> advancedSettings = CServiceBroker::GetSettingsComponent()->GetAdvancedSettings();
+
+  // if no max width or height is specified, don't resize
+  if (dest_width == 0)
+    dest_width = width;
+  if (dest_height == 0)
+    dest_height = height;
+  if (scalingAlgorithm == CPictureScalingAlgorithm::NoAlgorithm)
+    scalingAlgorithm = advancedSettings->m_imageScalingAlgorithm;
+
+  uint32_t max_height = advancedSettings->m_imageRes;
+  if (advancedSettings->m_fanartRes > advancedSettings->m_imageRes)
+  { // 16x9 images larger than the fanart res use that rather than the image res
+    if (fabsf(static_cast<float>(width) / static_cast<float>(height) / (16.0f / 9.0f) - 1.0f)
+        <= 0.01f)
+    {
+      max_height = advancedSettings->m_fanartRes; // use height defined in fanartRes
+    }
+  }
+
+  uint32_t max_width = max_height * 16/9;
+
+  dest_height = std::min(dest_height, max_height);
+  dest_width  = std::min(dest_width, max_width);
+
+  if (width > dest_width || height > dest_height || orientation)
+  {
+    bool success = false;
+
+    dest_width = std::min(width, dest_width);
+    dest_height = std::min(height, dest_height);
+
+    // create a buffer large enough for the resulting image
+    GetScale(width, height, dest_width, dest_height);
+
+    // Let's align so that stride is always divisible by 16, and then add some 32 bytes more on top
+    // See: https://github.com/FFmpeg/FFmpeg/blob/75638fe9402f70645bdde4d95672fa640a327300/libswscale/tests/swscale.c#L157
+    uint32_t dest_width_aligned = ((dest_width + 15) & ~0x0f);
+    uint32_t stride = dest_width_aligned * sizeof(uint32_t);
+
+    boost::movelib::unique_ptr<uint32_t[]> buffer = boost::movelib::make_unique_definit<uint32_t[]>(dest_width_aligned * dest_height + 8);
+#ifdef TARGET_X360
+    if (ScaleImage(pixels, width, height, pitch, AV_PIX_FMT_ARGB,
+                   reinterpret_cast<uint8_t*>(buffer.get()), dest_width, dest_height, stride,
+                   AV_PIX_FMT_ARGB, scalingAlgorithm))
+#else
+    if (ScaleImage(pixels, width, height, pitch, AV_PIX_FMT_BGRA,
+                   reinterpret_cast<uint8_t*>(buffer.get()), dest_width, dest_height, stride,
+                   AV_PIX_FMT_BGRA, scalingAlgorithm))
+#endif
+    {
+      if (!orientation ||
+          OrientateImage(buffer, dest_width, dest_height, orientation, dest_width_aligned))
+      {
+        success = CreateThumbnailFromSurface(reinterpret_cast<unsigned char*>(buffer.get()),
+                                             dest_width, dest_height, dest_width_aligned * 4, dest);
+      }
+    }
+    return success;
+  }
+  else
+  { // no orientation needed
+    dest_width = width;
+    dest_height = height;
+    return CreateThumbnailFromSurface(pixels, width, height, pitch, dest);
+  }
+  return false;
 }
 
-bool CPicture::CacheFanart(const CStdString& sourceUrl, const CStdString& destFile)
+boost::movelib::unique_ptr<CTexture> CPicture::CreateTiledThumb(const std::vector<std::string>& files)
 {
-	int height = g_advancedSettings.m_fanartHeight;
-	// Assume 16:9 size
-	int width = height * 16 / 9;
+  if (!files.size())
+    return boost::movelib::unique_ptr<CTexture>();
 
-	return CacheImage(sourceUrl, destFile, width, height);
+  unsigned int num_across =
+      static_cast<unsigned int>(std::ceil(std::sqrt(static_cast<float>(files.size()))));
+  unsigned int num_down = (files.size() + num_across - 1) / num_across;
+
+  unsigned int imageRes = CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_imageRes;
+
+  unsigned int tile_width = imageRes / num_across;
+  unsigned int tile_height = imageRes / num_down;
+  unsigned int tile_gap = 1;
+  bool success = false; // Flag that we at least had one successful image processed
+
+  std::string strMimeType("image/jpeg");
+
+  // create a buffer for the resulting thumb
+  boost::movelib::unique_ptr<uint32_t[]> buffer = boost::movelib::make_unique<uint32_t[]>(imageRes * imageRes);
+  for (unsigned int i = 0; i < files.size(); ++i)
+  {
+    if (strMimeType == "image/jpeg" && !URIUtils::HasExtension(files[i], ".jpg|.jpeg"))
+      strMimeType = "image/" + URIUtils::GetExtension(files[i]).substr(1);
+
+    int x = i % num_across;
+    int y = i / num_across;
+    // load in the image
+    unsigned int width = tile_width - 2 * tile_gap, height = tile_height - 2 * tile_gap;
+    boost::movelib::unique_ptr<CTexture> texture = CTexture::LoadFromFile(files[i], width, height, true);
+    if (texture && texture->GetWidth() && texture->GetHeight())
+    {
+      GetScale(texture->GetWidth(), texture->GetHeight(), width, height);
+
+      // scale appropriately
+      boost::movelib::unique_ptr<uint32_t[]> scaled = boost::movelib::make_unique<uint32_t[]>(width * height);
+#ifdef TARGET_X360
+      if (ScaleImage(texture->GetPixels(), texture->GetWidth(), texture->GetHeight(),
+                     texture->GetPitch(), AV_PIX_FMT_ARGB, reinterpret_cast<uint8_t*>(scaled.get()),
+                     width, height, width * 4, AV_PIX_FMT_ARGB))
+#else
+      if (ScaleImage(texture->GetPixels(), texture->GetWidth(), texture->GetHeight(),
+                     texture->GetPitch(), AV_PIX_FMT_BGRA, reinterpret_cast<uint8_t*>(scaled.get()),
+                     width, height, width * 4, AV_PIX_FMT_BGRA))
+#endif
+      {
+        unsigned int stridePixels = width;
+        if (!texture->GetOrientation() ||
+            OrientateImage(scaled, width, height, texture->GetOrientation(), stridePixels))
+        {
+          success = true;
+          // drop into the texture
+          unsigned int posX = x * tile_width + (tile_width - width) / 2;
+          unsigned int posY = y * tile_height + (tile_height - height) / 2;
+          uint32_t* dest = buffer.get() + posX + posY * imageRes;
+          const uint32_t* src = scaled.get();
+          for (unsigned int y = 0; y < height; ++y)
+          {
+            memcpy(dest, src, width * 4);
+            dest += imageRes;
+            src += stridePixels;
+          }
+        }
+      }
+    }
+  }
+
+#ifdef TARGET_X360
+  if (!success)
+    return NULL;
+  return CTexture::LoadFromARGB(reinterpret_cast<const BYTE*>(buffer.get()), imageRes, imageRes, imageRes * 4);
+#else
+  boost::movelib::unique_ptr<CTexture> result = boost::movelib::make_unique<CTexture>();
+  if (success)
+    result->LoadFromFileInMemory(reinterpret_cast<unsigned char*>(buffer.get()), imageRes * imageRes,
+                           strMimeType, imageRes, imageRes);
+
+  return boost::move(result);
+#endif
 }
 
-bool CPicture::CacheImage(const CStdString& sourceUrl, const CStdString& destFile, int width, int height)
+void CPicture::GetScale(unsigned int width, unsigned int height, unsigned int &out_width, unsigned int &out_height)
 {
-	if (width > 0 && height > 0)
-	{
-		CLog::Log(LOGINFO, "Caching image from: %s to %s with width %i and height %i", sourceUrl.c_str(), destFile.c_str(), width, height);
-		EnsureDirectoryExists(destFile);
-
-		// Try CJpegIO fast path for JPEG/TBN (decode + libjpeg downscale + re-encode)
-		bool ret = false;
-		if (URIUtils::GetExtension(sourceUrl).Equals(".jpg") || URIUtils::GetExtension(sourceUrl).Equals(".tbn")
-		    || URIUtils::GetExtension(sourceUrl).Equals(".jpeg"))
-		{
-			CJpegIO jpegImage;
-			ret = jpegImage.CreateThumbnail(sourceUrl, destFile, width, height);
-		}
-
-		if (!ret)
-		{
-			// Fallback: D3DX decode (handles PNG/BMP/GIF/JPEG) + resize + re-encode as JPEG
-			CFile cfile;
-			if (cfile.Open(sourceUrl, READ_TRUNCATED))
-			{
-				unsigned int filesize = (unsigned int)cfile.GetLength();
-				unsigned int chunksize = filesize ? (filesize + 1) : 65536U;
-				unsigned int bufSize = chunksize;
-				unsigned char* buffer = (unsigned char*)malloc(bufSize);
-				unsigned int totalRead = 0;
-				if (buffer)
-				{
-					while (true)
-					{
-						if (totalRead >= bufSize)
-						{
-							bufSize *= 2;
-							unsigned char* newBuf = (unsigned char*)realloc(buffer, bufSize);
-							if (!newBuf) { free(buffer); buffer = NULL; break; }
-							buffer = newBuf;
-						}
-						unsigned int bytesRead = cfile.Read(buffer + totalRead, bufSize - totalRead);
-						if (!bytesRead) break;
-						totalRead += bytesRead;
-					}
-				}
-				cfile.Close();
-
-				if (buffer && totalRead > 0)
-				{
-					ret = D3DXCreateThumbnail(buffer, totalRead, destFile, width, height);
-					free(buffer);
-				}
-			}
-		}
-
-		if (!ret)
-		{
-			CLog::Log(LOGERROR, "%s Unable to create thumbnail %s from %s", __FUNCTION__, destFile.c_str(), sourceUrl.c_str());
-			return false;
-		}
-	}
-	else
-	{
-		CLog::Log(LOGINFO, "Caching image from: %s to %s", sourceUrl.c_str(), destFile.c_str());
-		EnsureDirectoryExists(destFile);
-
-		if (!CFile::Cache(sourceUrl, destFile))
-		{
-			CLog::Log(LOGERROR, "CPicture: failed to cache %s to %s", sourceUrl.c_str(), destFile.c_str());
-			return false;
-		}
-	}
-	return true;
+  float aspect = (float)width / height;
+  if ((unsigned int)(out_width / aspect + 0.5f) > out_height)
+    out_width = (unsigned int)(out_height * aspect + 0.5f);
+  else
+    out_height = (unsigned int)(out_width / aspect + 0.5f);
 }
 
-bool CPicture::CreateThumbnailFromMemory(const unsigned char* buffer, int bufSize, const CStdString& extension, const CStdString& thumbFile)
+bool CPicture::ScaleImage(uint8_t* in_pixels,
+                          unsigned int in_width,
+                          unsigned int in_height,
+                          unsigned int in_pitch,
+                          AVPixelFormat in_format,
+                          uint8_t* out_pixels,
+                          unsigned int out_width,
+                          unsigned int out_height,
+                          unsigned int out_pitch,
+                          AVPixelFormat out_format,
+                          CPictureScalingAlgorithm::Algorithm
+                              scalingAlgorithm /* = CPictureScalingAlgorithm::NoAlgorithm */)
 {
-	CLog::Log(LOGINFO, "Creating album thumb from memory: %s", thumbFile.c_str());
-	EnsureDirectoryExists(thumbFile);
+  DllSwScale dllSwScale;
+  if (!dllSwScale.Load())
+    return false;
 
-	// Try CJpegIO fast path for JPEG data
-	if (extension.Equals("jpg") || extension.Equals("tbn") || extension.Equals("jpeg"))
-	{
-		CJpegIO jpegImage;
-		if (jpegImage.CreateThumbnailFromMemory((unsigned char*)buffer, bufSize, thumbFile, g_advancedSettings.m_thumbSize, g_advancedSettings.m_thumbSize))
-			return true;
-	}
+  struct SwsContext* context =
+      dllSwScale.sws_getContext(in_width, in_height, in_format, out_width, out_height, out_format,
+                                CPictureScalingAlgorithm::ToSwscale(scalingAlgorithm), NULL, NULL, NULL);
 
-	// Fallback: D3DX decode (handles PNG/BMP/GIF/JPEG) + re-encode as JPEG thumbnail
-	if (D3DXCreateThumbnail(buffer, bufSize, thumbFile, g_advancedSettings.m_thumbSize, g_advancedSettings.m_thumbSize))
-		return true;
+  uint8_t *src[] = { in_pixels, 0, 0, 0 };
+  int     srcStride[] = { (int)in_pitch, 0, 0, 0 };
+  uint8_t *dst[] = { out_pixels , 0, 0, 0 };
+  int     dstStride[] = { (int)out_pitch, 0, 0, 0 };
 
-	CLog::Log(LOGERROR, "%s: failed for fileType: %s", __FUNCTION__, extension.c_str());
-	return false;
+  if (context)
+  {
+    dllSwScale.sws_scale(context, src, srcStride, 0, in_height, dst, dstStride);
+    dllSwScale.sws_freeContext(context);
+    return true;
+  }
+  return false;
 }
 
-bool CPicture::CreateThumbnailFromSurface(const unsigned char* buffer, int width, int height, int stride, const CStdString& thumbFile)
+bool CPicture::OrientateImage(boost::movelib::unique_ptr<uint32_t[]>& pixels,
+                              unsigned int& width,
+                              unsigned int& height,
+                              int orientation,
+                              unsigned int& stridePixels)
 {
-	EnsureDirectoryExists(thumbFile);
-
-	CJpegIO jpegImage;
-	if (jpegImage.CreateThumbnailFromSurface((BYTE *)buffer, width, height, XB_FMT_A8R8G8B8, stride, thumbFile))
-		return true;
-
-	CLog::Log(LOGERROR, "%s: failed for %s", __FUNCTION__, thumbFile.c_str());
-	return false;
+  // ideas for speeding these functions up: http://cgit.freedesktop.org/pixman/tree/pixman/pixman-fast-path.c
+  bool out = false;
+  switch (orientation)
+  {
+    case 1:
+      out = FlipHorizontal(pixels, width, height, stridePixels);
+      break;
+    case 2:
+      out = Rotate180CCW(pixels, width, height, stridePixels);
+      break;
+    case 3:
+      out = FlipVertical(pixels, width, height, stridePixels);
+      break;
+    case 4:
+      out = Transpose(pixels, width, height, stridePixels);
+      break;
+    case 5:
+      out = Rotate270CCW(pixels, width, height, stridePixels);
+      break;
+    case 6:
+      out = TransposeOffAxis(pixels, width, height, stridePixels);
+      break;
+    case 7:
+      out = Rotate90CCW(pixels, width, height, stridePixels);
+      break;
+    default:
+      CLog::Log(LOGERROR, "Unknown orientation %i", orientation);
+      break;
+  }
+  return out;
 }
 
-void CPicture::CreateFolderThumb(const CStdString *thumbs, const CStdString &folderThumb)
+bool CPicture::FlipHorizontal(boost::movelib::unique_ptr<uint32_t[]>& pixels,
+                              const unsigned int& width,
+                              const unsigned int& height,
+                              const unsigned int& stridePixels)
 {
-	// We want to mold the thumbs together into one single one
-	int size = g_advancedSettings.m_thumbSize;
-
-	// First create the individual thumbs (as the original did)
-	CStdString cachedThumbs[4];
-	for (int i = 0; i < 4; i++)
-	{
-		if (!thumbs[i].IsEmpty())
-		{
-			CFileItem item(thumbs[i], false);
-			cachedThumbs[i] = item.GetCachedPictureThumb();
-			CreateThumbnail(thumbs[i], cachedThumbs[i], true);
-		}
-	}
-
-	// Compose the 2x2 mosaic natively (replaces DllImageLib::CreateFolderThumbnail
-	// of the original - CxImage is not available on the 360)
-	EnsureDirectoryExists(folderThumb);
-	int half = size / 2;
-	BYTE* mosaic = (BYTE*)calloc(size * size, 4); // black background
-	LPDIRECT3DDEVICE9 pDevice = g_graphicsContext.Get3DDevice();
-	
-	if (!mosaic || !pDevice)
-	{
-		free(mosaic);
-		return;
-	}
-	
-	for (int i = 0; i < 4; i++)
-	{
-		if (cachedThumbs[i].IsEmpty() || !CFile::Exists(cachedThumbs[i]))
-			continue;
-	
-		CPicture pic;
-		LPDIRECT3DTEXTURE9 pTexture = pic.Load(cachedThumbs[i], half, half);
-		
-		if (!pTexture)
-			continue;
-		
-		D3DLOCKED_RECT lr;
-		if (D3D_OK == pTexture->LockRect(0, &lr, NULL, 0))
-		{
-			const BYTE* src = (const BYTE*)lr.pBits;
-			// Tile position: 0=top-left, 1=top-right, 2=bottom-left, 3=bottom-right
-			int ox = (i & 1) ? half : 0;
-			int oy = (i & 2) ? half : 0;
-			
-			for (int y = 0; y < half; y++)
-			{
-				DWORD* dst = (DWORD*)(mosaic + ((oy + y) * size + ox) * 4);
-				const DWORD* s = (const DWORD*)(src + y * lr.Pitch);
-				
-				for (int x = 0; x < half; x++)
-					dst[x] = 0xFF000000 | (s[x] & 0xFFFFFF); // force opaque
-			}
-			pTexture->UnlockRect(0);
-		}
-		pTexture->Release();
-	}
-	
-	CJpegIO jpegImage;
-	bool ret = jpegImage.CreateThumbnailFromSurface(mosaic, size, size, XB_FMT_A8R8G8B8, size * 4, folderThumb);
-	free(mosaic);
-	
-	if (!ret)
-		CLog::Log(LOGERROR, "%s failed for folder thumb %s", __FUNCTION__, folderThumb.c_str());
+  // this can be done in-place easily enough
+  for (unsigned int y = 0; y < height; ++y)
+  {
+    uint32_t* line = pixels.get() + y * stridePixels;
+    for (unsigned int x = 0; x < width / 2; ++x)
+      std::swap(line[x], line[width - 1 - x]);
+  }
+  return true;
 }
 
-bool CPicture::CacheSkinImage(const CStdString& /*srcFile*/, const CStdString& /*destFile*/)
+bool CPicture::FlipVertical(boost::movelib::unique_ptr<uint32_t[]>& pixels,
+                            const unsigned int& width,
+                            const unsigned int& height,
+                            const unsigned int& stridePixels)
 {
-	// TODO: Port when image subsystem is ported
-	return false;
+  // this can be done in-place easily enough
+  for (unsigned int y = 0; y < height / 2; ++y)
+  {
+    uint32_t* line1 = pixels.get() + y * stridePixels;
+    uint32_t* line2 = pixels.get() + (height - 1 - y) * stridePixels;
+    for (unsigned int x = 0; x < width; ++x)
+      std::swap(*line1++, *line2++);
+  }
+  return true;
+}
+
+bool CPicture::Rotate180CCW(boost::movelib::unique_ptr<uint32_t[]>& pixels,
+                            const unsigned int& width,
+                            const unsigned int& height,
+                            const unsigned int& stridePixels)
+{
+  // this can be done in-place easily enough
+  for (unsigned int y = 0; y < height / 2; ++y)
+  {
+    uint32_t* line1 = pixels.get() + y * stridePixels;
+    uint32_t* line2 = pixels.get() + (height - 1 - y) * stridePixels + width - 1;
+    for (unsigned int x = 0; x < width; ++x)
+      std::swap(*line1++, *line2--);
+  }
+  if (height % 2)
+  { // height is odd, so flip the middle row as well
+    uint32_t* line = pixels.get() + (height - 1) / 2 * stridePixels;
+    for (unsigned int x = 0; x < width / 2; ++x)
+      std::swap(line[x], line[width - 1 - x]);
+  }
+  return true;
+}
+
+bool CPicture::Rotate90CCW(boost::movelib::unique_ptr<uint32_t[]>& pixels,
+                           unsigned int& width,
+                           unsigned int& height,
+                           unsigned int& stridePixels)
+{
+  boost::movelib::unique_ptr<uint32_t[]> dest = boost::movelib::make_unique_definit<uint32_t[]>(width * height);
+  unsigned int d_height = width, d_width = height;
+  for (unsigned int y = 0; y < d_height; y++)
+  {
+    const uint32_t* src = pixels.get() + (d_height - 1 - y); // y-th col from right, starting at top
+    uint32_t* dst = dest.get() + d_width * y; // y-th row from top, starting at left
+    for (unsigned int x = 0; x < d_width; x++)
+    {
+      *dst++ = *src;
+      src += stridePixels;
+    }
+  }
+  pixels = boost::move(dest);
+  std::swap(width, height);
+  stridePixels = width;
+  return true;
+}
+
+bool CPicture::Rotate270CCW(boost::movelib::unique_ptr<uint32_t[]>& pixels,
+                            unsigned int& width,
+                            unsigned int& height,
+                            unsigned int& stridePixels)
+{
+  boost::movelib::unique_ptr<uint32_t[]> dest = boost::movelib::make_unique_definit<uint32_t[]>(width * height);
+  unsigned int d_height = width, d_width = height;
+  for (unsigned int y = 0; y < d_height; y++)
+  {
+    const uint32_t* src =
+        pixels.get() + stridePixels * (d_width - 1) + y; // y-th col from left, starting at bottom
+    uint32_t* dst = dest.get() + d_width * y; // y-th row from top, starting at left
+    for (unsigned int x = 0; x < d_width; x++)
+    {
+      *dst++ = *src;
+      src -= stridePixels;
+    }
+  }
+
+  pixels = boost::move(dest);
+  std::swap(width, height);
+  stridePixels = width;
+  return true;
+}
+
+bool CPicture::Transpose(boost::movelib::unique_ptr<uint32_t[]>& pixels,
+                         unsigned int& width,
+                         unsigned int& height,
+                         unsigned int& stridePixels)
+{
+  boost::movelib::unique_ptr<uint32_t[]> dest = boost::movelib::make_unique_definit<uint32_t[]>(width * height);
+  unsigned int d_height = width, d_width = height;
+  for (unsigned int y = 0; y < d_height; y++)
+  {
+    const uint32_t* src = pixels.get() + y; // y-th col from left, starting at top
+    uint32_t* dst = dest.get() + d_width * y; // y-th row from top, starting at left
+    for (unsigned int x = 0; x < d_width; x++)
+    {
+      *dst++ = *src;
+      src += stridePixels;
+    }
+  }
+
+  pixels = boost::move(dest);
+  std::swap(width, height);
+  stridePixels = width;
+  return true;
+}
+
+bool CPicture::TransposeOffAxis(boost::movelib::unique_ptr<uint32_t[]>& pixels,
+                                unsigned int& width,
+                                unsigned int& height,
+                                unsigned int& stridePixels)
+{
+  boost::movelib::unique_ptr<uint32_t[]> dest = boost::movelib::make_unique_definit<uint32_t[]>(width * height);
+  unsigned int d_height = width, d_width = height;
+  for (unsigned int y = 0; y < d_height; y++)
+  {
+    const uint32_t* src = pixels.get() + stridePixels * (d_width - 1) +
+                          (d_height - 1 - y); // y-th col from right, starting at bottom
+    uint32_t* dst = dest.get() + d_width * y; // y-th row, starting at left
+    for (unsigned int x = 0; x < d_width; x++)
+    {
+      *dst++ = *src;
+      src -= stridePixels;
+    }
+  }
+
+  pixels = boost::move(dest);
+  std::swap(width, height);
+  stridePixels = width;
+  return true;
 }

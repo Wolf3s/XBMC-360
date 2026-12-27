@@ -1,501 +1,642 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2020 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-#include "utils\Log.h"
 #include "GUIPassword.h"
-#include "Application.h"
-#include "ApplicationMessenger.h"
-#include "guilib\dialogs\GUIDialogNumeric.h"
-#include "guilib\dialogs\GUIDialogGamepad.h"
-#include "guilib\dialogs\GUIDialogKeyboard.h"
-#include "guilib\dialogs\GUIDialogLockSettings.h"
-#include "guilib\dialogs\GUIDialogProfileSettings.h"
-#include "utils\Util.h"
-#include "URL.h"
-#include "Settings.h"
-#include "GUISettings.h"
-#include "guilib\GUIWindowManager.h"
-#include "guilib\GUIUserMessages.h"
-#include "guilib\dialogs\GUIDialogOK.h"
-#include "FileItem.h"
-#include "guilib\LocalizeStrings.h"
 
-CGUIPassword g_passwordManager;
+#include "FileItem.h"
+#include "GUIUserMessages.h"
+#include "ServiceBroker.h"
+#include "URL.h"
+#include "Util.h"
+#include "dialogs/GUIDialogGamepad.h"
+#include "dialogs/GUIDialogNumeric.h"
+#include "favourites/FavouritesService.h"
+#include "guilib/GUIComponent.h"
+#include "guilib/GUIKeyboardFactory.h"
+#include "guilib/GUIWindowManager.h"
+#include "guilib/LocalizeStrings.h"
+#include "media/MediaLockState.h"
+#include "messaging/ApplicationMessenger.h"
+#include "messaging/helpers/DialogOKHelper.h"
+#include "profiles/ProfileManager.h"
+#include "profiles/dialogs/GUIDialogLockSettings.h"
+#include "profiles/dialogs/GUIDialogProfileSettings.h"
+#include "settings/MediaSourceSettings.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
+#include "utils/Variant.h"
+#include "utils/log.h"
+#include "view/ViewStateSettings.h"
+
+#include <utility>
+
+using namespace KODI::MESSAGING;
 
 CGUIPassword::CGUIPassword(void)
 {
-	iMasterLockRetriesLeft = -1;
-	bMasterUser = false;
+  iMasterLockRetriesLeft = -1;
+  bMasterUser = false;
 }
-CGUIPassword::~CGUIPassword(void)
-{}
+CGUIPassword::~CGUIPassword(void) {}
 
-bool CGUIPassword::IsItemUnlocked(CFileItem* pItem, const CStdString &strType)
+template<typename T>
+bool CGUIPassword::IsItemUnlocked(T pItem,
+                                  const std::string& strType,
+                                  const std::string& strLabel,
+                                  const std::string& strHeading)
 {
-	// \brief Tests if the user is allowed to access the share folder
-	// \param pItem The share folder item to access
-	// \param strType The type of share being accessed, e.g. "music", "video", etc. See CSettings::UpdateSources()
-	// \return If access is granted, returns \e true
-	if (g_settings.GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE)
-		return true;
+  const boost::shared_ptr<CProfileManager> profileManager =
+      CServiceBroker::GetSettingsComponent()->GetProfileManager();
+  if (profileManager->GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE)
+    return true;
 
-	while (pItem->m_iHasLock > 1)
-	{
-		CStdString strLockCode = pItem->m_strLockCode;
-		CStdString strLabel = pItem->GetLabel();
-		int iResult = 0;  // init to user succeeded state, doing this to optimize switch statement below
-		char buffer[33]; // holds 32 places plus sign character
-		int iRetries = 0;
-		if(g_passwordManager.bMasterUser)// Check if we are the MasterUser!
-		{
-			iResult = 0;
-		}
-		else
-		{
-			if (!(1 > pItem->m_iBadPwdCount))
-				iRetries = g_guiSettings.GetInt("masterlock.maxretries") - pItem->m_iBadPwdCount;
-			if (0 != g_guiSettings.GetInt("masterlock.maxretries") && pItem->m_iBadPwdCount >= g_guiSettings.GetInt("masterlock.maxretries"))
-			{ // user previously exhausted all retries, show access denied error
-				CGUIDialogOK::ShowAndGetInput(12345, 12346, 0, 0);
-				return false;
-			}
-			// show the appropriate lock dialog
-			CStdString strHeading = "";
-			if (pItem->m_bIsFolder)
-				strHeading = g_localizeStrings.Get(12325);
-			else
-				strHeading = g_localizeStrings.Get(12348);
+  while (pItem->m_iHasLock > LOCK_STATE_LOCK_BUT_UNLOCKED)
+  {
+    const std::string strLockCode = pItem->m_strLockCode;
+    int iResult = 0; // init to user succeeded state, doing this to optimize switch statement below
+    if (!g_passwordManager.bMasterUser) // Check if we are the MasterUser!
+    {
+      if (0 != CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(
+                   CSettings::SETTING_MASTERLOCK_MAXRETRIES) &&
+          pItem->m_iBadPwdCount >= CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(
+                                       CSettings::SETTING_MASTERLOCK_MAXRETRIES))
+      {
+        // user previously exhausted all retries, show access denied error
+        HELPERS::ShowOKDialogText(12345, 12346);
+        return false;
+      }
+      // show the appropriate lock dialog
+      iResult = VerifyPassword(pItem->m_iLockMode, strLockCode, strHeading);
+    }
+    switch (iResult)
+    {
+    case -1:
+      { // user canceled out
+        return false;
+        break;
+      }
+    case 0:
+      {
+        // password entry succeeded
+        pItem->m_iBadPwdCount = 0;
+        pItem->m_iHasLock = LOCK_STATE_LOCK_BUT_UNLOCKED;
+        g_passwordManager.LockSource(strType, strLabel, false);
+        CMediaSourceSettings::GetInstance().UpdateSource(strType, strLabel, "badpwdcount",
+                                                         std::to_string(pItem->m_iBadPwdCount));
+        CMediaSourceSettings::GetInstance().Save();
 
-			iResult = VerifyPassword(pItem->m_iLockMode, strLockCode, strHeading);
-		}
-		switch (iResult)
-		{
-		case -1:
-			{ // user canceled out
-				return false;
-				break;
-			}
-		case 0:
-			{
-				// password entry succeeded
-				pItem->m_iBadPwdCount = 0;
-				pItem->m_iHasLock = 1;
-				g_passwordManager.LockSource(strType,strLabel,false);
-				g_settings.UpdateSource(strType, strLabel, "badpwdcount", itoa(pItem->m_iBadPwdCount, buffer, 10));
-				g_settings.SaveSources();
-				break;
-			}
-		case 1:
-			{
-				// password entry failed
-				if (0 != g_guiSettings.GetInt("masterlock.maxretries"))
-					pItem->m_iBadPwdCount++;
-				g_settings.UpdateSource(strType, strLabel, "badpwdcount", itoa(pItem->m_iBadPwdCount, buffer, 10));
-				g_settings.SaveSources();
-				break;
-			}
-		default:
-			{
-				// this should never happen, but if it does, do nothing
-				return false;
-				break;
-			}
-		}
-	}
-	return true;
+        // a mediasource has been unlocked successfully
+        // => refresh favourites due to possible visibility changes
+        CServiceBroker::GetFavouritesService().RefreshFavourites();
+        break;
+      }
+    case 1:
+      {
+        // password entry failed
+        if (0 != CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(
+                     CSettings::SETTING_MASTERLOCK_MAXRETRIES))
+          pItem->m_iBadPwdCount++;
+        CMediaSourceSettings::GetInstance().UpdateSource(strType, strLabel, "badpwdcount",
+                                                         std::to_string(pItem->m_iBadPwdCount));
+        CMediaSourceSettings::GetInstance().Save();
+        break;
+      }
+    default:
+      {
+        // this should never happen, but if it does, do nothing
+        return false;
+        break;
+      }
+    }
+  }
+  return true;
+}
+
+bool CGUIPassword::IsItemUnlocked(CFileItem* pItem, const std::string& strType)
+{
+  const std::string strLabel = pItem->GetLabel();
+  std::string strHeading;
+  if (pItem->m_bIsFolder)
+    strHeading = g_localizeStrings.Get(12325); // "Locked! Enter code..."
+  else
+    strHeading = g_localizeStrings.Get(12348); // "Item locked"
+
+  return IsItemUnlocked<CFileItem*>(pItem, strType, strLabel, strHeading);
+}
+
+bool CGUIPassword::IsItemUnlocked(CMediaSource* pItem, const std::string& strType)
+{
+  const std::string strLabel = pItem->strName;
+  const std::string& strHeading = g_localizeStrings.Get(12325); // "Locked! Enter code..."
+
+  return IsItemUnlocked<CMediaSource*>(pItem, strType, strLabel, strHeading);
 }
 
 bool CGUIPassword::CheckStartUpLock()
 {
-	// prompt user for mastercode if the mastercode was set b4 or by xml
-	int iVerifyPasswordResult = -1;
-	CStdString strHeader = g_localizeStrings.Get(20075);
-	if (iMasterLockRetriesLeft == -1)
-		iMasterLockRetriesLeft = g_guiSettings.GetInt("masterlock.maxretries");
-	if (g_passwordManager.iMasterLockRetriesLeft == 0) g_passwordManager.iMasterLockRetriesLeft = 1;
-	CStdString strPassword = g_settings.GetMasterProfile().getLockCode();
-	if (g_settings.GetMasterProfile().getLockMode() == 0)
-		iVerifyPasswordResult = 0;
-	else
-	{
-		for (int i=1; i <= g_passwordManager.iMasterLockRetriesLeft; i++)
-		{
-			iVerifyPasswordResult = VerifyPassword(g_settings.GetMasterProfile().getLockMode(), strPassword, strHeader);
-			if (iVerifyPasswordResult != 0 )
-			{
-				CStdString strLabel,strLabel1;
-				strLabel1 = g_localizeStrings.Get(12343);
-				int iLeft = g_passwordManager.iMasterLockRetriesLeft-i;
-				strLabel.Format("%i %s",iLeft,strLabel1.c_str());
+  // prompt user for mastercode if the mastercode was set b4 or by xml
+  int iVerifyPasswordResult = -1;
 
-				// PopUp OK and Display: MasterLock mode has changed but no no Mastercode has been set!
-				CGUIDialogOK *dlg = (CGUIDialogOK *)g_windowManager.GetWindow(WINDOW_DIALOG_OK);
-				if (!dlg)
-					return false;
+  const std::string& strHeader = g_localizeStrings.Get(20075); // "Enter master lock code"
 
-				dlg->SetHeading( g_localizeStrings.Get(20076) );
-				dlg->SetLine( 0, g_localizeStrings.Get(12367) );
-				dlg->SetLine( 1, g_localizeStrings.Get(12368) );
-				dlg->SetLine( 2, strLabel);
-				dlg->DoModal();
-			}
-			else
-				i=g_passwordManager.iMasterLockRetriesLeft;
-		}
-	}
+  if (iMasterLockRetriesLeft == -1)
+    iMasterLockRetriesLeft = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_MASTERLOCK_MAXRETRIES);
 
-	if (iVerifyPasswordResult == 0)
-	{
-		g_passwordManager.iMasterLockRetriesLeft = g_guiSettings.GetInt("masterlock.maxretries");
-		return true;  // OK The MasterCode Accepted! XBMC Can Run!
-	}
-	else
-	{
-		g_application.getApplicationMessenger().Shutdown(); // Turn off the box
-		return false;
-	}
+  if (g_passwordManager.iMasterLockRetriesLeft == 0)
+    g_passwordManager.iMasterLockRetriesLeft = 1;
+
+  const boost::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
+
+  std::string strPassword = profileManager->GetMasterProfile().getLockCode();
+
+  if (profileManager->GetMasterProfile().getLockMode() == 0)
+    iVerifyPasswordResult = 0;
+  else
+  {
+    for (int i=1; i <= g_passwordManager.iMasterLockRetriesLeft; i++)
+    {
+      iVerifyPasswordResult = VerifyPassword(profileManager->GetMasterProfile().getLockMode(), strPassword, strHeader);
+      if (iVerifyPasswordResult != 0 )
+      {
+        std::string strLabel1;
+        strLabel1 = g_localizeStrings.Get(12343); // "retries left"
+        int iLeft = g_passwordManager.iMasterLockRetriesLeft-i;
+        std::string strLabel = StringUtils::Format("%i %s", iLeft, strLabel1.c_str());
+
+        // PopUp OK and Display: MasterLock mode has changed but no new Mastercode has been set!
+        HELPERS::ShowOKDialogLines(12360, 12367, strLabel, "");
+      }
+      else
+        i=g_passwordManager.iMasterLockRetriesLeft;
+    }
+  }
+
+  if (iVerifyPasswordResult == 0)
+  {
+    g_passwordManager.iMasterLockRetriesLeft = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_MASTERLOCK_MAXRETRIES);
+    return true;  // OK The MasterCode Accepted! XBMC Can Run!
+  }
+  else
+  {
+    CServiceBroker::GetAppMessenger()->PostMsg(TMSG_SHUTDOWN); // Turn off the box
+    return false;
+  }
 }
 
 bool CGUIPassword::SetMasterLockMode(bool bDetails)
 {
-	CProfile* profile = g_settings.GetProfile(0);
-	if (profile)
-	{
-		CProfile::CLock locks = profile->GetLocks();
-		if (CGUIDialogLockSettings::ShowAndGetLock(locks, 12360, true, bDetails))
-		{
-			profile->SetLocks(locks);
-			return true;
-		}
-	}
-	return false;
+  const boost::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
+
+  CProfile* profile = profileManager->GetProfile(0);
+  if (profile)
+  {
+    CProfile::CLock locks = profile->GetLocks();
+    // prompt user for master lock
+    if (CGUIDialogLockSettings::ShowAndGetLock(locks, 12360, true, bDetails))
+    {
+      profile->SetLocks(locks);
+      return true;
+    }
+  }
+  return false;
 }
 
 bool CGUIPassword::IsProfileLockUnlocked(int iProfile)
 {
-	bool bDummy;
-	return IsProfileLockUnlocked(iProfile,bDummy);
+  bool bDummy;
+  return IsProfileLockUnlocked(iProfile,bDummy,true);
 }
 
-bool CGUIPassword::IsProfileLockUnlocked(int iProfile, bool& bCanceled)
+bool CGUIPassword::IsProfileLockUnlocked(int iProfile, bool& bCanceled, bool prompt)
 {
-	if (g_passwordManager.bMasterUser)
-		return true;
-	int iProfileToCheck=iProfile;
-	if (iProfile == -1)
-		iProfileToCheck = g_settings.GetCurrentProfileIndex();
-	if (iProfileToCheck == 0)
-		return IsMasterLockUnlocked(true,bCanceled);
-	else
-	{
-		CProfile *profile = g_settings.GetProfile(iProfileToCheck);
-		if (!profile)
-			return false;
-		if (profile->getDate().IsEmpty() &&
-			(g_settings.GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE ||
-				profile->getLockMode() == LOCK_MODE_EVERYONE))
-		{
-			if (CGUIDialogProfileSettings::ShowForProfile(iProfileToCheck,false))
-				return true;
-		}
-		else
-			if (g_settings.GetMasterProfile().getLockMode() != LOCK_MODE_EVERYONE)
-				return CheckLock(profile->getLockMode(),profile->getLockCode(),20095,bCanceled);
-	}
+  if (g_passwordManager.bMasterUser)
+    return true;
 
-	return true;
+  const boost::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
+
+  int iProfileToCheck = iProfile;
+  if (iProfile == -1)
+    iProfileToCheck = profileManager->GetCurrentProfileIndex();
+
+  if (iProfileToCheck == 0)
+    return IsMasterLockUnlocked(prompt,bCanceled);
+  else
+  {
+    const CProfile *profile = profileManager->GetProfile(iProfileToCheck);
+    if (!profile)
+      return false;
+
+    if (!prompt)
+      return (profile->getLockMode() == LOCK_MODE_EVERYONE);
+
+    if (profile->getDate().empty() &&
+       (profileManager->GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE ||
+        profile->getLockMode() == LOCK_MODE_EVERYONE))
+    {
+      // user hasn't set a password and this is the first time they've used this account
+      // so prompt for password/settings
+      if (CGUIDialogProfileSettings::ShowForProfile(iProfileToCheck, true))
+        return true;
+    }
+    else
+    {
+      if (profileManager->GetMasterProfile().getLockMode() != LOCK_MODE_EVERYONE)
+        // prompt user for profile lock code
+        return CheckLock(profile->getLockMode(),profile->getLockCode(),20095,bCanceled);
+    }
+  }
+
+  return true;
 }
 
 bool CGUIPassword::IsMasterLockUnlocked(bool bPromptUser)
 {
-	bool bDummy;
-	return IsMasterLockUnlocked(bPromptUser,bDummy);
+  bool bDummy;
+  return IsMasterLockUnlocked(bPromptUser,bDummy);
 }
 
 bool CGUIPassword::IsMasterLockUnlocked(bool bPromptUser, bool& bCanceled)
 {
-	bCanceled = false;
-	if (iMasterLockRetriesLeft == -1)
-		iMasterLockRetriesLeft = g_guiSettings.GetInt("masterlock.maxretries");
-	if ((LOCK_MODE_EVERYONE < g_settings.GetMasterProfile().getLockMode() && !bMasterUser) && !bPromptUser)
-		// not unlocked, but calling code doesn't want to prompt user
-		return false;
+  bCanceled = false;
 
-	if (g_passwordManager.bMasterUser || g_settings.GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE)
-		return true;
+  if (iMasterLockRetriesLeft == -1)
+    iMasterLockRetriesLeft = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_MASTERLOCK_MAXRETRIES);
 
-	if (iMasterLockRetriesLeft == 0)
-	{
-		UpdateMasterLockRetryCount(false);
-		return false;
-	}
+  const boost::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
 
-	// no, unlock since we are allowed to prompt
-	int iVerifyPasswordResult = -1;
-	CStdString strHeading = g_localizeStrings.Get(20075);
-	CStdString strPassword = g_settings.GetMasterProfile().getLockCode();
-	iVerifyPasswordResult = VerifyPassword(g_settings.GetMasterProfile().getLockMode(), strPassword, strHeading);
-	if (1 == iVerifyPasswordResult)
-		UpdateMasterLockRetryCount(false);
+  if ((LOCK_MODE_EVERYONE < profileManager->GetMasterProfile().getLockMode() && !bMasterUser) && !bPromptUser)
+  {
+    // not unlocked, but calling code doesn't want to prompt user
+    return false;
+  }
 
-	if (0 != iVerifyPasswordResult)
-	{
-		bCanceled = true;
-		return false;
-	}
+  if (g_passwordManager.bMasterUser || profileManager->GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE)
+    return true;
 
-	// user successfully entered mastercode
-	UpdateMasterLockRetryCount(true);
-	return true;
+  if (iMasterLockRetriesLeft == 0)
+  {
+    UpdateMasterLockRetryCount(false);
+    return false;
+  }
+
+  // no, unlock since we are allowed to prompt
+  const std::string& strHeading = g_localizeStrings.Get(20075);
+  std::string strPassword = profileManager->GetMasterProfile().getLockCode();
+
+  int iVerifyPasswordResult = VerifyPassword(profileManager->GetMasterProfile().getLockMode(), strPassword, strHeading);
+  if (1 == iVerifyPasswordResult)
+    UpdateMasterLockRetryCount(false);
+
+  if (0 != iVerifyPasswordResult)
+  {
+    bCanceled = true;
+    return false;
+  }
+
+  // user successfully entered mastercode
+  UpdateMasterLockRetryCount(true);
+  return true;
 }
 
 void CGUIPassword::UpdateMasterLockRetryCount(bool bResetCount)
 {
-	// \brief Updates Master Lock status.
-	// \param bResetCount masterlock retry counter is zeroed if true, or incremented and displays an Access Denied dialog if false.
-	if (!bResetCount)
-	{
-		// Bad mastercode entered
-		if (0 < g_guiSettings.GetInt("masterlock.maxretries"))
-		{
-			// We're keeping track of how many bad passwords are entered
-			if (1 < g_passwordManager.iMasterLockRetriesLeft)
-			{
-				// user still has at least one retry after decrementing
-				g_passwordManager.iMasterLockRetriesLeft--;
-			}
-			else
-			{
-				// user has run out of retry attempts
-				g_passwordManager.iMasterLockRetriesLeft = 0;
-				if (g_guiSettings.GetBool("masterlock.enableshutdown"))
-				{
-					// Shutdown enabled, tell the user we're shutting off
-					CGUIDialogOK::ShowAndGetInput(12345, 12346, 12347, 0);
-					g_application.getApplicationMessenger().Shutdown();
-					return ;
-				}
-				// Tell the user they ran out of retry attempts
-				CGUIDialogOK::ShowAndGetInput(12345, 12346, 0, 0);
-				return ;
-			}
-		}
-		CStdString dlgLine1 = "";
-		if (0 < g_passwordManager.iMasterLockRetriesLeft)
-			dlgLine1.Format("%d %s", g_passwordManager.iMasterLockRetriesLeft, g_localizeStrings.Get(12343));
-		CGUIDialogOK *dialog = (CGUIDialogOK *)g_windowManager.GetWindow(WINDOW_DIALOG_OK); // Tell user they entered a bad password
-		if (dialog)
-		{
-			dialog->SetHeading(20075);
-			dialog->SetLine(0, 12345);
-			dialog->SetLine(1, dlgLine1);
-			dialog->SetLine(2, 0);
-			dialog->DoModal();
-		}
-	}
-	else
-		g_passwordManager.iMasterLockRetriesLeft = g_guiSettings.GetInt("masterlock.maxretries"); // user entered correct mastercode, reset retries to max allowed
+  // \brief Updates Master Lock status.
+  // \param bResetCount masterlock retry counter is zeroed if true, or incremented and displays an Access Denied dialog if false.
+  if (!bResetCount)
+  {
+    // Bad mastercode entered
+    if (0 < CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_MASTERLOCK_MAXRETRIES))
+    {
+      // We're keeping track of how many bad passwords are entered
+      if (1 < g_passwordManager.iMasterLockRetriesLeft)
+      {
+        // user still has at least one retry after decrementing
+        g_passwordManager.iMasterLockRetriesLeft--;
+      }
+      else
+      {
+        // user has run out of retry attempts
+        g_passwordManager.iMasterLockRetriesLeft = 0;
+        // Tell the user they ran out of retry attempts
+        HELPERS::ShowOKDialogText(12345, 12346);
+        return;
+      }
+    }
+    std::string dlgLine1 = "";
+    if (0 < g_passwordManager.iMasterLockRetriesLeft)
+      dlgLine1 = StringUtils::Format("%i %s", g_passwordManager.iMasterLockRetriesLeft,
+                                     g_localizeStrings.Get(12343).c_str()); // "retries left"
+    // prompt user for master lock code
+    HELPERS::ShowOKDialogLines(20075, 12345, dlgLine1), 0;
+  }
+  else
+    g_passwordManager.iMasterLockRetriesLeft = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(CSettings::SETTING_MASTERLOCK_MAXRETRIES); // user entered correct mastercode, reset retries to max allowed
 }
 
-bool CGUIPassword::CheckLock(LockType btnType, const CStdString& strPassword, int iHeading)
+bool CGUIPassword::CheckLock(LockType btnType, const std::string& strPassword, int iHeading)
 {
-	bool bDummy;
-	return CheckLock(btnType,strPassword,iHeading,bDummy);
+  bool bDummy;
+  return CheckLock(btnType,strPassword,iHeading,bDummy);
 }
 
-bool CGUIPassword::CheckLock(LockType btnType, const CStdString& strPassword, int iHeading, bool& bCanceled)
+bool CGUIPassword::CheckLock(LockType btnType, const std::string& strPassword, int iHeading, bool& bCanceled)
 {
-	bCanceled = false;
-	if (btnType == LOCK_MODE_EVERYONE || strPassword.Equals("-")        ||
-		g_settings.GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE || g_passwordManager.bMasterUser)
-		return true;
+  bCanceled = false;
 
-	int iVerifyPasswordResult = -1;
-	CStdString strHeading = g_localizeStrings.Get(iHeading);
-	iVerifyPasswordResult = VerifyPassword(btnType, strPassword, strHeading);
+  const boost::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
 
-	if (iVerifyPasswordResult == -1)
-		bCanceled = true;
+  if (btnType == LOCK_MODE_EVERYONE ||
+      strPassword == "-" ||
+      profileManager->GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE ||
+      g_passwordManager.bMasterUser)
+  {
+    return true;
+  }
 
-	return (iVerifyPasswordResult==0);
+  const std::string& strHeading = g_localizeStrings.Get(iHeading);
+  int iVerifyPasswordResult = VerifyPassword(btnType, strPassword, strHeading);
+
+  if (iVerifyPasswordResult == -1)
+    bCanceled = true;
+
+  return (iVerifyPasswordResult==0);
+}
+
+bool CGUIPassword::CheckSettingLevelLock(const SettingLevel::Type& level, bool enforce /*=false*/)
+{
+  const boost::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
+
+  LOCK_LEVEL::SETTINGS_LOCK lockLevel = profileManager->GetCurrentProfile().settingsLockLevel();
+
+  if (lockLevel == LOCK_LEVEL::NONE)
+    return true;
+
+    //check if we are already in settings and in an level that needs unlocking
+  int windowID = CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow();
+  if ((int)lockLevel-1 <= (short)CViewStateSettings::GetInstance().GetSettingLevel() &&
+     (windowID == WINDOW_SETTINGS_MENU ||
+         (windowID >= WINDOW_SCREEN_CALIBRATION &&
+          windowID <= WINDOW_SETTINGS_SERVICE)))
+    return true; //Already unlocked
+
+  else if (lockLevel == LOCK_LEVEL::ALL)
+    return IsMasterLockUnlocked(true);
+  else if ((int)lockLevel-1 <= (short)level)
+  {
+    if (enforce)
+      return IsMasterLockUnlocked(true);
+    else if (!IsMasterLockUnlocked(false))
+    {
+      //Current Setting level is higher than our permission... so lower the viewing level
+      SettingLevel::Type newLevel = (SettingLevel::Type)(short)(lockLevel-2);
+      CViewStateSettings::GetInstance().SetSettingLevel(newLevel);
+    }
+  }
+  return true;
+
+}
+
+bool IsSettingsWindow(int iWindowID)
+{
+  return (iWindowID >= WINDOW_SCREEN_CALIBRATION && iWindowID <= WINDOW_SETTINGS_SERVICE)
+       || iWindowID == WINDOW_SKIN_SETTINGS;
 }
 
 bool CGUIPassword::CheckMenuLock(int iWindowID)
 {
-	bool bCheckPW         = false;
-	int iSwitch = iWindowID;
+  bool bCheckPW = false;
+  int iSwitch = iWindowID;
 
-	// check if a settings subcategory was called from other than settings window
-	if (iWindowID >= WINDOW_SCREEN_CALIBRATION && iWindowID <= WINDOW_SETTINGS_APPEARANCE)
-	{
-		int iCWindowID = g_windowManager.GetActiveWindow();
-		if (iCWindowID != WINDOW_SETTINGS_MENU && (iCWindowID < WINDOW_SCREEN_CALIBRATION || iCWindowID > WINDOW_SETTINGS_APPEARANCE))
-			iSwitch = WINDOW_SETTINGS_MENU;
-	}
+  // check if a settings subcategory was called from other than settings window
+  if (IsSettingsWindow(iWindowID))
+  {
+    int iCWindowID = CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow();
+    if (iCWindowID != WINDOW_SETTINGS_MENU && !IsSettingsWindow(iCWindowID))
+      iSwitch = WINDOW_SETTINGS_MENU;
+  }
 
-	if (iWindowID == WINDOW_MUSIC_FILES)
-		if (g_windowManager.GetActiveWindow() == WINDOW_MUSIC_NAV)
-			iSwitch = WINDOW_HOME;
+  if (iWindowID == WINDOW_MUSIC_NAV)
+  {
+    if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_HOME)
+      iSwitch = WINDOW_MUSIC_NAV;
+  }
 
-	if (iWindowID == WINDOW_MUSIC_NAV)
-		if (g_windowManager.GetActiveWindow() == WINDOW_HOME)
-			iSwitch = WINDOW_MUSIC_FILES;
+  if (iWindowID == WINDOW_VIDEO_NAV)
+  {
+    if (CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() == WINDOW_HOME)
+      iSwitch = WINDOW_VIDEO_NAV;
+  }
 
-	if (iWindowID == WINDOW_VIDEO_NAV)
-		if (g_windowManager.GetActiveWindow() == WINDOW_HOME)
-			iSwitch = WINDOW_VIDEO_FILES;
+  const boost::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
 
-	if (iWindowID == WINDOW_VIDEO_FILES)
-		if (g_windowManager.GetActiveWindow() == WINDOW_VIDEO_NAV)
-			iSwitch = WINDOW_HOME;
-
-	CLog::Log(LOGDEBUG, "Checking if window ID %i is locked.", iSwitch);
-
-	switch (iSwitch)
-	{
-		case WINDOW_SETTINGS_MENU:  // Settings
-			bCheckPW = g_settings.GetCurrentProfile().settingsLocked();
-			break;
-		case WINDOW_FILES:          // Files
-			bCheckPW = g_settings.GetCurrentProfile().filesLocked();
-			break;
-		case WINDOW_PROGRAMS:       // Programs
-		case WINDOW_SCRIPTS:
-			bCheckPW = g_settings.GetCurrentProfile().programsLocked();
-			break;
-		case WINDOW_GAMESAVES:
-			bCheckPW = g_settings.GetCurrentProfile().programsLocked();
-			break;
-		case WINDOW_MUSIC_FILES:    // Music
-			bCheckPW = g_settings.GetCurrentProfile().musicLocked();
-			break;
-		case WINDOW_VIDEO_FILES:    // Video
-			bCheckPW = g_settings.GetCurrentProfile().videoLocked();
-			break;
-		case WINDOW_PICTURES:       // Pictures
-			bCheckPW = g_settings.GetCurrentProfile().picturesLocked();
-			break;
-		case WINDOW_SETTINGS_PROFILES:
-			bCheckPW = true;
-			break;
-		default:
-			bCheckPW = false;
-			break;
-	}
-	if (bCheckPW)
-		return IsMasterLockUnlocked(true); //Now let's check the PW if we need!
-	else
-		return true;
+  switch (iSwitch)
+  {
+    case WINDOW_SETTINGS_MENU:  // Settings
+      return CheckSettingLevelLock(CViewStateSettings::GetInstance().GetSettingLevel());
+      break;
+    case WINDOW_ADDON_BROWSER:  // Addons
+      bCheckPW = profileManager->GetCurrentProfile().addonmanagerLocked();
+      break;
+    case WINDOW_FILES:          // Files
+      bCheckPW = profileManager->GetCurrentProfile().filesLocked();
+      break;
+    case WINDOW_PROGRAMS:       // Programs
+      bCheckPW = profileManager->GetCurrentProfile().programsLocked();
+      break;
+    case WINDOW_MUSIC_NAV:      // Music
+      bCheckPW = profileManager->GetCurrentProfile().musicLocked();
+      if (!bCheckPW && !m_strMediaSourcePath.empty()) // check mediasource by path
+        return g_passwordManager.IsMediaPathUnlocked(profileManager, "music");
+      break;
+    case WINDOW_VIDEO_NAV:      // Video
+      bCheckPW = profileManager->GetCurrentProfile().videoLocked();
+      if (!bCheckPW && !m_strMediaSourcePath.empty()) // check mediasource by path
+        return g_passwordManager.IsMediaPathUnlocked(profileManager, "video");
+      break;
+    case WINDOW_PICTURES:       // Pictures
+      bCheckPW = profileManager->GetCurrentProfile().picturesLocked();
+      break;
+    case WINDOW_SETTINGS_PROFILES:
+      bCheckPW = true;
+      break;
+    default:
+      bCheckPW = false;
+      break;
+  }
+  if (bCheckPW)
+    return IsMasterLockUnlocked(true); //Now let's check the PW if we need!
+  else
+    return true;
 }
 
-bool CGUIPassword::LockSource(const CStdString& strType, const CStdString& strName, bool bState)
+bool CGUIPassword::LockSource(const std::string& strType, const std::string& strName, bool bState)
 {
-	VECSOURCES* pShares = g_settings.GetSourcesFromType(strType);
-	bool bResult = false;
-	for (IVECSOURCES it=pShares->begin();it != pShares->end();++it)
-	{
-		if (it->strName == strName)
-		{
-			if (it->m_iHasLock > 0)
-			{
-				it->m_iHasLock = bState?2:1;
-				bResult = true;
-			}
-			break;
-		}
-	}
-	CGUIMessage msg(GUI_MSG_NOTIFY_ALL,0,0,GUI_MSG_UPDATE_SOURCES);
-	g_windowManager.SendThreadMessage(msg);
+  VECSOURCES* pShares = CMediaSourceSettings::GetInstance().GetSources(strType);
+  bool bResult = false;
+  for (IVECSOURCES it=pShares->begin();it != pShares->end();++it)
+  {
+    if (it->strName == strName)
+    {
+      if (it->m_iHasLock > LOCK_STATE_NO_LOCK)
+      {
+        it->m_iHasLock = bState ? LOCK_STATE_LOCKED : LOCK_STATE_LOCK_BUT_UNLOCKED;
+        bResult = true;
+      }
+      break;
+    }
+  }
+  CGUIMessage msg(GUI_MSG_NOTIFY_ALL,0,0,GUI_MSG_UPDATE_SOURCES);
+  CServiceBroker::GetGUI()->GetWindowManager().SendThreadMessage(msg);
 
-	return bResult;
+  return bResult;
 }
 
 void CGUIPassword::LockSources(bool lock)
 {
-	// lock or unlock all sources (those with locks)
-	const char* strType[5] = {"programs","music","video","pictures","files"};
-	for (int i=0;i<5;++i)
-	{
-		VECSOURCES *shares = g_settings.GetSourcesFromType(strType[i]);
-		for (IVECSOURCES it=shares->begin();it != shares->end();++it)
-			if (it->m_iLockMode != LOCK_MODE_EVERYONE)
-				it->m_iHasLock = lock ? 2 : 1;
-	}
-	CGUIMessage msg(GUI_MSG_NOTIFY_ALL,0,0,GUI_MSG_UPDATE_SOURCES);
-	g_windowManager.SendThreadMessage(msg);
+  // lock or unlock all sources (those with locks)
+  const char* strTypes[5] = {"programs", "music", "video", "pictures", "files"};
+  for (int index = 0; index < 5; ++index)
+  {
+    VECSOURCES *shares = CMediaSourceSettings::GetInstance().GetSources(strTypes[index]);
+    for (IVECSOURCES it=shares->begin();it != shares->end();++it)
+      if (it->m_iLockMode != LOCK_MODE_EVERYONE)
+        it->m_iHasLock = lock ? LOCK_STATE_LOCKED : LOCK_STATE_LOCK_BUT_UNLOCKED;
+  }
+  CGUIMessage msg(GUI_MSG_NOTIFY_ALL,0,0,GUI_MSG_UPDATE_SOURCES);
+  CServiceBroker::GetGUI()->GetWindowManager().SendThreadMessage(msg);
 }
 
 void CGUIPassword::RemoveSourceLocks()
 {
-	// remove lock from all sources
-	const char* strType[5] = {"programs","music","video","pictures","files"};
-	for (int i=0;i<5;++i)
-	{
-		VECSOURCES *shares = g_settings.GetSourcesFromType(strType[i]);
-		for (IVECSOURCES it=shares->begin();it != shares->end();++it)
-			if (it->m_iLockMode != LOCK_MODE_EVERYONE) // remove old info
-			{
-				it->m_iHasLock = 0;
-				it->m_iLockMode = LOCK_MODE_EVERYONE;
-				g_settings.UpdateSource(strType[i],it->strName,"lockmode","0"); // removes locks from xml
-			}
-	}
-	g_settings.SaveSources();
-	CGUIMessage msg(GUI_MSG_NOTIFY_ALL,0,0, GUI_MSG_UPDATE_SOURCES);
-	g_windowManager.SendThreadMessage(msg);
+  // remove lock from all sources
+  const char* strTypes[5] = {"programs", "music", "video", "pictures", "files"};
+  for (int index = 0; index < 5; ++index)
+  {
+    VECSOURCES *shares = CMediaSourceSettings::GetInstance().GetSources(strTypes[index]);
+    for (IVECSOURCES it=shares->begin();it != shares->end();++it)
+      if (it->m_iLockMode != LOCK_MODE_EVERYONE) // remove old info
+      {
+        it->m_iHasLock = LOCK_STATE_NO_LOCK;
+        it->m_iLockMode = LOCK_MODE_EVERYONE;
+
+        // remove locks from xml
+        CMediaSourceSettings::GetInstance().UpdateSource(strTypes[index], it->strName, "lockmode", "0");
+      }
+  }
+  CMediaSourceSettings::GetInstance().Save();
+  CGUIMessage msg(GUI_MSG_NOTIFY_ALL,0,0, GUI_MSG_UPDATE_SOURCES);
+  CServiceBroker::GetGUI()->GetWindowManager().SendThreadMessage(msg);
 }
 
-bool CGUIPassword::IsDatabasePathUnlocked(CStdString& strPath, VECSOURCES& vecSources)
+bool CGUIPassword::IsDatabasePathUnlocked(const std::string& strPath, VECSOURCES& vecSources)
 {
-	if (g_passwordManager.bMasterUser || g_settings.GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE)
-		return true;
+  const boost::shared_ptr<CProfileManager> profileManager = CServiceBroker::GetSettingsComponent()->GetProfileManager();
 
-	// try to find the best matching source
-	bool bName = false;
-	int iIndex = CUtil::GetMatchingSource(strPath, vecSources, bName);
+  if (g_passwordManager.bMasterUser || profileManager->GetMasterProfile().getLockMode() == LOCK_MODE_EVERYONE)
+    return true;
 
-	if (iIndex > -1 && iIndex < (int)vecSources.size())
-		if (vecSources[iIndex].m_iHasLock < 2)
-			return true;
+  // Don't check plugin paths as they don't have an entry in sources.xml
+  // Base locked status on videos being locked and being in the video
+  // navigation screen (must have passed lock by then)
+  CURL url(strPath);
+  if (url.IsProtocol("plugin"))
+    return !(profileManager->GetCurrentProfile().videoLocked() &&
+             CServiceBroker::GetGUI()->GetWindowManager().GetActiveWindow() != WINDOW_VIDEO_NAV);
 
-	return false;
+  // try to find the best matching source
+  bool bName = false;
+  int iIndex = CUtil::GetMatchingSource(strPath, vecSources, bName);
+
+  if (iIndex > -1 && iIndex < static_cast<int>(vecSources.size()))
+    if (vecSources[iIndex].m_iHasLock < LOCK_STATE_LOCKED)
+      return true;
+
+  return false;
 }
 
-int CGUIPassword::VerifyPassword(LockType btnType, const CStdString& strPassword, const CStdString& strHeading)
+bool CGUIPassword::IsMediaPathUnlocked(const boost::shared_ptr<CProfileManager>& profileManager,
+                                       const std::string& strType) const
 {
-	int iVerifyPasswordResult;
-	switch (btnType)
-	{
-	case LOCK_MODE_NUMERIC:
-		iVerifyPasswordResult = CGUIDialogNumeric::ShowAndVerifyPassword(const_cast<CStdString&>(strPassword), strHeading, 0);
-		break;
-	case LOCK_MODE_GAMEPAD:
-		iVerifyPasswordResult = CGUIDialogGamepad::ShowAndVerifyPassword(const_cast<CStdString&>(strPassword), strHeading, 0);
-		break;
-	case LOCK_MODE_QWERTY:
-		iVerifyPasswordResult = CGUIDialogKeyboard::ShowAndVerifyPassword(const_cast<CStdString&>(strPassword), strHeading, 0);
-		break;
-	default:   // must not be supported, treat as unlocked
-		iVerifyPasswordResult = 0;
-		break;
-	}
+  if (!StringUtils::StartsWithNoCase(m_strMediaSourcePath, "root") &&
+      !StringUtils::StartsWithNoCase(m_strMediaSourcePath, "library://"))
+  {
+    if (!g_passwordManager.bMasterUser &&
+        profileManager->GetMasterProfile().getLockMode() != LOCK_MODE_EVERYONE)
+    {
+      VECSOURCES& vecSources = *CMediaSourceSettings::GetInstance().GetSources(strType);
+      bool bName = false;
+      int iIndex = CUtil::GetMatchingSource(m_strMediaSourcePath, vecSources, bName);
+      if (iIndex > -1 && iIndex < static_cast<int>(vecSources.size()))
+      {
+        return g_passwordManager.IsItemUnlocked(&vecSources[iIndex], strType);
+      }
+    }
+  }
 
-	return iVerifyPasswordResult;
+  return true;
 }
+
+bool CGUIPassword::IsMediaFileUnlocked(const std::string& type, const std::string& file) const
+{
+  std::vector<CMediaSource>* vecSources = CMediaSourceSettings::GetInstance().GetSources(type);
+
+  if (!vecSources)
+  {
+    CLog::Log(LOGERROR,
+              "%s: CMediaSourceSettings::GetInstance().GetSources(\"%s\") returned nullptr.",
+              __FUNCTION__, type.c_str());
+    return true;
+  }
+
+  // try to find the best matching source for this file
+
+  bool isSourceName(false);
+  const std::string fileBasePath = URIUtils::GetBasePath(file);
+
+  int iIndex = CUtil::GetMatchingSource(fileBasePath, *vecSources, isSourceName);
+
+  if (iIndex > -1 && iIndex < static_cast<int>(vecSources->size()))
+    return (*vecSources)[iIndex].m_iHasLock < LOCK_STATE_LOCKED;
+
+  return true;
+}
+
+void CGUIPassword::OnSettingAction(const boost::shared_ptr<const CSetting>& setting)
+{
+  if (setting == NULL)
+    return;
+
+  const std::string &settingId = setting->GetId();
+  if (settingId == CSettings::SETTING_MASTERLOCK_LOCKCODE)
+    SetMasterLockMode();
+}
+
+int CGUIPassword::VerifyPassword(LockType btnType, const std::string& strPassword, const std::string& strHeading)
+{
+  int iVerifyPasswordResult;
+  switch (btnType)
+  {
+  case LOCK_MODE_NUMERIC:
+    iVerifyPasswordResult = CGUIDialogNumeric::ShowAndVerifyPassword(const_cast<std::string&>(strPassword), strHeading, 0);
+    break;
+  case LOCK_MODE_GAMEPAD:
+    iVerifyPasswordResult = CGUIDialogGamepad::ShowAndVerifyPassword(const_cast<std::string&>(strPassword), strHeading, 0);
+    break;
+  case LOCK_MODE_QWERTY:
+    iVerifyPasswordResult = CGUIKeyboardFactory::ShowAndVerifyPassword(const_cast<std::string&>(strPassword), strHeading, 0);
+    break;
+  default:   // must not be supported, treat as unlocked
+    iVerifyPasswordResult = 0;
+    break;
+  }
+
+  return iVerifyPasswordResult;
+}
+

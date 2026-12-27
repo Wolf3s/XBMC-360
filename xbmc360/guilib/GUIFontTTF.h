@@ -1,129 +1,184 @@
-#ifndef CGUILIB_GUIFONTTTF_H
-#define CGUILIB_GUIFONTTTF_H
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-#include "GraphicContext.h"
-#include "utils\StdString.h"
+#pragma once
 
-// Forward definition
+#include "GUIFont.h"
+#ifdef TARGET_X360
+#include "gui3d.h"
+#endif
+#include "utils/ColorUtils.h"
+#include "utils/Geometry.h"
+
+#include <memory>
+#include <stdint.h>
+#include <string>
+#include <vector>
+
+#include <ft2build.h>
+#include FT_FREETYPE_H
+
+class CGraphicContext;
+
 struct FT_FaceRec_;
 struct FT_LibraryRec_;
 struct FT_GlyphSlotRec_;
+struct FT_BitmapGlyphRec_;
 struct FT_StrokerRec_;
 
-typedef struct FT_FaceRec_ *FT_Face;
-typedef struct FT_LibraryRec_ *FT_Library;
-typedef struct FT_GlyphSlotRec_ *FT_GlyphSlot;
-typedef struct FT_BitmapGlyphRec_ *FT_BitmapGlyph;
-typedef struct FT_StrokerRec_ *FT_Stroker;
+typedef struct FT_FaceRec_* FT_Face;
+typedef struct FT_LibraryRec_* FT_Library;
+typedef struct FT_GlyphSlotRec_* FT_GlyphSlot;
+typedef struct FT_BitmapGlyphRec_* FT_BitmapGlyph;
+typedef struct FT_StrokerRec_* FT_Stroker;
 
 typedef uint32_t character_t;
-typedef uint32_t color_t;
 typedef std::vector<character_t> vecText;
-typedef std::vector<color_t> vecColors;
 
+/*!
+ \ingroup textures
+ \brief
+ */
 class CGUIFontTTF
 {
-	struct Character
-	{
-		short offsetX, offsetY;
-		float left, top, right, bottom;
-		float advance;
-		DWORD letterAndStyle;
-	};
+  // use lookup table for the first 4096 glyphs (almost any letter or symbol) to
+  // speed up GUI rendering and decrease CPU usage and less memory reallocations
+  static const int MAX_GLYPH_IDX = 4096;
+  static const size_t LOOKUPTABLE_SIZE = MAX_GLYPH_IDX * FONT_STYLES_COUNT;
+
+  friend class CGUIFont;
 
 public:
-	CGUIFontTTF(const CStdString& strFileName);
-	virtual ~CGUIFontTTF(void);
+  virtual ~CGUIFontTTF();
 
-	void Clear();
+  static CGUIFontTTF* CreateGUIFontTTF(const std::string& fontIdent);
 
-	bool Load(const CStdString& strFilename, float height = 20.0f, float aspect = 1.0f, float lineSpacing = 1.0f, bool border = false);
+  void Clear();
 
-	void Begin();
-	void End();
+  bool Load(const std::string& strFilename,
+            float height = 20.0f,
+            float aspect = 1.0f,
+            float lineSpacing = 1.0f,
+            bool border = false);
 
-	const CStdString& GetFileName() const { return m_strFileName; };
-	void CopyReferenceCountFrom(CGUIFontTTF& ttf) { m_referenceCount = ttf.m_referenceCount; }
+  void Begin();
+  void End();
 
-//protected: //FIXME
-	void AddReference();
-	void RemoveReference();
+  const std::string& GetFontIdent() const { return m_fontIdent; }
 
-	float GetTextWidthInternal(vecText::const_iterator start, vecText::const_iterator end);
-	float GetCharWidthInternal(character_t ch);
-	float GetTextHeight(float lineSpacing, int numLines) const;
-	float GetLineHeight(float lineSpacing) const;
+protected:
+  explicit CGUIFontTTF(const std::string& fontIdent);
 
-	void DrawTextInternal(float x, float y, const vecColors &colors, const vecText &text,
-                            uint32_t alignment, float maxPixelWidth, bool scrolling);
+  struct Character
+  {
+    short m_offsetX;
+    short m_offsetY;
+    float m_left;
+    float m_top;
+    float m_right;
+    float m_bottom;
+    float m_advance;
+    FT_UInt m_glyphIndex;
+    character_t m_glyphAndStyle;
+  };
 
-	float m_height;
-	CStdString m_strFilename;
+  void AddReference();
+  void RemoveReference();
 
-	// Stuff for pre-rendering for speed
-	inline Character *GetCharacter(character_t letter);
-	bool CacheCharacter(wchar_t letter, uint32_t style, Character *ch);
-	inline void RenderCharacter(float posX, float posY, const Character *ch, D3DCOLOR dwColor, bool roundX);
-	void ClearCharacterCache();
+  float GetTextWidthInternal(const vecText& text);
+  float GetCharWidthInternal(character_t ch);
+  float GetTextHeight(float lineSpacing, int numLines) const;
+  float GetTextBaseLine() const { return static_cast<float>(m_cellBaseLine); }
+  float GetLineHeight(float lineSpacing) const;
+  float GetFontHeight() const { return m_height; }
 
-	// Modifying glyphs
-	void EmboldenGlyph(FT_GlyphSlot slot);
-	void ObliqueGlyph(FT_GlyphSlot slot);
+  void DrawTextInternal(CGraphicContext& context,
+                        float x,
+                        float y,
+                        const std::vector<UTILS::COLOR::Color>& colors,
+                        const vecText& text,
+                        uint32_t alignment,
+                        float maxPixelWidth,
+                        bool scrolling);
 
-	LPDIRECT3DDEVICE9 m_pD3DDevice;
-	LPDIRECT3DTEXTURE9 m_texture;      // Texture that holds our rendered characters (8bit alpha only)
-	unsigned int m_textureWidth;       // Width of our texture
-	unsigned int m_textureHeight;      // Heigth of our texture
-	int m_posX;                        // Current position in the texture
-	int m_posY;
+  float m_height;
 
-	Character *m_char;                 // Our characters
-	Character *m_charquick[256*4];     // ascii chars (4 styles) here	
-	int m_maxChars;                    // Size of character array (can be incremented)
-	int m_numChars;                    // The current number of cached characters
+  // Stuff for pre-rendering for speed
+  Character* GetCharacter(character_t letter, FT_UInt glyphIndex);
+  bool CacheCharacter(FT_UInt glyphIndex, uint32_t style, Character* ch);
+  void RenderCharacter(CGraphicContext& context,
+                       float posX,
+                       float posY,
+                       const Character* ch,
+                       UTILS::COLOR::Color color,
+                       bool roundX);
+  void ClearCharacterCache();
 
-	float m_ellipsesWidth;             // This is used every character (width of '.')
+  virtual bool CopyCharToTexture(FT_BitmapGlyph bitGlyph,
+                                 unsigned int x1,
+                                 unsigned int y1,
+                                 unsigned int x2,
+                                 unsigned int y2);
 
-	unsigned int m_cellBaseLine;
-	unsigned int m_cellHeight;
+  // modifying glyphs
+  void SetGlyphStrength(FT_GlyphSlot slot, int glyphStrength);
+  static void ObliqueGlyph(FT_GlyphSlot slot);
 
-	unsigned int m_nestedBeginCount;   // Speedups
+  LPDIRECT3DTEXTURE8 m_texture; // texture that holds our rendered characters (8bit alpha only)
 
-	// Freetype stuff
-	FT_Face    m_face;
-	FT_Stroker m_stroker;
+  unsigned int m_textureWidth; // width of our texture
+  unsigned int m_textureHeight; // height of our texture
+  int m_posX; // current position in the texture
+  int m_posY;
 
-	float m_originX;
-	float m_originY;
+  /*! \brief the height of each line in the texture.
+   Accounts for spacing between lines to avoid characters overlapping.
+   */
+  unsigned int GetTextureLineHeight() const;
+  unsigned int GetMaxFontHeight() const;
 
-	static int justification_word_weight;
-	static unsigned int max_texture_size;
+  std::vector<Character> m_char; // our characters
 
-	CStdString m_strFileName;
+  // room for the first MAX_GLYPH_IDX glyphs in 7 styles
+  Character* m_charquick[LOOKUPTABLE_SIZE];
 
-	DWORD m_numCharactersRendered;
-	
-	struct CUSTOMVERTEX
-	{
-		float fPosition[3];
-		float fTexCoord[2];
-	};
+  bool m_ellipseCached;
+  float m_ellipsesWidth; // this is used every character (width of '.')
 
-	// Batched character rendering - Accumulates quads and draws in one call
-	static const DWORD MAX_BATCH_CHARS = 256;
-	static const DWORD MAX_BATCH_VERTICES = MAX_BATCH_CHARS * 6; // Triangle list: 6 verts per quad
-	CUSTOMVERTEX m_vertexBatch[MAX_BATCH_VERTICES];
-	DWORD m_batchVertexCount;
-	D3DCOLOR m_lastColor;
-	void FlushBatch();
+  unsigned int m_cellBaseLine;
+  unsigned int m_cellHeight;
+  unsigned int m_maxFontHeight;
 
-	IDirect3DVertexDeclaration9*	m_pVertexDecl; // Vertex format decl
-	IDirect3DVertexShader9*			m_pVertexShader; // Vertex Shader
-	IDirect3DPixelShader9*			m_pPixelShader;  // Pixel Shader
+  unsigned int m_nestedBeginCount; // speedups
+
+  // freetype stuff
+  FT_Face m_face;
+  FT_Stroker m_stroker;
+
+  float m_originX;
+  float m_originY;
+
+  float m_textureScaleX;
+  float m_textureScaleY;
+
+  const std::string m_fontIdent;
+
+#ifdef TARGET_X360
+  std::vector<GUIVertex360> m_vertices;
+#endif
+  int m_numCharactersRendered;
 
 private:
-	int m_referenceCount;
+  float GetTabSpaceLength();
+
+  virtual bool FirstBegin();
+  virtual void LastEnd();
+  CGUIFontTTF(const CGUIFontTTF&);
+  CGUIFontTTF& operator=(const CGUIFontTTF&);
+  int m_referenceCount;
 };
-
-
-#endif //CGUILIB_GUIFONTTTF_H

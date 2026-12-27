@@ -1,12 +1,12 @@
 #include "utils/log.h"
 #include "paplayer.h"
 #include "CodecFactory.h"
-#include "guilib\GUIInfoManager.h"
+#include "settings/Settings.h"
 #include "guilib\AudioContext.h"
 #include "music\tags\MusicInfoTag.h"
-#include "Settings.h"
-#include "GUISettings.h"
-#include "AdvancedSettings.h"
+#include "ServiceBroker.h"
+#include "settings/AdvancedSettings.h"
+#include "settings/SettingsComponent.h"
 #include "FileItem.h"
 #include "utils\TimeUtils.h"
 #include "cores\AudioRenderers\XAudio2.h"
@@ -28,7 +28,7 @@ static void StaticBufferPlayedCallback(void* pCallerContext, DWORD bytesPlayed, 
 // Supporting all open audio codec standards.
 // First one being nullsoft's nsv audio decoder format
 
-PAPlayer::PAPlayer(IPlayerCallback& callback) : IPlayer(callback)
+PAPlayer::PAPlayer(IPlayerCallback& callback) : IPlayer(callback), CThread("PAPlayer")
 {
 	m_bIsPlaying = false;
 	m_bPaused = false;
@@ -80,7 +80,7 @@ bool PAPlayer::OpenFile(const CFileItem& file, const CPlayerOptions &options)
 {
 	if (m_currentlyCrossFading) CloseFileInternal(false); // User seems to be in a hurry
 
-	m_crossFading = g_guiSettings.GetInt("musicplayer.crossfade");
+	m_crossFading = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("musicplayer.crossfade");
 
 	// No crossfading for cdda, cd-reading goes mad and no crossfading for last.fm doesn't like two connections
 //	if (file.IsCDDA() || file.IsLastFM()) m_crossFading = 0;  // Not used atm!
@@ -120,7 +120,7 @@ bool PAPlayer::OpenFile(const CFileItem& file, const CPlayerOptions &options)
 	m_bStopPlaying = false;
 	m_bytesSentOut = 0;
 
-	CLog::Log(LOGINFO, "PAPlayer: Playing %s", file.GetPath().c_str());
+	CLog::Log(LOGINFO, "PAPlayer: Playing %s", file.GetDynPath().c_str());
 
 	m_timeOffset = (__int64)(options.starttime * 1000);
 
@@ -143,7 +143,7 @@ bool PAPlayer::OpenFile(const CFileItem& file, const CPlayerOptions &options)
 
 	*m_currentFile = file;
 
-	if (ThreadHandle() == NULL)
+	if (!IsRunning())
 		Create();
 
 	m_startEvent.Set();
@@ -200,9 +200,9 @@ bool PAPlayer::QueueNextFile(const CFileItem &file, bool checkCrossFading)
 	if (IsPaused())
 		Pause();
 
-	if (file.GetPath() == m_currentFile->GetPath() &&
-		file.m_lStartOffset > 0 && 
-		file.m_lStartOffset == m_currentFile->m_lEndOffset)
+	if (file.GetDynPath() == m_currentFile->GetDynPath() &&
+		file.GetStartOffset() > 0 &&
+		file.GetStartOffset() == m_currentFile->GetEndOffset())
 	{
 		// Continuing on a .cue sheet item - return true to say we'll handle the transistion
 		*m_nextFile = file;
@@ -211,7 +211,7 @@ bool PAPlayer::QueueNextFile(const CFileItem &file, bool checkCrossFading)
 
 	// Check if we can handle this file at all
 	int decoder = 1 - m_currentDecoder;
-	__int64 seekOffset = (file.m_lStartOffset * 1000) / 75;
+	__int64 seekOffset = file.GetStartOffset();
 	
 	if (!m_decoder[decoder].Create(file, seekOffset, m_crossFading))
 	{
@@ -220,7 +220,7 @@ bool PAPlayer::QueueNextFile(const CFileItem &file, bool checkCrossFading)
 	}
 	
 	// Ok, we're good to go on queuing this one up
-	CLog::Log(LOGINFO, "PAPlayer: Queuing next file %s", file.GetPath().c_str());
+	CLog::Log(LOGINFO, "PAPlayer: Queuing next file %s", file.GetDynPath().c_str());
 
 	m_bQueueFailed = false;
 	
@@ -263,16 +263,17 @@ void PAPlayer::OnNothingToQueueNotify()
 	m_bQueueFailed = true;
 }
 
-void PAPlayer::Seek(bool bPlus, bool bLargeStep)
+void PAPlayer::Seek(bool bPlus, bool bLargeStep, bool bChapterOverride)
 {
 	__int64 seek;
 
-	if (g_advancedSettings.m_musicUseTimeSeeking && GetTotalTime() > 2*g_advancedSettings.m_musicTimeSeekForwardBig)
+	const CAdvancedSettings& settings = *CServiceBroker::GetSettingsComponent()->GetAdvancedSettings();
+	if (settings.m_musicUseTimeSeeking && GetTotalTime() > 2000*settings.m_musicTimeSeekForwardBig)
 	{
 		if (bLargeStep)
-			seek = bPlus ? g_advancedSettings.m_musicTimeSeekForwardBig : g_advancedSettings.m_musicTimeSeekBackwardBig;
+			seek = bPlus ? settings.m_musicTimeSeekForwardBig : settings.m_musicTimeSeekBackwardBig;
 		else
-			seek = bPlus ? g_advancedSettings.m_musicTimeSeekForward : g_advancedSettings.m_musicTimeSeekBackward;
+			seek = bPlus ? settings.m_musicTimeSeekForward : settings.m_musicTimeSeekBackward;
 
 		seek *= 1000;
 		seek += GetTime();
@@ -282,9 +283,9 @@ void PAPlayer::Seek(bool bPlus, bool bLargeStep)
 		float percent;
 		
 		if (bLargeStep)
-			percent = bPlus ? (float)g_advancedSettings.m_musicPercentSeekForwardBig : (float)g_advancedSettings.m_musicPercentSeekBackwardBig;
+			percent = bPlus ? (float)settings.m_musicPercentSeekForwardBig : (float)settings.m_musicPercentSeekBackwardBig;
 		else
-			percent = bPlus ? (float)g_advancedSettings.m_musicPercentSeekForward : (float)g_advancedSettings.m_musicPercentSeekBackward;
+			percent = bPlus ? (float)settings.m_musicPercentSeekForward : (float)settings.m_musicPercentSeekBackward;
 		seek = (__int64)(GetTotalTime64()*(GetPercentage()+percent)/100);
 	}
 
@@ -298,7 +299,7 @@ void PAPlayer::SeekPercentage(float fPercent /*=0*/)
 	SeekTime((__int64)(fPercent * 0.01f * (float)GetTotalTime64()));
 }
 
-float PAPlayer::GetPercentage()
+float PAPlayer::GetPercentage() const
 {
 	return (float)GetTime() * 100.0f / GetTotalTime64();
 }
@@ -308,7 +309,7 @@ void PAPlayer::SetDynamicRangeCompression(long drc)
 	// TODO: Add volume amplification
 }
 
-bool PAPlayer::CanSeek()
+bool PAPlayer::CanSeek() const
 {
 	return ((m_decoder[m_currentDecoder].TotalTime() > 0) && m_decoder[m_currentDecoder].CanSeek());
 }
@@ -390,7 +391,7 @@ bool PAPlayer::CreateStream(int num, int channels, int samplerate, int bitspersa
 	}
 
 	// Set initial volume
-	m_pAudioRenderer[num]->SetCurrentVolume(g_settings.m_nVolumeLevel);
+	m_pAudioRenderer[num]->SetCurrentVolume(g_audioContext.GetVolumeMilliBels());
 
 	// Register the buffer-played callback so m_bytesSentOut tracks actual playback
 	// position (mirrors original Xbox DirectSound StreamCallback behavior)
@@ -488,27 +489,33 @@ void PAPlayer::FlushStreams()
 }
 
 // XAudio2 port: Sets volume on the current stream (replaces DirectSound SetVolume)
-void PAPlayer::SetVolume(long nVolume)
+void PAPlayer::SetVolume(float volume)
 {
-	SetStreamVolume(m_currentStream, nVolume);
+	SetStreamVolume(m_currentStream, static_cast<long>((volume - 1.0f) * 6000));
+}
+
+void PAPlayer::SetMute(bool mute)
+{
+	if (m_pAudioRenderer[m_currentStream])
+		m_pAudioRenderer[m_currentStream]->Mute(mute);
 }
 
 void PAPlayer::SetStreamVolume(int stream, long nVolume)
 {
 	// Clamp to valid millibel range (XAudio2 port of DSBVOLUME_MIN/MAX clamping)
-	if (nVolume > VOLUME_MAXIMUM) nVolume = VOLUME_MAXIMUM;
-	if (nVolume < VOLUME_MINIMUM) nVolume = VOLUME_MINIMUM;
+	if (nVolume > 0) nVolume = 0;
+	if (nVolume < -6000) nVolume = -6000;
 	if (m_pAudioRenderer[stream])
 		m_pAudioRenderer[stream]->SetCurrentVolume(nVolume);
 }
 
 void PAPlayer::UpdateCrossFadingTime(const CFileItem& file)
 {
-	if (m_crossFading = g_guiSettings.GetInt("musicplayer.crossfade"))
+	if (m_crossFading = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("musicplayer.crossfade"))
 	{
 		if (m_crossFading && ( /*file.IsCDDA() || file.IsLastFM() ||*/ // Not used atm
 			(
-			!g_guiSettings.GetBool("musicplayer.crossfadealbumtracks") && m_currentFile->HasMusicInfoTag() && file.HasMusicInfoTag() &&
+			!CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool("musicplayer.crossfadealbumtracks") && m_currentFile->HasMusicInfoTag() && file.HasMusicInfoTag() &&
 			(m_currentFile->GetMusicInfoTag()->GetAlbum() != "") &&
 			(m_currentFile->GetMusicInfoTag()->GetAlbum() == file.GetMusicInfoTag()->GetAlbum()) &&
 			(m_currentFile->GetMusicInfoTag()->GetDiscNumber() == file.GetMusicInfoTag()->GetDiscNumber()) &&
@@ -536,7 +543,7 @@ void PAPlayer::Process()
 	{
 		m_startEvent.Reset();
 
-		m_callback.OnPlayBackStarted();
+		m_callback.OnPlayBackStarted(*m_currentFile);
 
 		do
 		{
@@ -587,7 +594,7 @@ bool PAPlayer::ProcessPAP()
 		if (m_bStop) return false;
 
 		// Check for .cue sheet item end
-		if (m_currentFile->m_lEndOffset && GetTime() >= GetTotalTime64())
+		if (m_currentFile->GetEndOffset() && GetTime() >= GetTotalTime64())
 		{
 			CLog::Log(LOGINFO, "PAPlayer: Passed end of track in a .cue sheet item");
 			m_decoder[m_currentDecoder].SetStatus(STATUS_ENDED);
@@ -635,8 +642,8 @@ bool PAPlayer::ProcessPAP()
 
 					if (m_pAudioRenderer[m_currentStream])
 						m_pAudioRenderer[m_currentStream]->Resume();
-					m_callback.OnPlayBackStarted();
-					m_timeOffset = m_nextFile->m_lStartOffset * 1000 / 75;
+					m_callback.OnPlayBackStarted(*m_nextFile);
+					m_timeOffset = m_nextFile->GetStartOffset();
 					m_bytesSentOut = 0;
 					*m_currentFile = *m_nextFile;
 					m_nextFile->Reset();
@@ -649,9 +656,9 @@ bool PAPlayer::ProcessPAP()
 		if (m_decoder[m_currentDecoder].GetStatus() == STATUS_ENDED)
 		{
 			// Time to swap tracks
-			if (m_nextFile->GetPath() != m_currentFile->GetPath() ||
-				!m_nextFile->m_lStartOffset ||
-				m_nextFile->m_lStartOffset != m_currentFile->m_lEndOffset)
+			if (m_nextFile->GetDynPath() != m_currentFile->GetDynPath() ||
+				!m_nextFile->GetStartOffset() ||
+				m_nextFile->GetStartOffset() != m_currentFile->GetEndOffset())
 			{
 				// Don't have a .cue sheet item
 				int nextstatus = m_decoder[1 - m_currentDecoder].GetStatus();
@@ -712,8 +719,8 @@ bool PAPlayer::ProcessPAP()
 
 						m_decoder[m_currentDecoder].Destroy();
 						m_decoder[1 - m_currentDecoder].Start();
-						m_callback.OnPlayBackStarted();
-						m_timeOffset = m_nextFile->m_lStartOffset * 1000 / 75;
+						m_callback.OnPlayBackStarted(*m_nextFile);
+						m_timeOffset = m_nextFile->GetStartOffset();
 						m_bytesSentOut = 0;
 						*m_currentFile = *m_nextFile;
 						m_nextFile->Reset();
@@ -760,8 +767,8 @@ bool PAPlayer::ProcessPAP()
 			{
 				// Set the next track playing (.cue sheet)
 				m_decoder[m_currentDecoder].SetStatus(STATUS_PLAYING);
-				m_callback.OnPlayBackStarted();
-				m_timeOffset = m_nextFile->m_lStartOffset * 1000 / 75;
+				m_callback.OnPlayBackStarted(*m_nextFile);
+				m_timeOffset = m_nextFile->GetStartOffset();
 				m_bytesSentOut = 0;
 				*m_currentFile = *m_nextFile;
 				m_nextFile->Reset();
@@ -780,7 +787,7 @@ bool PAPlayer::ProcessPAP()
 		}
 
 		// Let our decoding stream(s) do their thing
-		DWORD time = CTimeUtils::timeGetTime();
+		DWORD time = GetTickCount();
 		int retVal = m_decoder[m_currentDecoder].ReadSamples(PACKET_SIZE);
 		
 		if (retVal == RET_ERROR)
@@ -795,7 +802,7 @@ bool PAPlayer::ProcessPAP()
 		{
 			m_decoder[1 - m_currentDecoder].Destroy();
 		}
-		DWORD time2 = CTimeUtils::timeGetTime();
+		DWORD time2 = GetTickCount();
 
 		// If we're cross-fading, then we do this for both streams, otherwise
 		// we do it just for the one stream.
@@ -805,7 +812,7 @@ bool PAPlayer::ProcessPAP()
 			{
 				CLog::Log(LOGDEBUG, "Finished Crossfading");
 				m_currentlyCrossFading = false;
-				SetStreamVolume(m_currentStream, g_settings.m_nVolumeLevel);
+				SetStreamVolume(m_currentStream, g_audioContext.GetVolumeMilliBels());
 				FreeStream(1 - m_currentStream);
 				m_decoder[1 - m_currentDecoder].Destroy();
 			}
@@ -820,8 +827,8 @@ bool PAPlayer::ProcessPAP()
 				float volumeCurrent = 2000.0f * log10(0.5f - fraction);
 				float volumeNext = 2000.0f * log10(0.5f + fraction);
 
-				SetStreamVolume(m_currentStream, g_settings.m_nVolumeLevel + (int)volumeCurrent);
-				SetStreamVolume(1 - m_currentStream, g_settings.m_nVolumeLevel + (int)volumeNext);
+				SetStreamVolume(m_currentStream, g_audioContext.GetVolumeMilliBels() + (int)volumeCurrent);
+				SetStreamVolume(1 - m_currentStream, g_audioContext.GetVolumeMilliBels() + (int)volumeNext);
 
 				if (AddPacketsToStream(1 - m_currentStream, m_decoder[1 - m_currentDecoder]))
 					retVal2 = RET_SUCCESS;
@@ -835,7 +842,7 @@ bool PAPlayer::ProcessPAP()
 		if (retVal == RET_SLEEP && retVal2 == RET_SLEEP)
 			Sleep(1);
 		
-		DWORD time3 = CTimeUtils::timeGetTime();
+		DWORD time3 = GetTickCount();
 		//CLog::Log(LOGINFO, "Time Decoding: %i, Time Resampling: %i, bytes processed %i, buffer 1 state %i, buffer 2 state %i", time2-time, time3-time2, dataToRead, m_decoder[m_currentDecoder].GetDataSize(), m_decoder[1 - m_currentDecoder].GetDataSize());
 	}
 
@@ -846,14 +853,13 @@ void PAPlayer::HandleSeeking()
 {
 	if (m_SeekTime != -1)
 	{
-		DWORD time = CTimeUtils::timeGetTime();
+		DWORD time = GetTickCount();
 		m_timeOffset = m_decoder[m_currentDecoder].Seek(m_SeekTime);
-		CLog::Log(LOGDEBUG, "Seek to time %f took %i ms", 0.001f * m_SeekTime, CTimeUtils::timeGetTime() - time);
+		CLog::Log(LOGDEBUG, "Seek to time %f took %i ms", 0.001f * m_SeekTime, GetTickCount() - time);
 		FlushStreams();
 		m_bytesSentOut = 0;
 		m_SeekTime = -1;
 	}
-	g_infoManager.m_performingSeek = false;
 }
 
 bool PAPlayer::HandleFFwdRewd()
@@ -865,7 +871,7 @@ bool PAPlayer::HandleFFwdRewd()
 	{ 
 		// Stop ffwd/rewd
 		m_IsFFwdRewding = false;
-		SetStreamVolume(m_currentStream, g_settings.m_nVolumeLevel);
+		SetStreamVolume(m_currentStream, g_audioContext.GetVolumeMilliBels());
 		m_bytesSentOut = 0;
 		FlushStreams();
 
@@ -888,27 +894,27 @@ bool PAPlayer::HandleFFwdRewd()
 		{
 			// Just set next position to read
 			m_IsFFwdRewding = true;  
-			time += m_currentFile->m_lStartOffset * 1000 / 75;
+			time += m_currentFile->GetStartOffset();
 			m_timeOffset = m_decoder[m_currentDecoder].Seek(time);
 			m_bytesSentOut = 0;
 			FlushStreams();
-			SetStreamVolume(m_currentStream, g_settings.m_nVolumeLevel - VOLUME_FFWD_MUTE); // Mute during FFWD/REW
+			SetStreamVolume(m_currentStream, g_audioContext.GetVolumeMilliBels() - VOLUME_FFWD_MUTE); // Mute during FFWD/REW
 		}
 		else if (time < 0)
 		{
 			// ...disable seeking and start the track again
-			time = m_currentFile->m_lStartOffset * 1000 / 75;
+			time = m_currentFile->GetStartOffset();
 			m_timeOffset = m_decoder[m_currentDecoder].Seek(time);
 			m_bytesSentOut = 0;
 			FlushStreams();
 			m_iSpeed = 1;
-			SetStreamVolume(m_currentStream, g_settings.m_nVolumeLevel);
+			SetStreamVolume(m_currentStream, g_audioContext.GetVolumeMilliBels());
 		}
 		// Is our next position greater then the end sector...
 		else //if (time > m_codec->m_TotalTime)
 		{
 			// Restore volume level so the next track isn't muted
-			SetStreamVolume(m_currentStream, g_settings.m_nVolumeLevel);
+			SetStreamVolume(m_currentStream, g_audioContext.GetVolumeMilliBels());
 			CLog::Log(LOGDEBUG, "PAPlayer: End of track reached while seeking");
 			return false;
 		}
@@ -916,28 +922,28 @@ bool PAPlayer::HandleFFwdRewd()
 	return true;
 }
 
-__int64 PAPlayer::GetTotalTime64()
+__int64 PAPlayer::GetTotalTime64() const
 {
 	__int64 total = m_decoder[m_currentDecoder].TotalTime();
 
-	if (m_currentFile->m_lEndOffset)
-		total = m_currentFile->m_lEndOffset * 1000 / 75;
+	if (m_currentFile->GetEndOffset())
+		total = m_currentFile->GetEndOffset();
 
-	if (m_currentFile->m_lStartOffset)
-		total -= m_currentFile->m_lStartOffset * 1000 / 75;
+	if (m_currentFile->GetStartOffset())
+		total -= m_currentFile->GetStartOffset();
 
 	return total;
 }
 
-int PAPlayer::GetTotalTime()
+int64_t PAPlayer::GetTotalTime() const
 {
-	return (int)(GetTotalTime64()/1000);
+	return GetTotalTime64();
 }
 
-__int64 PAPlayer::GetTime()
+__int64 PAPlayer::GetTime() const
 {
 	__int64 timeplus = m_BytesPerSecond ? (__int64)(((float)m_bytesSentOut / (float)m_BytesPerSecond) * 1000.0) : 0;
-	return m_timeOffset + timeplus - m_currentFile->m_lStartOffset * 1000 / 75;
+	return m_timeOffset + timeplus - m_currentFile->GetStartOffset();
 }
 
 void PAPlayer::UpdateCacheLevel()
@@ -993,7 +999,7 @@ int PAPlayer::GetSampleRate()
 	return 0;
 }
 
-CStdString PAPlayer::GetAudioCodecName()
+std::string PAPlayer::GetAudioCodecName()
 {
 	ICodec* codec = m_decoder[m_currentDecoder].GetCodec();
 
@@ -1013,8 +1019,8 @@ void PAPlayer::SeekTime(__int64 iTime /*=0*/)
 	if (!CanSeek()) return;
 	int seekOffset = (int)(iTime - GetTime());
 
-	if (m_currentFile->m_lStartOffset)
-		iTime += m_currentFile->m_lStartOffset * 1000 / 75;
+	if (m_currentFile->GetStartOffset())
+		iTime += m_currentFile->GetStartOffset();
 
 	m_SeekTime = iTime;
 	m_callback.OnPlayBackSeek((int)m_SeekTime, seekOffset);
@@ -1048,6 +1054,7 @@ bool PAPlayer::HandlesType(const CStdString &type)
 
 void PAPlayer::DoAudioWork()
 {
+#ifndef TARGET_X360
 	if (m_pCallback && m_pAudioRenderer[m_currentStream])
 	{
 		m_visBufferLength = m_pAudioRenderer[m_currentStream]->GetVisData(m_visBuffer, PACKET_SIZE);
@@ -1058,6 +1065,7 @@ void PAPlayer::DoAudioWork()
 			m_visBufferLength = 0;
 		}
 	}
+#endif
 }
 
 void PAPlayer::RegisterAudioCallback(IAudioCallback *pCallback)

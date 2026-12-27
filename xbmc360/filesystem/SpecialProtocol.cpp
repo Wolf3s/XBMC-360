@@ -1,166 +1,281 @@
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "SpecialProtocol.h"
+
+#include "ServiceBroker.h"
 #include "URL.h"
-#include "utils\URIUtils.h"
-#include "utils\Log.h"
-#include "guilib\GraphicContext.h"
-#include "Settings.h"
+#include "Util.h"
+#include "profiles/ProfileManager.h"
+#include "settings/AdvancedSettings.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "utils/URIUtils.h"
+#include "utils/log.h"
+#include "windowing/GraphicContext.h"
 
-using namespace std;
+#include "PlatformDefs.h"
+#ifdef TARGET_POSIX
+#include <dirent.h>
+#include "utils/StringUtils.h"
+#endif
 
-map<CStdString, CStdString> CSpecialProtocol::m_pathMap;
+const CProfileManager *CSpecialProtocol::m_profileManager = nullptr;
 
-void CSpecialProtocol::SetProfilePath(const CStdString &dir)
+void CSpecialProtocol::RegisterProfileManager(const CProfileManager &profileManager)
 {
-	SetPath("profile", dir);
-	CLog::Log(LOGNOTICE, "special://profile/ is mapped to: %s", GetPath("profile").c_str());
+  m_profileManager = &profileManager;
 }
 
-void CSpecialProtocol::SetXBMCPath(const CStdString &dir)
+void CSpecialProtocol::UnregisterProfileManager()
 {
-	SetPath("xbmc", dir);
+  m_profileManager = nullptr;
 }
 
-void CSpecialProtocol::SetHomePath(const CStdString &dir)
+void CSpecialProtocol::SetProfilePath(const std::string &dir)
 {
-	SetPath("home", dir);
+  SetPath("profile", dir);
+  CLog::Log(LOGINFO, "special://profile/ is mapped to: %s", GetPath("profile").c_str());
 }
 
-void CSpecialProtocol::SetUserHomePath(const CStdString &dir)
+void CSpecialProtocol::SetXBMCPath(const std::string &dir)
 {
-	SetPath("userhome", dir);
+  SetPath("xbmc", dir);
 }
 
-void CSpecialProtocol::SetMasterProfilePath(const CStdString &dir)
+void CSpecialProtocol::SetXBMCBinPath(const std::string &dir)
 {
-	SetPath("masterprofile", dir);
+  SetPath("xbmcbin", dir);
 }
 
-void CSpecialProtocol::SetTempPath(const CStdString &dir)
+void CSpecialProtocol::SetXBMCBinAddonPath(const std::string &dir)
 {
-	SetPath("temp", dir);
+  SetPath("xbmcbinaddons", dir);
 }
 
-bool CSpecialProtocol::XBMCIsHome()
+void CSpecialProtocol::SetXBMCAltBinAddonPath(const std::string &dir)
 {
-	return TranslatePath("special://xbmc") == TranslatePath("special://home");
+  SetPath("xbmcaltbinaddons", dir);
 }
 
-bool CSpecialProtocol::ComparePath(const CStdString &path1, const CStdString &path2)
+void CSpecialProtocol::SetHomePath(const std::string &dir)
 {
-	return TranslatePath(path1) == TranslatePath(path2);
+  SetPath("home", dir);
 }
 
-CStdString CSpecialProtocol::TranslatePath(const CStdString &path)
+void CSpecialProtocol::SetUserHomePath(const std::string &dir)
 {
-	CURL url(path);
-	if (!url.GetProtocol().Equals("special"))
-		return path;
-
-	return TranslatePath(url);
+  SetPath("userhome", dir);
 }
 
-CStdString CSpecialProtocol::TranslatePath(const CURL &url)
+void CSpecialProtocol::SetEnvHomePath(const std::string &dir)
 {
-	// Check for special-protocol, if not, return
-	if (!url.GetProtocol().Equals("special"))
-		return url.Get();
+  SetPath("envhome", dir);
+}
 
-	CStdString FullFileName = url.GetFileName();
+void CSpecialProtocol::SetMasterProfilePath(const std::string &dir)
+{
+  SetPath("masterprofile", dir);
+}
 
-	CStdString translatedPath;
-	CStdString FileName;
-	CStdString RootDir;
+void CSpecialProtocol::SetTempPath(const std::string &dir)
+{
+  SetPath("temp", dir);
+}
 
-	// Split up into the special://root and the rest of the filename
-	int pos = FullFileName.Find('/');
-	if (pos != -1 && pos > 1)
-	{
-		RootDir = FullFileName.Left(pos);
+void CSpecialProtocol::SetLogPath(const std::string &dir)
+{
+  SetPath("logpath", dir);
+}
 
-		if (pos < FullFileName.GetLength())
-			FileName = FullFileName.Mid(pos + 1);
-	}
-	else
-		RootDir = FullFileName;
+bool CSpecialProtocol::ComparePath(const std::string &path1, const std::string &path2)
+{
+  return TranslatePath(path1) == TranslatePath(path2);
+}
 
-	if (RootDir.Equals("subtitles"))
-		URIUtils::AddFileToFolder("D:\\subtitle\\", FileName, translatedPath);
-	else if (RootDir.Equals("userdata"))
-		URIUtils::AddFileToFolder(g_settings.GetUserDataFolder(), FileName, translatedPath);
-	else if (RootDir.Equals("database"))
-		URIUtils::AddFileToFolder(g_settings.GetDatabaseFolder(), FileName, translatedPath);
-	else if (RootDir.Equals("thumbnails"))
-		URIUtils::AddFileToFolder(g_settings.GetThumbnailsFolder(), FileName, translatedPath);
-	// Xbox 360 port: the playlists live in the profile's own folder - xbmc4xbox uses
-	// CUtil::MusicPlaylistsLocation() / CUtil::VideoPlaylistsLocation() (system.playlistspath setting)
-	else if (RootDir.Equals("musicplaylists"))
-		URIUtils::AddFileToFolder(g_settings.GetProfileUserDataFolder() + "\\playlists\\music", FileName, translatedPath);
-	else if (RootDir.Equals("videoplaylists"))
-		URIUtils::AddFileToFolder(g_settings.GetProfileUserDataFolder() + "\\playlists\\video", FileName, translatedPath);
-	else if (RootDir.Equals("skin"))
-		URIUtils::AddFileToFolder(g_graphicsContext.GetMediaDir(), FileName, translatedPath);
-	else if (RootDir.Equals("xbmc"))
-		URIUtils::AddFileToFolder(GetPath("xbmc"), FileName, translatedPath);
-	else if (RootDir.Equals("home"))
-		URIUtils::AddFileToFolder(GetPath("home"), FileName, translatedPath);
-	else if (RootDir.Equals("userhome"))
-		URIUtils::AddFileToFolder(GetPath("userhome"), FileName, translatedPath);
-	else if (RootDir.Equals("temp"))
-		URIUtils::AddFileToFolder(GetPath("temp"), FileName, translatedPath);
-	else if (RootDir.Equals("profile"))
-		URIUtils::AddFileToFolder(GetPath("profile"), FileName, translatedPath);
-	else if (RootDir.Equals("masterprofile"))
-		URIUtils::AddFileToFolder(GetPath("masterprofile"), FileName, translatedPath);
+std::string CSpecialProtocol::TranslatePath(const std::string &path)
+{
+  CURL url(path);
+  // check for special-protocol, if not, return
+  if (!url.IsProtocol("special"))
+  {
+    return path;
+  }
+  return TranslatePath(url);
+}
 
-	// Check if we need to recurse in
-	if (URIUtils::IsSpecial(translatedPath))
-	{
-		// We need to recurse in, as there may be multiple translations required
-		return TranslatePath(translatedPath);
-	}
+std::string CSpecialProtocol::TranslatePath(const CURL &url)
+{
+  // check for special-protocol, if not, return
+  if (!url.IsProtocol("special"))
+  {
+    return url.Get();
+  }
 
-	return translatedPath;
+  const std::string& FullFileName = url.GetFileName();
+
+  std::string translatedPath;
+  std::string FileName;
+  std::string RootDir;
+
+  // Split up into the special://root and the rest of the filename
+  size_t pos = FullFileName.find('/');
+  if (pos != std::string::npos && pos > 1)
+  {
+    RootDir = FullFileName.substr(0, pos);
+
+    if (pos < FullFileName.size())
+      FileName = FullFileName.substr(pos + 1);
+  }
+  else
+    RootDir = FullFileName;
+
+  if (RootDir == "subtitles")
+    translatedPath = URIUtils::AddFileToFolder(CServiceBroker::GetSettingsComponent()->GetSettings()->GetString(CSettings::SETTING_SUBTITLES_CUSTOMPATH), FileName);
+  else if (RootDir == "userdata" && m_profileManager)
+    translatedPath = URIUtils::AddFileToFolder(m_profileManager->GetUserDataFolder(), FileName);
+  else if (RootDir == "database" && m_profileManager)
+    translatedPath = URIUtils::AddFileToFolder(m_profileManager->GetDatabaseFolder(), FileName);
+  else if (RootDir == "thumbnails" && m_profileManager)
+    translatedPath = URIUtils::AddFileToFolder(m_profileManager->GetThumbnailsFolder(), FileName);
+  else if (RootDir == "recordings" || RootDir == "cdrips")
+    translatedPath = URIUtils::AddFileToFolder(CServiceBroker::GetSettingsComponent()->GetSettings()->GetString(CSettings::SETTING_AUDIOCDS_RECORDINGPATH), FileName);
+  else if (RootDir == "screenshots")
+    translatedPath = URIUtils::AddFileToFolder(CServiceBroker::GetSettingsComponent()->GetSettings()->GetString(CSettings::SETTING_DEBUG_SCREENSHOTPATH), FileName);
+  else if (RootDir == "musicartistsinfo")
+    translatedPath = URIUtils::AddFileToFolder(CServiceBroker::GetSettingsComponent()->GetSettings()->GetString(CSettings::SETTING_MUSICLIBRARY_ARTISTSFOLDER), FileName);
+  else if (RootDir == "musicplaylists")
+    translatedPath = URIUtils::AddFileToFolder(CUtil::MusicPlaylistsLocation(), FileName);
+  else if (RootDir == "videoplaylists")
+    translatedPath = URIUtils::AddFileToFolder(CUtil::VideoPlaylistsLocation(), FileName);
+  else if (RootDir == "skin")
+  {
+    CWinSystemBase *winSystem = CServiceBroker::GetWinSystem();
+    // windowing may not have been initialized yet
+    if (winSystem)
+      translatedPath = URIUtils::AddFileToFolder(winSystem->GetGfxContext().GetMediaDir(), FileName);
+  }
+  // from here on, we have our "real" special paths
+  else if (RootDir == "xbmc" ||
+           RootDir == "xbmcbin" ||
+           RootDir == "xbmcbinaddons" ||
+           RootDir == "xbmcaltbinaddons" ||
+           RootDir == "home" ||
+           RootDir == "envhome" ||
+           RootDir == "userhome" ||
+           RootDir == "temp" ||
+           RootDir == "profile" ||
+           RootDir == "masterprofile" ||
+           RootDir == "logpath")
+  {
+    std::string basePath = GetPath(RootDir);
+    if (!basePath.empty())
+      translatedPath = URIUtils::AddFileToFolder(basePath, FileName);
+    else
+      translatedPath.clear();
+  }
+
+  // check if we need to recurse in
+  if (URIUtils::IsSpecial(translatedPath))
+  { // we need to recurse in, as there may be multiple translations required
+    return TranslatePath(translatedPath);
+  }
+
+  // Validate the final path, just in case
+  return CUtil::ValidatePath(translatedPath);
+}
+
+std::string CSpecialProtocol::TranslatePathConvertCase(const std::string& path)
+{
+  std::string translatedPath = TranslatePath(path);
+
+#ifdef TARGET_POSIX
+  if (translatedPath.find("://") != std::string::npos)
+    return translatedPath;
+
+  // If the file exists with the requested name, simply return it
+  struct stat stat_buf;
+  if (stat(translatedPath.c_str(), &stat_buf) == 0)
+    return translatedPath;
+
+  std::string result;
+  std::vector<std::string> tokens;
+  StringUtils::Tokenize(translatedPath, tokens, "/");
+  std::string file;
+  DIR* dir;
+  struct dirent* de;
+
+  for (unsigned int i = 0; i < tokens.size(); i++)
+  {
+    file = result + "/";
+    file += tokens[i];
+    if (stat(file.c_str(), &stat_buf) == 0)
+    {
+      result += "/" + tokens[i];
+    }
+    else
+    {
+      dir = opendir(result.c_str());
+      if (dir)
+      {
+        while ((de = readdir(dir)) != NULL)
+        {
+          // check if there's a file with same name but different case
+          if (StringUtils::CompareNoCase(de->d_name, tokens[i]) == 0)
+          {
+            result += "/";
+            result += de->d_name;
+            break;
+          }
+        }
+
+        // if we did not find any file that somewhat matches, just
+        // fallback but we know it's not gonna be a good ending
+        if (de == NULL)
+          result += "/" + tokens[i];
+
+        closedir(dir);
+      }
+      else
+      { // this is just fallback, we won't succeed anyway...
+        result += "/" + tokens[i];
+      }
+    }
+  }
+
+  return result;
+#else
+  return translatedPath;
+#endif
 }
 
 void CSpecialProtocol::LogPaths()
 {
-	CLog::Log(LOGNOTICE, "special://xbmc/ is mapped to: %s", GetPath("xbmc").c_str());
-	CLog::Log(LOGNOTICE, "special://masterprofile/ is mapped to: %s", GetPath("masterprofile").c_str());
-	CLog::Log(LOGNOTICE, "special://home/ is mapped to: %s", GetPath("home").c_str());
-	CLog::Log(LOGNOTICE, "special://temp/ is mapped to: %s", GetPath("temp").c_str());
+  CLog::Log(LOGINFO, "special://xbmc/ is mapped to: %s", GetPath("xbmc").c_str());
+  CLog::Log(LOGINFO, "special://xbmcbin/ is mapped to: %s", GetPath("xbmcbin").c_str());
+  CLog::Log(LOGINFO, "special://xbmcbinaddons/ is mapped to: %s", GetPath("xbmcbinaddons").c_str());
+  CLog::Log(LOGINFO, "special://masterprofile/ is mapped to: %s", GetPath("masterprofile").c_str());
+  CLog::Log(LOGINFO, "special://home/ is mapped to: %s", GetPath("home").c_str());
+  CLog::Log(LOGINFO, "special://temp/ is mapped to: %s", GetPath("temp").c_str());
+  CLog::Log(LOGINFO, "special://logpath/ is mapped to: %s", GetPath("logpath").c_str());
 }
 
-// Private routines, to ensure we only set/get an appropriate path
-void CSpecialProtocol::SetPath(const CStdString &key, const CStdString &path)
+// private routines, to ensure we only set/get an appropriate path
+void CSpecialProtocol::SetPath(const std::string &key, const std::string &path)
 {
-	m_pathMap[key] = path;
+  m_pathMap[key] = path;
 }
 
-CStdString CSpecialProtocol::ReplaceOldPath(const CStdString &oldPath, int pathVersion)
+std::string CSpecialProtocol::GetPath(const std::string &key)
 {
-	if (pathVersion < 1)
-	{
-		if (oldPath.Left(2).CompareNoCase("P:") == 0)
-			return URIUtils::AddFileToFolder("special://profile/", oldPath.Mid(2));
-		else if (oldPath.Left(2).CompareNoCase("Q:") == 0)
-			return URIUtils::AddFileToFolder("special://xbmc/", oldPath.Mid(2));
-		else if (oldPath.Left(2).CompareNoCase("T:") == 0)
-			return URIUtils::AddFileToFolder("special://masterprofile/", oldPath.Mid(2));
-		else if (oldPath.Left(2).CompareNoCase("U:") == 0)
-			return URIUtils::AddFileToFolder("special://home/", oldPath.Mid(2));
-		else if (oldPath.Left(2).CompareNoCase("Z:") == 0)
-			return URIUtils::AddFileToFolder("special://temp/", oldPath.Mid(2));
-	}
-	return oldPath;
-}
+  std::map<std::string, std::string>::iterator it = m_pathMap.find(key);
+  if (it != m_pathMap.end())
+    return it->second;
 
-CStdString CSpecialProtocol::GetPath(const CStdString &key)
-{
-	map<CStdString, CStdString>::iterator it = m_pathMap.find(key);
-	
-	if (it != m_pathMap.end())
-		return it->second;
-		
-	// Not yet initialised (early boot) - return empty rather than assert
-	return "";
+  return "";
 }

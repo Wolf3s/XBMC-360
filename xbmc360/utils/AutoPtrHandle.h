@@ -1,5 +1,27 @@
 #pragma once
 
+/*
+ *      Copyright (C) 2005-2013 Team XBMC
+ *      http://xbmc.org
+ *
+ *  This Program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2, or (at your option)
+ *  any later version.
+ *
+ *  This Program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with XBMC; see the file COPYING.  If not, see
+ *  <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "system.h" // for HANDLE and SOCKET
+
 namespace AUTOPTR
 {
 class CAutoPtrHandle
@@ -61,8 +83,8 @@ public:
 
   explicit auto_aptr(T *x = 0) : p(x) {}
   auto_aptr(const auto_aptr<T> &x) : p(x.p) { ((auto_aptr<T> *) &x)->p = 0; }
-  void operator=(const auto_aptr<T> &x)
-  { delete[] p; p = x.p; ((auto_aptr<T> *) &x)->p = 0; }
+  auto_aptr<T>& operator=(const auto_aptr<T> &x)
+  { delete[] p; p = x.p; ((auto_aptr<T> *) &x)->p = 0; return *this; }
   // Extension: "operator=(T *)" is identical to "auto_aptr::reset(T *)".
   void operator=(T *x) { delete[] p; p = x; }
   ~auto_aptr() { delete[] p; }
@@ -84,4 +106,4 @@ private:
 };
 
 
-};
+}

@@ -2,7 +2,7 @@
 #define H_CDVDPLAYER
 
 #include "cores\IPlayer.h"
-#include "utils\Thread.h"
+#include "threads/Thread.h"
 
 #include "IDVDPlayer.h"
 
@@ -148,30 +148,31 @@ public:
 	virtual void RegisterAudioCallback(IAudioCallback* pCallback) { m_dvdPlayerAudio.RegisterAudioCallback(pCallback); }
 	virtual void UnRegisterAudioCallback()                        { m_dvdPlayerAudio.UnRegisterAudioCallback(); }
 	virtual bool OpenFile(const CFileItem& file, const CPlayerOptions &options);
-	virtual bool CloseFile();
+	virtual bool CloseFile(bool reopen = false);
 	virtual bool IsPlaying() const;
 	virtual void Pause();
 	virtual bool IsPaused() const;
 	virtual bool HasVideo() const;
 	virtual bool HasAudio() const;
-	virtual bool CanSeek();
-	virtual void Seek(bool bPlus, bool bLargeStep);
+	virtual bool CanSeek() const;
+	virtual void Seek(bool bPlus, bool bLargeStep, bool bChapterOverride = false);
 	virtual bool SeekScene(bool bPlus = true);
 	virtual void SeekPercentage(float iPercent);
-	virtual float GetPercentage();
-	virtual float GetCachePercentage();
+	virtual float GetPercentage() const;
+	virtual float GetCachePercentage() const;
 
-	virtual void SetVolume(long nVolume)                          { m_dvdPlayerAudio.SetVolume(nVolume); }
+	virtual void SetVolume(float volume);
+	virtual void SetMute(bool mute);
 //	virtual void SetDynamicRangeCompression(long drc)             { m_dvdPlayerAudio.SetDynamicRangeCompression(drc); }
-	virtual void GetAudioInfo(CStdString& strAudioInfo);
-	virtual void GetVideoInfo(CStdString& strVideoInfo);
-	virtual void GetGeneralInfo( CStdString& strVideoInfo);
+	virtual void GetAudioInfo(std::string& strAudioInfo);
+	virtual void GetVideoInfo(std::string& strVideoInfo);
+	virtual void GetGeneralInfo( std::string& strVideoInfo);
 	virtual void Update(bool bPauseDrawing)                       { m_dvdPlayerVideo.Update(bPauseDrawing); }
 	virtual void GetVideoRect(RECT& SrcRect, RECT& DestRect)      { m_dvdPlayerVideo.GetVideoRect(SrcRect, DestRect); }
 	virtual void GetVideoAspectRatio(float& fAR)                  { fAR = m_dvdPlayerVideo.GetAspectRatio(); }
 	virtual bool CanRecord();
 	virtual bool IsRecording();
-	virtual bool CanPause();
+	virtual bool CanPause() const;
 	virtual bool Record(bool bOnOff);
 	virtual void SetAVDelay(float fValue = 0.0f);
 	virtual float GetAVDelay();
@@ -180,27 +181,28 @@ public:
 	virtual float GetSubTitleDelay();
 	virtual int GetSubtitleCount();
 	virtual int GetSubtitle();
-	virtual void GetSubtitleName(int iStream, CStdString &strStreamName);
-	virtual void GetSubtitleLanguage(int iStream, CStdString &strStreamLang);
+	virtual void GetSubtitleName(int iStream, std::string &strStreamName);
+	virtual void GetSubtitleLanguage(int iStream, std::string &strStreamLang);
 	virtual void SetSubtitle(int iStream);
 	virtual bool GetSubtitleVisible();
 	virtual void SetSubtitleVisible(bool bVisible);
-	virtual bool GetSubtitleExtension(CStdString &strSubtitleExtension) { return false; }
-	virtual int  AddSubtitle(const CStdString& strSubPath);
+	virtual bool GetSubtitleExtension(std::string &strSubtitleExtension) { return false; }
+	virtual int  AddSubtitle(const std::string& strSubPath);
 
 	virtual int GetAudioStreamCount();
 	virtual int GetAudioStream();
-	virtual void GetAudioStreamName(int iStream, CStdString &strStreamName);
+	virtual void GetAudioStreamName(int iStream, std::string &strStreamName);
 	virtual void SetAudioStream(int iStream);
+	virtual void GetAudioStreamLanguage(int iStream, std::string& language);
 
-	virtual int  GetChapterCount();
-	virtual int  GetChapter();
-	virtual void GetChapterName(CStdString& strChapterName);
+	virtual int  GetChapterCount() const;
+	virtual int  GetChapter() const;
+	virtual void GetChapterName(std::string& strChapterName) const;
 	virtual int  SeekChapter(int iChapter);
 
 	virtual void SeekTime(int64_t iTime);
-	virtual int64_t GetTime();
-	virtual int GetTotalTime();
+	virtual int64_t GetTime() const;
+	virtual int64_t GetTotalTime() const;
 	virtual void ToFFRW(int iSpeed);
 	virtual bool OnAction(const CAction &action);
 	virtual bool HasMenu();
@@ -208,16 +210,16 @@ public:
 	virtual int GetVideoBitrate();
 	virtual int GetSourceBitrate();
 	virtual int GetChannels();
-	virtual CStdString GetAudioCodecName();
-	virtual CStdString GetVideoCodecName();
+	virtual std::string GetAudioCodecName();
+	virtual std::string GetVideoCodecName();
 	virtual int GetPictureWidth();
 	virtual int GetPictureHeight();
 	virtual bool GetStreamDetails(CStreamDetails &details);
 
-	virtual bool GetCurrentSubtitle(CStdString& strSubtitle);
+	virtual bool GetCurrentSubtitle(std::string& strSubtitle);
 
-	virtual CStdString GetPlayerState();
-	virtual bool SetPlayerState(CStdString state);
+	virtual std::string GetPlayerState();
+	virtual bool SetPlayerState(std::string state);
 
 	enum ECacheState
 	{
@@ -261,7 +263,7 @@ protected:
 	int GetPlaySpeed()                                                { return m_playSpeed; }
 	void SetCaching(ECacheState state);
 
-	int64_t GetTotalTimeInMsec();
+	int64_t GetTotalTimeInMsec() const;
 
 	double GetQueueTime();
 	bool GetCachingTimes(double& play_left, double& cache_left, double& file_offset);

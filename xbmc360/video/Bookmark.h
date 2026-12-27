@@ -1,47 +1,53 @@
-#pragma once
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-#include <vector>
+#pragma once
 
-#include "utils/StdString.h"
+#include <string>
+#include <vector>
 
 class CBookmark
 {
 public:
-	CBookmark();
-	void Reset();
-	double timeInSeconds;
-	double totalTimeInSeconds;
-	CStdString thumbNailImage;
-	CStdString playerState;
-	CStdString player;
-	long seasonNumber;
-	long episodeNumber;
+  CBookmark();
+  void Reset();
 
-	enum EType
-	{
-		STANDARD = 0,
-		RESUME = 1,
-		EPISODE = 2
-	} type;
+  /*! \brief returns true if this bookmark has been set.
+   \return true if totalTimeInSeconds is positive.
+   */
+  bool IsSet() const;
+
+  /*! \brief returns true if this bookmark is part way through the video file
+   \return true if both totalTimeInSeconds and timeInSeconds are positive.
+   */
+  bool IsPartWay() const;
+
+  /*! \brief returns true if this bookmark has a stored serialized player state
+   \return true if playerState is not empty.
+   */
+  bool HasSavedPlayerState() const;
+
+  double timeInSeconds;
+  double totalTimeInSeconds;
+  long partNumber;
+  std::string thumbNailImage;
+  std::string playerState;
+  std::string player;
+  long seasonNumber;
+  long episodeNumber;
+
+  enum EType
+  {
+    STANDARD = 0,
+    RESUME = 1,
+    EPISODE = 2
+  } type;
 };
 
 typedef std::vector<CBookmark> VECBOOKMARKS;
+

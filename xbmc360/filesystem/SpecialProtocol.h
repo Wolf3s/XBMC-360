@@ -1,65 +1,84 @@
-#ifndef H_SPECIALPROTOCOL
-#define H_SPECIALPROTOCOL
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#pragma once
 
 #include <map>
-#include "utils\StdString.h"
+#include <string>
 
-class CURL;
+class CProfileManager;
+
+// static class for path translation from our special:// URLs.
 
 /* paths are as follows:
 
- special://xbmc/          - The main XBMC folder (i.e. where the app resides).
- special://home/          - A writeable version of the main XBMC folder
-                             Linux: ~/.xbmc/
-                             OS X:  ~/Library/Application Support/XBMC/
-                             Win32: FIXME: Currently the same as special://home/
- special://userhome/      - A writable version of the user home directory
-                             Linux, OS X: ~/.xbmc
-                             Win32: home directory of user                             
- special://masterprofile/ - The master users userdata folder - usually special://home/userdata
-                             Linux: ~/.xbmc/userdata/
-                             OS X:  ~/Library/Application Support/XBMC/UserData/
+ special://xbmc/          - the main XBMC folder (i.e. where the app resides).
+ special://home/          - a writeable version of the main XBMC folder
+                             Linux: ~/.kodi/
+                             OS X:  ~/Library/Application Support/Kodi/
+                             Win32: ~/Application Data/XBMC/
+ special://envhome/       - on posix systems this will be equal to the $HOME
+ special://userhome/      - a writable version of the user home directory
+                             Linux, OS X: ~/.kodi
+                             Win32: home directory of user
+ special://masterprofile/ - the master users userdata folder - usually special://home/userdata
+                             Linux: ~/.kodi/userdata/
+                             OS X:  ~/Library/Application Support/Kodi/UserData/
                              Win32: ~/Application Data/XBMC/UserData/
- special://profile/       - The current users userdata folder - usually special://masterprofile/profiles/<current_profile>
-                             Linux: ~/.xbmc/userdata/profiles/<current_profile>
-                             OS X:  ~/Library/Application Support/XBMC/UserData/profiles/<current_profile>
+ special://profile/       - the current users userdata folder - usually special://masterprofile/profiles/<current_profile>
+                             Linux: ~/.kodi/userdata/profiles/<current_profile>
+                             OS X:  ~/Library/Application Support/Kodi/UserData/profiles/<current_profile>
                              Win32: ~/Application Data/XBMC/UserData/profiles/<current_profile>
 
- special://temp/          - The temporary directory.
-                             Linux: ~/tmp/xbmc<username>
+ special://temp/          - the temporary directory.
+                             Linux: ~/.kodi/temp
                              OS X:  ~/
                              Win32: ~/Application Data/XBMC/cache
 */
-
-// Static class for path translation from our special:// URLs.
+class CURL;
 class CSpecialProtocol
 {
 public:
-	static void SetProfilePath(const CStdString &path);
-	static void SetXBMCPath(const CStdString &dir);
-	static void SetHomePath(const CStdString &dir);
-	static void SetUserHomePath(const CStdString &dir);
-	static void SetMasterProfilePath(const CStdString &dir);
-	static void SetTempPath(const CStdString &dir);
+  static void RegisterProfileManager(const CProfileManager &profileManager);
+  static void UnregisterProfileManager();
 
-	static bool ComparePath(const CStdString &path1, const CStdString &path2);
-	static bool XBMCIsHome();
-	static void LogPaths();
+  static void SetProfilePath(const std::string &path);
+  static void SetXBMCPath(const std::string &path);
+  static void SetXBMCBinPath(const std::string &path);
+  static void SetXBMCBinAddonPath(const std::string &path);
+  static void SetXBMCAltBinAddonPath(const std::string &path);
+  static void SetHomePath(const std::string &path);
+  static void SetUserHomePath(const std::string &path);
+  static void SetEnvHomePath(const std::string &path);
+  static void SetMasterProfilePath(const std::string &path);
+  static void SetTempPath(const std::string &path);
+  static void SetLogPath(const std::string &dir);
 
-	static CStdString TranslatePath(const CStdString &path);
-	static CStdString TranslatePath(const CURL &url);
+  static bool ComparePath(const std::string &path1, const std::string &path2);
+  static void LogPaths();
 
-	static CStdString ReplaceOldPath(const CStdString &oldPath, int pathVersion);
-
-	static const int path_version = 1;
+  static std::string TranslatePath(const std::string &path);
+  static std::string TranslatePath(const CURL &url);
+  static std::string TranslatePathConvertCase(const std::string& path);
 
 private:
-	static void SetPath(const CStdString &key, const CStdString &path);
-	static CStdString GetPath(const CStdString &key);
+  static const CProfileManager *m_profileManager;
 
-	static std::map<CStdString, CStdString> m_pathMap;
+  static void SetPath(const std::string &key, const std::string &path);
+  static std::string GetPath(const std::string &key);
+
+  static std::map<std::string, std::string> m_pathMap;
 };
 
-#define _P(x)     CSpecialProtocol::TranslatePath(x)
-
-#endif // H_SPECIALPROTOCOL
+#ifdef TARGET_WINDOWS
+#define PATH_SEPARATOR_CHAR '\\'
+#define PATH_SEPARATOR_STRING "\\"
+#else
+#define PATH_SEPARATOR_CHAR '/'
+#define PATH_SEPARATOR_STRING "/"
+#endif

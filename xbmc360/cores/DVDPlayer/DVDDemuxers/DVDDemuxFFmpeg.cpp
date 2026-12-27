@@ -8,7 +8,7 @@
 #include "DVDDemuxFFmpeg.h"
 #include "..\DVDClock.h" // For DVD_TIME_BASE
 #include "DVDDemuxUtils.h"
-#include "utils\Win32Exception.h"
+#include "threads/platform/win/Win32Exception.h"
 #include "cores\FFmpegThreading.h"
 
 extern "C" 
@@ -581,7 +581,7 @@ DemuxPacket* CDVDDemuxFFmpeg::Read()
 		}
 		catch(const win32_exception &e)
 		{
-			e.writelog(__FUNCTION__);
+			e.LogThrowMessage(__FUNCTION__);
 			result = AVERROR(EFAULT);
 		}
 		m_timeout = 0;

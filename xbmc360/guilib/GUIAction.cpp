@@ -1,99 +1,174 @@
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "GUIAction.h"
-#include "utils/StringUtils.h"
-#include "GUIWindowManager.h"
-#include "GUIControl.h"
+
+#include "GUIComponent.h"
 #include "GUIInfoManager.h"
-#include "utils\StringUtils.h"
+#include "GUIWindowManager.h"
+#include "ServiceBroker.h"
+#include "utils/StringUtils.h"
 
-using namespace std;
-
-CGUIAction::CGUIAction()
+namespace
 {
-	m_sendThreadMessages = false;
+#define DEFAULT_CONTROL_ID 0
 }
 
-bool CGUIAction::Execute(int controlID, int parentID, int direction /*= 0*/) const
+CGUIAction::CExecutableAction::CExecutableAction(const std::string& action) : m_action(action)
 {
-	if (m_actions.size() == 0) return false;
+}
 
-	bool retval = false;
-	CGUIAction copy(*this);
+CGUIAction::CExecutableAction::CExecutableAction(const std::string& condition,
+                                                 const std::string& action)
+  : m_condition(condition), m_action(action)
+{
+}
 
-	for (ciActions it = copy.m_actions.begin() ; it != copy.m_actions.end() ; it++)
-	{
-		if (it->condition.IsEmpty() || g_infoManager.EvaluateBool(it->condition))
-		{
-			if(CStringUtils::IsInteger(it->action))
-			{
-				CGUIMessage msg(GUI_MSG_MOVE, parentID, controlID, direction);
-				if (parentID)
-				{
-					CGUIWindow *pWindow = g_windowManager.GetWindow(parentID);
-					if (pWindow)
-					{
-						retval |= pWindow->OnMessage(msg);
-						continue;
-					}
-				}
-				retval |= g_windowManager.SendMessage(msg);
-			}
-			else
-			{
-				CGUIMessage msg(GUI_MSG_EXECUTE, controlID, parentID);
-				msg.SetStringParam(it->action);
+std::string CGUIAction::CExecutableAction::GetCondition() const
+{
+  return m_condition;
+}
 
-				if (m_sendThreadMessages)
-					g_windowManager.SendThreadMessage(msg);
-				else
-					g_windowManager.SendMessage(msg);
+std::string CGUIAction::CExecutableAction::GetAction() const
+{
+  return m_action;
+}
 
-				retval |= true;
-			}
-		}
-	}
-	return retval;
+bool CGUIAction::CExecutableAction::HasCondition() const
+{
+  return !m_condition.empty();
+}
+
+void CGUIAction::CExecutableAction::SetAction(const std::string& action)
+{
+  m_action = action;
+}
+
+CGUIAction::CGUIAction() : m_sendThreadMessages(false)
+{
+}
+
+CGUIAction::CGUIAction(int controlID)
+{
+  SetNavigation(controlID);
+}
+
+bool CGUIAction::ExecuteActions() const
+{
+  return ExecuteActions(DEFAULT_CONTROL_ID, DEFAULT_CONTROL_ID);
+}
+
+bool CGUIAction::ExecuteActions(int controlID,
+                                int parentID,
+                                const boost::shared_ptr<CGUIListItem>& item /* = NULL */) const
+{
+  if (m_actions.empty())
+    return false;
+
+  CGUIInfoManager& infoMgr = CServiceBroker::GetGUI()->GetInfoManager();
+  // take a copy of actions that satisfy our conditions
+  std::vector<std::string> actions;
+  for (std::vector<CExecutableAction>::const_iterator i = m_actions.begin() ; i != m_actions.end() ; ++i)
+  {
+    if (!i->HasCondition() || infoMgr.EvaluateBool(i->GetCondition(), 0, item))
+    {
+      if (!StringUtils::IsInteger(i->GetAction()))
+        actions.push_back(i->GetAction());
+    }
+  }
+  // execute them
+  bool retval = false;
+  for (std::vector<std::string>::const_iterator i = actions.begin() ; i != actions.end() ; ++i)
+  {
+    CGUIMessage msg(GUI_MSG_EXECUTE, controlID, parentID, 0, 0, item);
+    msg.SetStringParam(*i);
+    if (m_sendThreadMessages)
+      CServiceBroker::GetGUI()->GetWindowManager().SendThreadMessage(msg);
+    else
+      CServiceBroker::GetGUI()->GetWindowManager().SendMessage(msg);
+    retval = true;
+  }
+  return retval;
 }
 
 int CGUIAction::GetNavigation() const
 {
-	for (ciActions it = m_actions.begin() ; it != m_actions.end() ; it++)
-	{
-		if (CStringUtils::IsInteger(it->action))
-		{
-			if (it->condition.IsEmpty() || g_infoManager.EvaluateBool(it->condition))
-				return atoi(it->action.c_str());
-		}
-	}
-	return 0;
+  CGUIInfoManager& infoMgr = CServiceBroker::GetGUI()->GetInfoManager();
+  for (std::vector<CExecutableAction>::const_iterator i = m_actions.begin() ; i != m_actions.end() ; ++i)
+  {
+    if (StringUtils::IsInteger(i->GetAction()))
+    {
+      if (!i->HasCondition() || infoMgr.EvaluateBool(i->GetCondition(), INFO::DEFAULT_CONTEXT))
+        return atoi(i->GetAction().c_str());
+    }
+  }
+  return 0;
 }
 
 void CGUIAction::SetNavigation(int id)
 {
-	if (id == 0) return;
+  if (id == 0)
+    return;
 
-	CStdString strId;
-	strId.Format("%i", id);
+  std::string strId = std::to_string(id);
+  for (std::vector<CExecutableAction>::iterator i = m_actions.begin() ; i != m_actions.end() ; ++i)
+  {
+    if (StringUtils::IsInteger(i->GetAction()) && !i->HasCondition())
+    {
+      i->SetAction(strId);
+      return;
+    }
+  }
+  m_actions.push_back(CExecutableAction(strId));
+}
 
-	for (iActions it = m_actions.begin() ; it != m_actions.end() ; it++)
-	{
-		if (CStringUtils::IsInteger(it->action) && it->condition.IsEmpty())
-		{
-			it->action = strId;
-			return;
-		}
-	}
-
-	cond_action_pair pair;
-	pair.action = strId;
-	m_actions.push_back(pair);
+bool CGUIAction::HasConditionalActions() const
+{
+  for (std::vector<CExecutableAction>::const_iterator i = m_actions.begin() ; i != m_actions.end() ; ++i)
+  {
+    if (i->HasCondition())
+      return true;
+  }
+  return false;
 }
 
 bool CGUIAction::HasActionsMeetingCondition() const
 {
-	for (ciActions it = m_actions.begin() ; it != m_actions.end() ; it++)
-	{
-		if (it->condition.IsEmpty() || g_infoManager.EvaluateBool(it->action))
-			return true;
-	}
-	return false;
+  CGUIInfoManager& infoMgr = CServiceBroker::GetGUI()->GetInfoManager();
+  for (std::vector<CExecutableAction>::const_iterator i = m_actions.begin() ; i != m_actions.end() ; ++i)
+  {
+    if (!i->HasCondition() || infoMgr.EvaluateBool(i->GetCondition(), INFO::DEFAULT_CONTEXT))
+      return true;
+  }
+  return false;
+}
+
+bool CGUIAction::HasAnyActions() const
+{
+  return m_actions.size() > 0;
+}
+
+size_t CGUIAction::GetActionCount() const
+{
+  return m_actions.size();
+}
+
+void CGUIAction::Append(const CExecutableAction& action)
+{
+  m_actions.push_back(action);
+}
+
+void CGUIAction::EnableSendThreadMessageMode()
+{
+  m_sendThreadMessages = true;
+}
+
+void CGUIAction::Reset()
+{
+  m_actions.clear();
 }

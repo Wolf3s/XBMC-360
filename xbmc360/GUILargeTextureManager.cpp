@@ -1,40 +1,84 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
 #include "GUILargeTextureManager.h"
-#include "pictures\Picture.h"
-#include "GUISettings.h"
-#include "FileItem.h"
-#include "Settings.h"
-#include "AdvancedSettings.h"
-#include "utils\URIUtils.h"
-#include "utils\SingleLock.h"
 
-using namespace std;
+#include "ServiceBroker.h"
+#include "TextureCache.h"
+#include "commons/ilog.h"
+#include "guilib/GUIComponent.h"
+#include "guilib/Texture.h"
+#include "utils/JobManager.h"
+#include "utils/TimeUtils.h"
+#include "utils/log.h"
+#include "windowing/GraphicContext.h"
+#include "windowing/WinSystem.h"
 
-CGUILargeTextureManager g_largeTextureManager;
+#include <cassert>
+#include <exception>
 
-CGUILargeTextureManager::CLargeTexture::CLargeTexture(const CStdString &path)
+CImageLoader::CImageLoader(const std::string &path, const bool useCache):
+  m_path(path)
 {
-  m_path = path;
-  m_orientation = 0;
+  m_texture = NULL;
+  m_use_cache = useCache;
+}
+
+CImageLoader::~CImageLoader() {};
+
+bool CImageLoader::DoWork()
+{
+  bool needsChecking = false;
+  std::string loadPath;
+
+  std::string texturePath = CServiceBroker::GetGUI()->GetTextureManager().GetTexturePath(m_path);
+  if (texturePath.empty())
+    return false;
+
+  if (m_use_cache)
+    loadPath = CServiceBroker::GetTextureCache()->CheckCachedImage(texturePath, needsChecking);
+  else
+    loadPath = texturePath;
+
+  if (!loadPath.empty())
+  {
+    // direct route - load the image
+    unsigned int start = XbmcThreads::SystemClockMillis();
+    m_texture =
+        CTexture::LoadFromFile(loadPath, CServiceBroker::GetWinSystem()->GetGfxContext().GetWidth(),
+                               CServiceBroker::GetWinSystem()->GetGfxContext().GetHeight());
+
+    if (XbmcThreads::SystemClockMillis() - start > 100)
+      CLog::Log(LOGDEBUG, "%s - took %u ms to load %s", __FUNCTION__, XbmcThreads::SystemClockMillis() - start, loadPath.c_str());
+
+    if (m_texture)
+    {
+      if (needsChecking)
+        CServiceBroker::GetTextureCache()->BackgroundCacheImage(texturePath);
+
+      return true;
+    }
+
+    // Fallthrough on failure:
+    CLog::Log(LOGERROR, "%s - Direct texture file loading failed for %s", __FUNCTION__, loadPath.c_str());
+  }
+
+  if (!m_use_cache)
+    return false; // We're done
+
+  // not in our texture cache or it failed to load from it, so try and load directly and then cache the result
+  CServiceBroker::GetTextureCache()->CacheImage(texturePath, &m_texture);
+  return (m_texture != NULL);
+}
+
+CGUILargeTextureManager::CLargeTexture::CLargeTexture(const std::string &path):
+  m_path(path)
+{
   m_refCount = 1;
   m_timeToDelete = 0;
 }
@@ -59,15 +103,15 @@ bool CGUILargeTextureManager::CLargeTexture::DecrRef(bool deleteImmediately)
     if (deleteImmediately)
       delete this;
     else
-      m_timeToDelete = GetTickCount() + TIME_TO_DELETE;
+      m_timeToDelete = CTimeUtils::GetFrameTime() + TIME_TO_DELETE;
     return true;
   }
   return false;
 }
 
-bool CGUILargeTextureManager::CLargeTexture::DeleteIfRequired()
+bool CGUILargeTextureManager::CLargeTexture::DeleteIfRequired(bool deleteImmediately)
 {
-  if (m_refCount == 0 && m_timeToDelete < GetTickCount())
+  if (m_refCount == 0 && (deleteImmediately || m_timeToDelete < CTimeUtils::GetFrameTime()))
   {
     delete this;
     return true;
@@ -75,97 +119,22 @@ bool CGUILargeTextureManager::CLargeTexture::DeleteIfRequired()
   return false;
 }
 
-void CGUILargeTextureManager::CLargeTexture::SetTexture(LPDIRECT3DTEXTURE9 texture, int width, int height, int orientation)
+void CGUILargeTextureManager::CLargeTexture::SetTexture(boost::movelib::unique_ptr<CTexture> texture)
 {
   assert(!m_texture.size());
   if (texture)
-    m_texture.Set(texture, width, height);
-  m_orientation = orientation;
-}
-
-CGUILargeTextureManager::CGUILargeTextureManager()
-{
-  m_running = false;
-}
-
-CGUILargeTextureManager::~CGUILargeTextureManager()
-{
-  m_bStop = true;
-  m_listEvent.Set();
-  StopThread();
-}
-
-// Process loop for this thread
-// Check and deallocate images that have been finished with.
-// And allocate new images that have been queued.
-// Once there's nothing queued or allocated, end the thread.
-void CGUILargeTextureManager::Process()
-{
-  // lock item list
-  CSingleLock lock(m_listSection);
-  m_running = true;
-
-  while (m_queued.size() && !m_bStop)
-  { // load the top item in the queue
-    // take a copy of the details required for the load, as
-    // it may be no longer required by the time the load is complete
-    CLargeTexture *image = m_queued[0];
-    CStdString path = image->GetPath();
-    lock.Leave();
-    // load the image using our image lib
-    LPDIRECT3DTEXTURE9 texture = NULL;
-    CPicture pic;
-    CFileItem file(path, false);
-    if (file.IsPicture()) // ignore non-pictures
-    { // check for filename only (i.e. lookup in skin/media/)
-      CStdString loadPath(path);
-      if ((size_t)path.FindOneOf("/\\") == CStdString::npos)
-      {
-        loadPath = g_TextureManager.GetTexturePath(path);
-      }
-      int width = min((int)g_graphicsContext.GetWidth(), 1024);
-      int height = min((int)g_graphicsContext.GetHeight(), 720);
-      // if loading a .tbn that is not a fanart, try and load at requested thumbnail size as actual on disk
-      // tbn might be larger due to libjpeg 1/8 - 8/8 scaling.
-      CStdString directoryPath;
-      URIUtils::GetDirectory(loadPath, directoryPath);
-      URIUtils::RemoveSlashAtEnd(directoryPath);
-      if (directoryPath != g_settings.GetVideoFanartFolder() &&
-          directoryPath != g_settings.GetMusicFanartFolder() &&
-          URIUtils::GetExtension(loadPath).Equals(".tbn"))
-      {
-        width = g_advancedSettings.m_thumbSize;
-        height = g_advancedSettings.m_thumbSize;
-      }
-      texture = pic.Load(loadPath, width, height);
-    }
-    // and add to our allocated list
-    lock.Enter();
-    if (m_queued.size() && m_queued[0]->GetPath() == path)
-    {
-      // still have the same image in the queue, so move it across to the
-      // allocated list, even if it doesn't exist
-      CLargeTexture *image = m_queued[0];
-      image->SetTexture(texture, pic.GetWidth(), pic.GetHeight(), (g_guiSettings.GetBool("pictures.useexifrotation") && pic.GetExifInfo()->Orientation) ? pic.GetExifInfo()->Orientation - 1: 0);
-      m_allocated.push_back(image);
-      m_queued.erase(m_queued.begin());
-    }
-    else
-    { // no need for the texture any more
-      SAFE_RELEASE(texture);
-    }
-    if (m_queued.size() == 0)
-    { // no more images in the queue, but we want to hang around for a while to save us reloading the thread.
-      m_listEvent.Reset();
-      lock.Leave();
-      m_listEvent.WaitMSec(5000);
-      lock.Enter();
-    }
+  {
+    const unsigned int width = texture->GetWidth();
+    const unsigned int height = texture->GetHeight();
+    m_texture.Set(boost::shared_ptr<CTexture>(texture.release()), width, height);
   }
-  m_running = false;
 }
 
-void CGUILargeTextureManager::CleanupUnusedImages()
+CGUILargeTextureManager::CGUILargeTextureManager() {};
+
+CGUILargeTextureManager::~CGUILargeTextureManager() {};
+
+void CGUILargeTextureManager::CleanupUnusedImages(bool immediately)
 {
   CSingleLock lock(m_listSection);
   // check for items to remove from allocated list, and remove
@@ -173,7 +142,7 @@ void CGUILargeTextureManager::CleanupUnusedImages()
   while (it != m_allocated.end())
   {
     CLargeTexture *image = *it;
-    if (image->DeleteIfRequired())
+    if (image->DeleteIfRequired(immediately))
       it = m_allocated.erase(it);
     else
       ++it;
@@ -182,9 +151,8 @@ void CGUILargeTextureManager::CleanupUnusedImages()
 
 // if available, increment reference count, and return the image.
 // else, add to the queue list if appropriate.
-bool CGUILargeTextureManager::GetImage(const CStdString &path, CTexture &texture, int &orientation, bool firstRequest)
+bool CGUILargeTextureManager::GetImage(const std::string &path, CTextureArray &texture, bool firstRequest, const bool useCache)
 {
-  // note: max size to load images: 2048x1024? (8MB)
   CSingleLock lock(m_listSection);
   for (listIterator it = m_allocated.begin(); it != m_allocated.end(); ++it)
   {
@@ -193,20 +161,18 @@ bool CGUILargeTextureManager::GetImage(const CStdString &path, CTexture &texture
     {
       if (firstRequest)
         image->AddRef();
-      orientation = image->GetOrientation();
       texture = image->GetTexture();
       return texture.size() > 0;
     }
   }
-  lock.Leave();
 
   if (firstRequest)
-    QueueImage(path);
+    QueueImage(path, useCache);
 
   return true;
 }
 
-void CGUILargeTextureManager::ReleaseImage(const CStdString &path, bool immediately)
+void CGUILargeTextureManager::ReleaseImage(const std::string &path, bool immediately)
 {
   CSingleLock lock(m_listSection);
   for (listIterator it = m_allocated.begin(); it != m_allocated.end(); ++it)
@@ -219,11 +185,14 @@ void CGUILargeTextureManager::ReleaseImage(const CStdString &path, bool immediat
       return;
     }
   }
-  for (listIterator it = m_queued.begin(); it != m_queued.end(); ++it)
+  for (queueIterator it = m_queued.begin(); it != m_queued.end(); ++it)
   {
-    CLargeTexture *image = *it;
+    unsigned int id = it->first;
+    CLargeTexture *image = it->second;
     if (image->GetPath() == path && image->DecrRef(true))
     {
+      // cancel this job
+      CServiceBroker::GetJobManager()->CancelJob(id);
       m_queued.erase(it);
       return;
     }
@@ -231,12 +200,15 @@ void CGUILargeTextureManager::ReleaseImage(const CStdString &path, bool immediat
 }
 
 // queue the image, and start the background loader if necessary
-void CGUILargeTextureManager::QueueImage(const CStdString &path)
+void CGUILargeTextureManager::QueueImage(const std::string &path, bool useCache)
 {
+  if (path.empty())
+    return;
+
   CSingleLock lock(m_listSection);
-  for (listIterator it = m_queued.begin(); it != m_queued.end(); ++it)
+  for (queueIterator it = m_queued.begin(); it != m_queued.end(); ++it)
   {
-    CLargeTexture *image = *it;
+    CLargeTexture *image = it->second;
     if (image->GetPath() == path)
     {
       image->AddRef();
@@ -246,16 +218,26 @@ void CGUILargeTextureManager::QueueImage(const CStdString &path)
 
   // queue the item
   CLargeTexture *image = new CLargeTexture(path);
-  m_queued.push_back(image);
+  unsigned int jobID = CServiceBroker::GetJobManager()->AddJob(new CImageLoader(path, useCache),
+                                                               this, CJob::PRIORITY_NORMAL);
+  m_queued.push_back(std::make_pair(jobID, image));
+}
 
-  if (m_running)
+void CGUILargeTextureManager::OnJobComplete(unsigned int jobID, bool success, CJob *job)
+{
+  // see if we still have this job id
+  CSingleLock lock(m_listSection);
+  for (queueIterator it = m_queued.begin(); it != m_queued.end(); ++it)
   {
-    m_listEvent.Set();
-    return;
+    if (it->first == jobID)
+    { // found our job
+      CImageLoader *loader = static_cast<CImageLoader*>(job);
+      CLargeTexture *image = it->second;
+      image->SetTexture(boost::move(loader->m_texture));
+      loader->m_texture = NULL; // we want to keep the texture, and jobs are auto-deleted.
+      m_queued.erase(it);
+      m_allocated.push_back(image);
+      return;
+    }
   }
-
-  lock.Leave(); // done with our lock
-
-  StopThread();
-  Create();
 }

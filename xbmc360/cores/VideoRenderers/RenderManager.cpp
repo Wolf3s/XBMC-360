@@ -1,8 +1,11 @@
 #include "RenderManager.h"
-#include "Application.h"
+#include "XBoxRenderer.h"
+#include "guilib/LocalizeStrings.h"
+#include "messaging/ApplicationMessenger.h"
 #include "utils\Log.h"
 #include "guilib\GraphicContext.h"
-#include "GUISettings.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
 
 CRenderManager g_renderManager;
 
@@ -25,9 +28,9 @@ CRenderManager::~CRenderManager()
 
 void CRenderManager::Update(bool bPauseDrawing)
 {
-	DWORD locks = ExitCriticalSection(g_graphicsContext);
+	auto locks = g_graphicsContext.ExitDevice();
 	CExclusiveLock lock(m_sharedSection);
-	RestoreCriticalSection(g_graphicsContext, locks);
+	g_graphicsContext.RestoreDevice(locks);
 
 	m_bPauseDrawing = bPauseDrawing;
 	if (m_pRenderer)
@@ -38,9 +41,9 @@ void CRenderManager::Update(bool bPauseDrawing)
 
 void CRenderManager::RenderUpdate(bool clear, DWORD flags, DWORD alpha)
 {
-	DWORD locks = ExitCriticalSection(g_graphicsContext);
+	auto locks = g_graphicsContext.ExitDevice();
 	CSharedLock lock(m_sharedSection);
-	RestoreCriticalSection(g_graphicsContext, locks);
+	g_graphicsContext.RestoreDevice(locks);
 
 	if (m_pRenderer)
 		m_pRenderer->RenderUpdate(clear, flags, alpha);
@@ -48,9 +51,9 @@ void CRenderManager::RenderUpdate(bool clear, DWORD flags, DWORD alpha)
 
 bool CRenderManager::PreInit()
 {
-	DWORD locks = ExitCriticalSection(g_graphicsContext);
+	auto locks = g_graphicsContext.ExitDevice();
 	CExclusiveLock lock(m_sharedSection);
-	RestoreCriticalSection(g_graphicsContext, locks);
+	g_graphicsContext.RestoreDevice(locks);
 
 	m_bIsStarted = false;
 	m_bPauseDrawing = false;
@@ -58,7 +61,7 @@ bool CRenderManager::PreInit()
 	if (!m_pRenderer)
 	{ 
 		// No renderer
-		m_rendermethod = g_guiSettings.GetInt("videoplayer.rendermethod");
+		m_rendermethod = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("videoplayer.rendermethod");
 		
 		if (m_rendermethod == RENDER_LQ_RGB_SHADER)
 		{
@@ -83,12 +86,12 @@ bool CRenderManager::PreInit()
 
 bool CRenderManager::Configure(int width, int height, int d_width, int d_height, unsigned flags)
 {
-	DWORD locks = ExitCriticalSection(g_graphicsContext);
+	auto locks = g_graphicsContext.ExitDevice();
 	CExclusiveLock lock(m_sharedSection);      
 
 	if(!m_pRenderer) 
 	{
-		RestoreCriticalSection(g_graphicsContext, locks);
+		g_graphicsContext.RestoreDevice(locks);
 		CLog::Log(LOGERROR, "%s called without a valid Renderer object", __FUNCTION__);
 		return false;
 	}
@@ -99,14 +102,14 @@ bool CRenderManager::Configure(int width, int height, int d_width, int d_height,
 		if(flags & CONF_FLAGS_FULLSCREEN)
 		{
 //			lock.Leave();
-			g_application.getApplicationMessenger().SwitchToFullscreen();
+			CServiceBroker::GetAppMessenger()->PostMsg(TMSG_SWITCHTOFULLSCREEN);
 //			lock.Enter();
 		}
 //		m_pRenderer->Update(false);
 		m_bIsStarted = true;
 	}
   
-	RestoreCriticalSection(g_graphicsContext, locks);
+	g_graphicsContext.RestoreDevice(locks);
 
 	return result;
 }
@@ -188,4 +191,29 @@ void CRenderManager::SetViewMode(int iViewMode)
 	CSharedLock lock(m_sharedSection);
 	if (m_pRenderer)
 		m_pRenderer->SetViewMode(iViewMode);
+}
+
+void CRenderManager::GetVideoRect(RECT& source, RECT& destination)
+{
+	CSharedLock lock(m_sharedSection);
+	if (m_pRenderer)
+		m_pRenderer->GetVideoRect(source, destination);
+}
+
+float CRenderManager::GetAspectRatio()
+{
+	CSharedLock lock(m_sharedSection);
+	return m_pRenderer ? m_pRenderer->GetAspectRatio() : 1.0f;
+}
+
+RESOLUTION CRenderManager::GetResolution()
+{
+	return g_graphicsContext.GetVideoResolution();
+}
+
+void CXBoxRenderer::SettingOptionsRenderMethodsFiller(const boost::shared_ptr<const CSetting>& setting,
+                                                     IntegerSettingOptions& list, int& current, void* data)
+{
+	list.push_back(IntegerSettingOption(g_localizeStrings.Get(13355), RENDER_LQ_RGB_SHADER));
+	list.push_back(IntegerSettingOption(g_localizeStrings.Get(13357), RENDER_HQ_RGB_SHADER));
 }

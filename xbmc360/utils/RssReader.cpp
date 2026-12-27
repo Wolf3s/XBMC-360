@@ -1,510 +1,387 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-#include "utils\stdafx.h"
 #include "RssReader.h"
-#include "utils\HTMLUtil.h"
-#include "Application.h"
-#include "GUISettings.h"
-#include "URL.h"
-#include "guilib\LocalizeStrings.h"
-#include "filesystem\File.h"
-#include "filesystem\CurlFile.h"
-#include "utils\SystemInfo.h"
-#include "guilib\GUIRSSControl.h"
-#include "utils\CharsetConverter.h"
-#include "utils\Log.h"
 
-using namespace std;
+#include "CharsetConverter.h"
+#include "ServiceBroker.h"
+#include "URL.h"
+#include "filesystem/CurlFile.h"
+#include "filesystem/File.h"
+#include "guilib/GUIRSSControl.h"
+#include "guilib/LocalizeStrings.h"
+#include "log.h"
+#include "network/Network.h"
+#include "settings/AdvancedSettings.h"
+#include "settings/SettingsComponent.h"
+#include "threads/SystemClock.h"
+#include "utils/HTMLUtil.h"
+#include "utils/XTimeUtils.h"
+
+#define RSS_COLOR_BODY      0
+#define RSS_COLOR_HEADLINE  1
+#define RSS_COLOR_CHANNEL   2
+
 using namespace XFILE;
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
 
-CRssReader::CRssReader() : CThread()
+CRssReader::CRssReader() : CThread("RSSReader")
 {
-	m_pObserver = NULL;
-	m_spacesBetweenFeeds = 0;
-	m_bIsRunning = false;
-	m_SavedScrollPos = 0;
-
-	m_userAgent = g_sysinfo.GetUserAgent();
+  m_pObserver = NULL;
+  m_spacesBetweenFeeds = 0;
+  m_bIsRunning = false;
+  m_savedScrollPixelPos = 0;
+  m_rtlText = false;
+  m_requestRefresh = false;
 }
 
 CRssReader::~CRssReader()
 {
-	if (m_pObserver)
-		m_pObserver->OnFeedRelease();
-
-	StopThread();
-
-	for (unsigned int i = 0; i < m_vecTimeStamps.size(); i++)
-		delete m_vecTimeStamps[i];
+  if (m_pObserver)
+    m_pObserver->OnFeedRelease();
+  StopThread();
+  for (unsigned int i = 0; i < m_vecTimeStamps.size(); i++)
+    delete m_vecTimeStamps[i];
 }
 
-void CRssReader::Create(IRssObserver* aObserver, const vector<string>& aUrls, const vector<int> &times, int spacesBetweenFeeds, bool rtl)
+void CRssReader::Create(IRssObserver* aObserver, const std::vector<std::string>& aUrls, const std::vector<int> &times, int spacesBetweenFeeds, bool rtl)
 {
-	CSingleLock lock(*this);
-	
-	m_pObserver = aObserver;
-	m_spacesBetweenFeeds = spacesBetweenFeeds; 
-	m_vecUrls = aUrls;
-	m_strFeed.resize(aUrls.size());
-	m_strColors.resize(aUrls.size());
+  CSingleLock lock(m_critical);
 
-	// Set update times
-	m_vecUpdateTimes = times;
-	m_rtlText = rtl;
-	m_requestRefresh = false;
+  m_pObserver = aObserver;
+  m_spacesBetweenFeeds = spacesBetweenFeeds;
+  m_vecUrls = aUrls;
+  m_strFeed.resize(aUrls.size());
+  m_strColors.resize(aUrls.size());
+  // set update times
+  m_vecUpdateTimes = times;
+  m_rtlText = rtl;
+  m_requestRefresh = false;
 
-	// Update each feed on creation
-	for (unsigned int i=0;i<m_vecUpdateTimes.size();++i )
-	{
-		AddToQueue(i);
-		SYSTEMTIME* time = new SYSTEMTIME;
-		GetLocalTime(time);
-		m_vecTimeStamps.push_back(time);
-	}
+  // update each feed on creation
+  for (unsigned int i = 0; i < m_vecUpdateTimes.size(); ++i)
+  {
+    AddToQueue(i);
+    KODI::TIME::SystemTime* time = new KODI::TIME::SystemTime;
+    KODI::TIME::GetLocalTime(time);
+    m_vecTimeStamps.push_back(time);
+  }
 }
 
 void CRssReader::requestRefresh()
 {
-	m_requestRefresh = true;
+  m_requestRefresh = true;
 }
 
 void CRssReader::AddToQueue(int iAdd)
-{  
-	CSingleLock lock(*this);
-	
-	if (iAdd < (int)m_vecUrls.size())
-		m_vecQueue.push_back(iAdd);
-
-	if (!m_bIsRunning)
-	{
-		StopThread();
-		m_bIsRunning = true;
-		CThread::Create(false, 0);
-	}
+{
+  CSingleLock lock(m_critical);
+  if (iAdd < (int)m_vecUrls.size())
+    m_vecQueue.push_back(iAdd);
+  if (!m_bIsRunning)
+  {
+    StopThread();
+    m_bIsRunning = true;
+    CThread::Create(false);
+  }
 }
 
 void CRssReader::OnExit()
 {
-	m_bIsRunning = false;
+  m_bIsRunning = false;
 }
 
 int CRssReader::GetQueueSize()
 {
-	CSingleLock lock(*this);
-	return m_vecQueue.size(); 
+  CSingleLock lock(m_critical);
+  return m_vecQueue.size();
 }
 
 void CRssReader::Process()
 {
-	while (GetQueueSize())
-	{
-		EnterCriticalSection(*this);
-		
-		int iFeed = m_vecQueue.front();
-		m_vecQueue.erase(m_vecQueue.begin());
+  while (GetQueueSize())
+  {
+    CSingleLock lock(m_critical);
 
-		m_strFeed[iFeed] = "";
-		m_strColors[iFeed] = "";
+    int iFeed = m_vecQueue.front();
+    m_vecQueue.erase(m_vecQueue.begin());
 
-		CCurlFile http;
-		http.SetUserAgent(m_userAgent);
-		http.SetTimeout(10);
-		CStdString strXML;
-		CStdString strUrl = m_vecUrls[iFeed];
+    m_strFeed[iFeed].clear();
+    m_strColors[iFeed].clear();
 
-		LeaveCriticalSection(*this);
-		
-		int nRetries = 3;
-		CURL url(strUrl);
+    CCurlFile http;
+    http.SetUserAgent(CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_userAgent);
+    http.SetTimeout(2);
+    std::string strXML;
+    std::string strUrl = m_vecUrls[iFeed];
+    lock.unlock();
 
-		// We wait for the network to come up
-		if ((url.GetProtocol() == "http" || url.GetProtocol() == "https") && !g_application.getNetwork().IsAvailable())
-			strXML = "<rss><item><title>"+g_localizeStrings.Get(15301)+"</title></item></rss>";
-		else
-		{
-			DWORD starttime = GetTickCount();
-			while ( (!m_bStop) && (nRetries > 0) )
-			{
-				DWORD currenttimer = GetTickCount() - starttime;
-				if (currenttimer > 15000)
-				{
-					CLog::Log(LOGERROR,"Timeout whilst retrieving %s", strUrl.c_str());
-					http.Cancel();
-					break;
-				} 
-				nRetries--;
+    int nRetries = 3;
+    CURL url(strUrl);
 
-				if (url.GetProtocol() != "http" && url.GetProtocol() != "https")
-				{
-					CFile file;
-					if (file.Open(strUrl))
-					{
-						char *yo = new char[(int)file.GetLength()+1];
-						file.Read(yo,file.GetLength());
-						yo[file.GetLength()] = '\0';
-						strXML = yo;
-						delete[] yo;
-						break;
-					}
-				}
-				else
-					if (http.Get(strUrl, strXML))
-					{
-						CLog::Log(LOGDEBUG, "Got rss feed: %s", strUrl.c_str());
-						break;
-					}
-			}
-			http.Cancel();
-		}
+    // we wait for the network to come up
+    if ((url.IsProtocol("http") || url.IsProtocol("https")) &&
+        !CServiceBroker::GetNetwork().IsAvailable())
+    {
+      CLog::Log(LOGWARNING, "RSS: No network connection");
+      strXML = "<rss><item><title>"+g_localizeStrings.Get(15301)+"</title></item></rss>";
+    }
+    else
+    {
+      XbmcThreads::EndTime timeout(15);
+      while (!m_bStop && nRetries > 0)
+      {
+        if (timeout.IsTimePast())
+        {
+          CLog::Log(LOGERROR, "Timeout while retrieving rss feed: %s", strUrl.c_str());
+          break;
+        }
+        nRetries--;
 
-		if ((!strXML.IsEmpty()) && m_pObserver)
-		{
-			// Erase any <content:encoded> tags (also unsupported by tinyxml)
-			int iStart = strXML.Find("<content:encoded>");
-			int iEnd = 0;
-			while (iStart > 0)
-			{
-				// Get <content:encoded> end position
-				iEnd = strXML.Find("</content:encoded>", iStart) + 18;
+        if (!url.IsProtocol("http") && !url.IsProtocol("https"))
+        {
+          CFile file;
+          std::vector<uint8_t> buffer;
+          if (file.LoadFile(strUrl, buffer) > 0)
+          {
+            strXML.assign(reinterpret_cast<char*>(&buffer[0]), buffer.size());
+            break;
+          }
+        }
+        else
+        {
+          if (http.Get(strUrl, strXML))
+          {
+            CLog::Log(LOGDEBUG, "Got rss feed: %s", strUrl.c_str());
+            break;
+          }
+          else if (nRetries > 0)
+            CThread::Sleep(5000); // Network problems? Retry, but not immediately.
+          else
+            CLog::Log(LOGERROR, "Unable to obtain rss feed: %s", strUrl.c_str());
+        }
+      }
+      http.Cancel();
+    }
 
-				// Erase the section
-				strXML = strXML.erase(iStart, iEnd - iStart);
-
-				iStart = strXML.Find("<content:encoded>");
-			}
-
-			if (Parse((LPSTR)strXML.c_str(),iFeed))
-			{
-				CLog::Log(LOGDEBUG, "Parsed rss feed: %s", strUrl.c_str());
-			}
-		}
-	}
-	UpdateObserver();
+    if (!strXML.empty() && m_pObserver && Parse(strXML, iFeed))
+      CLog::Log(LOGDEBUG, "Parsed rss feed: %s", strUrl.c_str());
+  }
+  UpdateObserver();
 }
 
 void CRssReader::getFeed(vecText &text)
 {
-	text.clear();
+  text.clear();
+  // double the spaces at the start of the set
+  for (int j = 0; j < m_spacesBetweenFeeds; j++)
+    text.push_back(L' ');
+  for (unsigned int i = 0; i < m_strFeed.size(); i++)
+  {
+    for (int j = 0; j < m_spacesBetweenFeeds; j++)
+      text.push_back(L' ');
 
-	// Double the spaces at the start of the set
-	for (int j = 0; j < m_spacesBetweenFeeds; j++)
-		text.push_back(L' ');
-	for (unsigned int i = 0; i < m_strFeed.size(); i++)
-	{
-		for (int j = 0; j < m_spacesBetweenFeeds; j++)
-			text.push_back(L' ');
-		for (unsigned int j = 0; j < m_strFeed[i].size(); j++)
-		{
-			character_t letter = m_strFeed[i][j] | ((m_strColors[i][j] - 48) << 16);
-			text.push_back(letter);
-		}
-	}
+    for (unsigned int j = 0; j < m_strFeed[i].size(); j++)
+    {
+      character_t letter = m_strFeed[i][j] | ((m_strColors[i][j] - 48) << 16);
+      text.push_back(letter);
+    }
+  }
 }
 
-void CRssReader::AddTag(const CStdString &aString)
+void CRssReader::AddTag(const std::string &aString)
 {
-	m_tagSet.push_back(aString);
+  m_tagSet.push_back(aString);
 }
 
-void CRssReader::AddString(CStdStringW aString, int aColour, int iFeed)
+void CRssReader::AddString(std::wstring aString, int aColour, int iFeed)
 {
-	if (m_rtlText)
-		m_strFeed[iFeed] = aString + m_strFeed[iFeed];
-	else
-		m_strFeed[iFeed] += aString;
+  if (m_rtlText)
+    m_strFeed[iFeed] = aString + m_strFeed[iFeed];
+  else
+    m_strFeed[iFeed] += aString;
 
-	int nStringLength = aString.GetLength();
+  size_t nStringLength = aString.size();
 
-	for (int i = 0;i < nStringLength;i++)
-	{
-		aString[i] = (CHAR) (48 + aColour);
-	}
+  for (size_t i = 0;i < nStringLength;i++)
+    aString[i] = static_cast<char>(48 + aColour);
 
-	if (m_rtlText)
-		m_strColors[iFeed] = aString + m_strColors[iFeed];
-	else
-		m_strColors[iFeed] += aString;
+  if (m_rtlText)
+    m_strColors[iFeed] = aString + m_strColors[iFeed];
+  else
+    m_strColors[iFeed] += aString;
 }
 
 void CRssReader::GetNewsItems(TiXmlElement* channelXmlNode, int iFeed)
 {
-	HTML::CHTMLUtil html;
+  HTML::CHTMLUtil html;
 
-	TiXmlElement * itemNode = channelXmlNode->FirstChildElement("item");
-	map <CStdString, CStdStringW> mTagElements;
-	typedef pair <CStdString, CStdStringW> StrPair;
-	list <CStdString>::iterator i;
+  TiXmlElement* itemNode = channelXmlNode->FirstChildElement("item");
+  std::map<std::string, std::wstring> mTagElements;
+  typedef std::pair<std::string, std::wstring> StrPair;
+  std::list<std::string>::iterator i;
 
-	bool bEmpty=true;
+  // Add the title tag in if we didn't pass any tags in at all
+  // Represents default behaviour before configurability
 
-	// Add the title tag in if we didn't pass any tags in at all
-	// Represents default behaviour before configurability
+  if (m_tagSet.empty())
+    AddTag("title");
 
-	if (m_tagSet.empty())
-		AddTag("title");
+  while (itemNode)
+  {
+    TiXmlNode* childNode = itemNode->FirstChild();
+    mTagElements.clear();
+    while (childNode)
+    {
+      std::string strName = childNode->Value();
 
-	while (itemNode > 0)
-	{
-		bEmpty = false;
-		TiXmlNode* childNode = itemNode->FirstChild();
-		mTagElements.clear();
+      for (i = m_tagSet.begin(); i != m_tagSet.end(); ++i)
+      {
+        if (!childNode->NoChildren() && *i == strName)
+        {
+          std::string htmlText = childNode->FirstChild()->Value();
 
-		while (childNode > 0)
-		{
-			CStdString strName = childNode->Value();
+          // This usually happens in right-to-left languages where they want to
+          // specify in the RSS body that the text should be RTL.
+          // <title>
+          //  <div dir="RTL">��� ����: ���� �� �����</div>
+          // </title>
+          if (htmlText == "div" || htmlText == "span")
+            htmlText = childNode->FirstChild()->FirstChild()->Value();
 
-			for (i = m_tagSet.begin(); i != m_tagSet.end(); i++)
-			{
-				if (!childNode->NoChildren() && i->Equals(strName))
-				{
-					CStdString htmlText = childNode->FirstChild()->Value();
+          std::wstring unicodeText, unicodeText2;
 
-					// This usually happens in right-to-left languages where they want to
-					// specify in the RSS body that the text should be RTL.
-					// <title>
-					//		<div dir="RTL">text here</div> 
-					// </title>
-					if (htmlText.Equals("div") || htmlText.Equals("span"))
-					{
-						htmlText = childNode->FirstChild()->FirstChild()->Value();
-					}
+          g_charsetConverter.utf8ToW(htmlText, unicodeText2, m_rtlText);
+          html.ConvertHTMLToW(unicodeText2, unicodeText);
 
-					CStdStringW unicodeText,unicodeText2;
+          mTagElements.insert(StrPair(*i, unicodeText));
+        }
+      }
+      childNode = childNode->NextSibling();
+    }
 
-					fromRSSToUTF16(htmlText, unicodeText2);
-					html.ConvertHTMLToW(unicodeText2, unicodeText);
+    int rsscolour = RSS_COLOR_HEADLINE;
+    for (i = m_tagSet.begin(); i != m_tagSet.end(); ++i)
+    {
+      std::map<std::string, std::wstring>::iterator j = mTagElements.find(*i);
 
-					mTagElements.insert(StrPair(*i, unicodeText));
-				}
-			}
-			childNode = childNode->NextSibling();
-		}
+      if (j == mTagElements.end())
+        continue;
 
-		int rsscolour = RSS_COLOR_HEADLINE;
-
-		for (i = m_tagSet.begin();i != m_tagSet.end();i++)
-		{
-			map <CStdString, CStdStringW>::iterator j = mTagElements.find(*i);
-
-			if (j == mTagElements.end())
-				continue;
-
-			CStdStringW& text = j->second;
-			AddString(text, rsscolour, iFeed);
-			rsscolour = RSS_COLOR_BODY;
-			text = " - ";
-			AddString(text, rsscolour, iFeed);
-		}
-		itemNode = itemNode->NextSiblingElement("item");
-	}
+      std::wstring& text = j->second;
+      AddString(text, rsscolour, iFeed);
+      rsscolour = RSS_COLOR_BODY;
+      text = L" - ";
+      AddString(text, rsscolour, iFeed);
+    }
+    itemNode = itemNode->NextSiblingElement("item");
+  }
 }
 
-void CRssReader::fromRSSToUTF16(const CStdStringA& strSource, CStdStringW& strDest)
+bool CRssReader::Parse(const std::string& data, int iFeed)
 {
-	CStdString strSourceUtf8;
+  m_xml.Clear();
+  m_xml.Parse(data);
 
-	g_charsetConverter.stringCharsetToUtf8(m_encoding, strSource, strSourceUtf8);
-	g_charsetConverter.utf8ToW(strSourceUtf8, strDest, false);
-}
-
-bool CRssReader::Parse(LPSTR szBuffer, int iFeed)
-{
-	m_xml.Clear();
-	m_xml.Parse((LPCSTR)szBuffer, 0, TIXML_ENCODING_LEGACY);
-
-	m_encoding = "UTF-8";
-
-	if (m_xml.RootElement())
-	{
-		TiXmlDeclaration *tiXmlDeclaration = m_xml.RootElement()->Parent()->FirstChild()->ToDeclaration();
-		if (tiXmlDeclaration != NULL && strlen(tiXmlDeclaration->Encoding()) > 0)
-		{
-			m_encoding = tiXmlDeclaration->Encoding();
-		}
-	}
-
-	CLog::Log(LOGDEBUG, "RSS feed encoding: %s", m_encoding.c_str());
-
-	return Parse(iFeed);
+  return Parse(iFeed);
 }
 
 bool CRssReader::Parse(int iFeed)
 {
-	TiXmlElement* rootXmlNode = m_xml.RootElement();
+  TiXmlElement* rootXmlNode = m_xml.RootElement();
 
-	if (!rootXmlNode)
-		return false;
+  if (!rootXmlNode)
+    return false;
 
-	TiXmlElement* rssXmlNode = NULL;
+  std::string strValue = rootXmlNode->Value();
+  if (strValue.find("rss") == std::string::npos && strValue.find("rdf") == std::string::npos)
+  {
+    // Unable to find root <rss> or <rdf> node
+    return false;
+  }
 
-	CStdString strValue = rootXmlNode->Value();
-	if (( strValue.Find("rss") >= 0 ) || ( strValue.Find("rdf") >= 0 ))
-	{
-		rssXmlNode = rootXmlNode;
-	}
-	else
-	{
-		// Unable to find root <rss> or <rdf> node
-		return false;
-	}
+  TiXmlElement* channelXmlNode = rootXmlNode->FirstChildElement("channel");
+  if (channelXmlNode)
+  {
+    TiXmlElement* titleNode = channelXmlNode->FirstChildElement("title");
+    if (titleNode && !titleNode->NoChildren())
+    {
+      std::string strChannel = titleNode->FirstChild()->Value();
+      std::wstring strChannelUnicode;
+      g_charsetConverter.utf8ToW(strChannel, strChannelUnicode, m_rtlText);
+      AddString(strChannelUnicode, RSS_COLOR_CHANNEL, iFeed);
 
-	TiXmlElement* channelXmlNode = rssXmlNode->FirstChildElement("channel");
+      AddString(L":", RSS_COLOR_CHANNEL, iFeed);
+      AddString(L" ", RSS_COLOR_CHANNEL, iFeed);
+    }
 
-	if (channelXmlNode)
-	{
-		TiXmlElement* titleNode = channelXmlNode->FirstChildElement("title");
-		if (titleNode && !titleNode->NoChildren())
-		{
-			CStdString strChannel = titleNode->FirstChild()->Value();
-			CStdStringW strChannelUnicode;
-			fromRSSToUTF16(strChannel, strChannelUnicode);
-			AddString(strChannelUnicode, RSS_COLOR_CHANNEL, iFeed);
+    GetNewsItems(channelXmlNode,iFeed);
+  }
 
-			AddString(":", RSS_COLOR_CHANNEL, iFeed);
-			AddString(" ", RSS_COLOR_CHANNEL, iFeed);
-		}
+  GetNewsItems(rootXmlNode, iFeed);
 
-		GetNewsItems(channelXmlNode,iFeed);
-	}
-
-	GetNewsItems(rssXmlNode,iFeed);
-
-	// Avoid trailing ' - '
-	if (m_strFeed[iFeed].size() > 3 && m_strFeed[iFeed].Mid(m_strFeed[iFeed].size()-3) == L" - " && !m_rtlText)
-	{
-		m_strFeed[iFeed].erase(m_strFeed[iFeed].length()-3);
-		m_strColors[iFeed].erase(m_strColors[iFeed].length()-3);
-	}
-	else if (m_strFeed[iFeed].size() > 3 && m_strFeed[iFeed].Mid(m_strFeed[iFeed].size()-3) == L" - " && m_rtlText)
-	{
-		m_strFeed[iFeed].erase(0, 3);
-		m_strColors[iFeed].erase(0, 3);
-	}
-
-	return true;
+  // avoid trailing ' - '
+  if (m_strFeed[iFeed].size() > 3 && m_strFeed[iFeed].substr(m_strFeed[iFeed].size() - 3) == L" - ")
+  {
+    if (m_rtlText)
+    {
+      m_strFeed[iFeed].erase(0, 3);
+      m_strColors[iFeed].erase(0, 3);
+    }
+    else
+    {
+      m_strFeed[iFeed].erase(m_strFeed[iFeed].length() - 3);
+      m_strColors[iFeed].erase(m_strColors[iFeed].length() - 3);
+    }
+  }
+  return true;
 }
 
 void CRssReader::SetObserver(IRssObserver *observer)
 {
-	m_pObserver = observer;
+  m_pObserver = observer;
 }
 
 void CRssReader::UpdateObserver()
 {
-	if (!m_pObserver) return;
-	
-	vecText feed;
-	getFeed(feed);
-	
-	if (feed.size() > 0)
-	{
-		g_graphicsContext.Lock();
-		
-		if (m_pObserver) // Need to check again when locked to make sure observer wasnt removed
-			m_pObserver->OnFeedUpdate(feed);
+  if (!m_pObserver)
+    return;
 
-		g_graphicsContext.Unlock();
-	}
+  vecText feed;
+  getFeed(feed);
+  if (!feed.empty())
+  {
+    CSingleLock lock(CServiceBroker::GetWinSystem()->GetGfxContext());
+    if (m_pObserver) // need to check again when locked to make sure observer wasnt removed
+      m_pObserver->OnFeedUpdate(feed);
+  }
 }
 
 void CRssReader::CheckForUpdates()
 {
-	SYSTEMTIME time;
-	GetLocalTime(&time);
+  KODI::TIME::SystemTime time;
+  KODI::TIME::GetLocalTime(&time);
 
-	for (unsigned int i = 0;i < m_vecUpdateTimes.size(); ++i )
-	{
-		if (m_requestRefresh || ((time.wDay * 24 * 60) + (time.wHour * 60) + time.wMinute) - ((m_vecTimeStamps[i]->wDay * 24 * 60) + (m_vecTimeStamps[i]->wHour * 60) + m_vecTimeStamps[i]->wMinute) > m_vecUpdateTimes[i] )
-		{
-			CLog::Log(LOGDEBUG, "Updating RSS");
-			GetLocalTime(m_vecTimeStamps[i]);
-			AddToQueue(i);
-		}
-	}
+  for (unsigned int i = 0;i < m_vecUpdateTimes.size(); ++i )
+  {
+    if (m_requestRefresh || ((time.day * 24 * 60) + (time.hour * 60) + time.minute) -
+                                    ((m_vecTimeStamps[i]->day * 24 * 60) +
+                                     (m_vecTimeStamps[i]->hour * 60) + m_vecTimeStamps[i]->minute) >
+                                m_vecUpdateTimes[i])
+    {
+      CLog::Log(LOGDEBUG, "Updating RSS");
+      KODI::TIME::GetLocalTime(m_vecTimeStamps[i]);
+      AddToQueue(i);
+    }
+  }
 
-	m_requestRefresh = false;
-}
-
-CRssManager g_rssManager;
-
-CRssManager::CRssManager()
-{
-	m_bActive = false;
-}
-
-CRssManager::~CRssManager()
-{
-	Stop();
-}
-
-void CRssManager::Start()
-{
-	m_bActive = true;
-}
-
-void CRssManager::Stop()
-{
-	m_bActive = false;
-
-	for (unsigned int i = 0; i < m_readers.size(); i++)
-	{
-		if (m_readers[i].reader)
-		{
-			delete m_readers[i].reader;
-		}
-	}
-	
-	m_readers.clear();
-}
-
-void CRssManager::Reset()
-{
-	Stop();
-}
-
-// Returns true if the reader doesn't need creating, false otherwise
-bool CRssManager::GetReader(int controlID, int windowID, IRssObserver* observer, CRssReader *&reader)
-{
-	// Check to see if we've already created this reader
-	for (unsigned int i = 0; i < m_readers.size(); i++)
-	{
-		if (m_readers[i].controlID == controlID && m_readers[i].windowID == windowID)
-		{
-			reader = m_readers[i].reader;
-			reader->SetObserver(observer);
-			reader->UpdateObserver();
-			return true;
-		}
-	}
-
-	// Need to create a new one
-	READERCONTROL readerControl;
-	readerControl.controlID = controlID;
-	readerControl.windowID = windowID;
-	reader = readerControl.reader = new CRssReader;
-	m_readers.push_back(readerControl);
-
-	return false;
+  m_requestRefresh = false;
 }

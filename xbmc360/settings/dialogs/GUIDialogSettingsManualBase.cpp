@@ -1,0 +1,1616 @@
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "GUIDialogSettingsManualBase.h"
+
+#include "settings/SettingAddon.h"
+#include "settings/SettingDateTime.h"
+#include "settings/SettingPath.h"
+#include "settings/SettingUtils.h"
+#include "settings/lib/Setting.h"
+#include "settings/lib/SettingSection.h"
+#include "settings/lib/SettingsManager.h"
+#include "utils/StringUtils.h"
+#include "utils/Variant.h"
+
+#include <string>
+#include <vector>
+
+CGUIDialogSettingsManualBase::CGUIDialogSettingsManualBase(int windowId, const std::string& xmlFile)
+  : CGUIDialogSettingsManagerBase(windowId, xmlFile), m_settingsManager(NULL)
+{ }
+
+CGUIDialogSettingsManualBase::~CGUIDialogSettingsManualBase()
+{
+  if (GetSettingsManager() != NULL)
+  {
+    GetSettingsManager()->Clear();
+    m_section.reset();
+    delete GetSettingsManager();
+  }
+}
+
+void CGUIDialogSettingsManualBase::SetupView()
+{
+  InitializeSettings();
+
+  if (GetSettingsManager() != NULL)
+  {
+    // add the created setting section to the settings manager and mark it as ready
+    GetSettingsManager()->AddSection(m_section);
+    GetSettingsManager()->SetInitialized();
+    GetSettingsManager()->SetLoaded();
+  }
+
+  CGUIDialogSettingsBase::SetupView();
+}
+
+CSettingsManager* CGUIDialogSettingsManualBase::GetSettingsManager() const
+{
+  if (m_settingsManager == NULL)
+    m_settingsManager = new CSettingsManager();
+
+  return m_settingsManager;
+}
+
+void CGUIDialogSettingsManualBase::InitializeSettings()
+{
+  if (GetSettingsManager() != NULL)
+  {
+    GetSettingsManager()->Clear();
+    m_section.reset();
+
+    // create a boost::make_shared<section
+    m_section = boost::make_shared<CSettingSection>(GetProperty("xmlfile").asString(), GetSettingsManager());
+  }
+}
+
+SettingCategoryPtr CGUIDialogSettingsManualBase::AddCategory(const std::string &id, int label, int help /* = -1 */)
+{
+  if (id.empty())
+    return SettingCategoryPtr();
+
+  SettingCategoryPtr category = boost::make_shared<CSettingCategory>(id, GetSettingsManager());
+  if (category == NULL)
+    return SettingCategoryPtr();
+
+  category->SetLabel(label);
+  if (help >= 0)
+    category->SetHelp(help);
+
+  m_section->AddCategory(category);
+  return category;
+}
+
+SettingGroupPtr CGUIDialogSettingsManualBase::AddGroup(const SettingCategoryPtr& category,
+                                                       int label /* = -1 */,
+                                                       int help /* = -1 */,
+                                                       bool separatorBelowLabel /* = true */,
+                                                       bool hideSeparator /* = false */)
+{
+  if (category == NULL)
+    return SettingGroupPtr();
+
+  size_t groups = category->GetGroups().size();
+
+  SettingGroupPtr group = boost::make_shared<CSettingGroup>(StringUtils::Format("%" PRIuS, groups + 1), GetSettingsManager());
+  if (group == NULL)
+    return SettingGroupPtr();
+
+  if (label >= 0)
+    group->SetLabel(label);
+  if (help >= 0)
+    group->SetHelp(help);
+  group->SetControl(GetTitleControl(separatorBelowLabel, hideSeparator));
+
+  category->AddGroup(group);
+  return group;
+}
+
+boost::shared_ptr<CSettingBool> CGUIDialogSettingsManualBase::AddToggle(const SettingGroupPtr& group,
+                                                                      const std::string& id,
+                                                                      int label,
+                                                                      SettingLevel::Type level,
+                                                                      bool value,
+                                                                      bool delayed /* = false */,
+                                                                      bool visible /* = true */,
+                                                                      int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingBool>();
+
+  boost::shared_ptr<CSettingBool> setting = boost::make_shared<CSettingBool>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingBool>();
+
+  setting->SetControl(GetCheckmarkControl(delayed));
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddEdit(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    int minimum /* = 0 */,
+    int step /* = 1 */,
+    int maximum /* = 0 */,
+    bool verifyNewValue /* = false */,
+    int heading /* = -1 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, minimum, step, maximum, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetEditControl("integer", delayed, false, verifyNewValue, heading));
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingNumber> CGUIDialogSettingsManualBase::AddEdit(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    float value,
+    float minimum /* = 0.0f */,
+    float step /* = 1.0f */,
+    float maximum /* = 0.0f */,
+    bool verifyNewValue /* = false */,
+    int heading /* = -1 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  boost::shared_ptr<CSettingNumber> setting = boost::make_shared<CSettingNumber>(id, label, value, minimum, step, maximum, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  setting->SetControl(GetEditControl("number", delayed, false, verifyNewValue, heading));
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingString> CGUIDialogSettingsManualBase::AddEdit(const SettingGroupPtr& group,
+                                                                      const std::string& id,
+                                                                      int label,
+                                                                      SettingLevel::Type level,
+                                                                      const std::string& value,
+                                                                      bool allowEmpty /* = false */,
+                                                                      bool hidden /* = false */,
+                                                                      int heading /* = -1 */,
+                                                                      bool delayed /* = false */,
+                                                                      bool visible /* = true */,
+                                                                      int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  boost::shared_ptr<CSettingString> setting = boost::make_shared<CSettingString>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  setting->SetControl(GetEditControl("string", delayed, hidden, false, heading));
+  setting->SetAllowEmpty(allowEmpty);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingString> CGUIDialogSettingsManualBase::AddIp(const SettingGroupPtr& group,
+                                                                    const std::string& id,
+                                                                    int label,
+                                                                    SettingLevel::Type level,
+                                                                    const std::string& value,
+                                                                    bool allowEmpty /* = false */,
+                                                                    int heading /* = -1 */,
+                                                                    bool delayed /* = false */,
+                                                                    bool visible /* = true */,
+                                                                    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  boost::shared_ptr<CSettingString> setting = boost::make_shared<CSettingString>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  setting->SetControl(GetEditControl("ip", delayed, false, false, heading));
+  setting->SetAllowEmpty(allowEmpty);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingString> CGUIDialogSettingsManualBase::AddPasswordMd5(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    const std::string& value,
+    bool allowEmpty /* = false */,
+    int heading /* = -1 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  boost::shared_ptr<CSettingString> setting = boost::make_shared<CSettingString>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  setting->SetControl(GetEditControl("md5", delayed, false, false, heading));
+  setting->SetAllowEmpty(allowEmpty);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingAction> CGUIDialogSettingsManualBase::AddButton(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    const std::string& data /* = "" */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingAction>();
+
+  boost::shared_ptr<CSettingAction> setting = boost::make_shared<CSettingAction>(id, label, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingAction>();
+
+  setting->SetControl(GetButtonControl("action", delayed));
+  setting->SetData(data);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingString> CGUIDialogSettingsManualBase::AddInfoLabelButton(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    const std::string& info,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  boost::shared_ptr<CSettingString> setting = boost::make_shared<CSettingString>(id, label, info, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  setting->SetControl(GetButtonControl("infolabel", false));
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingAddon> CGUIDialogSettingsManualBase::AddAddon(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    const std::string& value,
+    ADDON::AddonType::Type addonType,
+    bool allowEmpty /* = false */,
+    int heading /* = -1 */,
+    bool hideValue /* = false */,
+    bool showInstalledAddons /* = true */,
+    bool showInstallableAddons /* = false */,
+    bool showMoreAddons /* = true */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingAddon>();
+
+  boost::shared_ptr<CSettingAddon> setting = boost::make_shared<CSettingAddon>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingAddon>();
+
+  setting->SetControl(GetButtonControl("addon", delayed, heading, hideValue, showInstalledAddons, showInstallableAddons, showMoreAddons));
+  setting->SetAddonType(addonType);
+  setting->SetAllowEmpty(allowEmpty);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingPath> CGUIDialogSettingsManualBase::AddPath(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    const std::string& value,
+    bool writable /* = true */,
+    const std::vector<std::string>& sources /* = std::vector<std::string>() */,
+    bool allowEmpty /* = false */,
+    int heading /* = -1 */,
+    bool hideValue /* = false */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingPath>();
+
+  boost::shared_ptr<CSettingPath> setting = boost::make_shared<CSettingPath>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingPath>();
+
+  setting->SetControl(GetButtonControl("path", delayed, heading, hideValue));
+  setting->SetWritable(writable);
+  setting->SetSources(sources);
+  setting->SetAllowEmpty(allowEmpty);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingDate> CGUIDialogSettingsManualBase::AddDate(const SettingGroupPtr& group,
+                                                                    const std::string& id,
+                                                                    int label,
+                                                                    SettingLevel::Type level,
+                                                                    const std::string& value,
+                                                                    bool allowEmpty /* = false */,
+                                                                    int heading /* = -1 */,
+                                                                    bool delayed /* = false */,
+                                                                    bool visible /* = true */,
+                                                                    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 || GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingDate>();
+
+  boost::shared_ptr<CSettingDate> setting = boost::make_shared<CSettingDate>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingDate>();
+
+  setting->SetControl(GetButtonControl("date", delayed, heading));
+  setting->SetAllowEmpty(allowEmpty);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingTime> CGUIDialogSettingsManualBase::AddTime(const SettingGroupPtr& group,
+                                                                    const std::string& id,
+                                                                    int label,
+                                                                    SettingLevel::Type level,
+                                                                    const std::string& value,
+                                                                    bool allowEmpty /* = false */,
+                                                                    int heading /* = -1 */,
+                                                                    bool delayed /* = false */,
+                                                                    bool visible /* = true */,
+                                                                    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 || GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingTime>();
+
+  boost::shared_ptr<CSettingTime> setting = boost::make_shared<CSettingTime>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingTime>();
+
+  setting->SetControl(GetButtonControl("time", delayed, heading));
+  setting->SetAllowEmpty(allowEmpty);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingString> CGUIDialogSettingsManualBase::AddSpinner(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    const std::string& value,
+    StringSettingOptionsFiller filler,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 || filler == NULL ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  boost::shared_ptr<CSettingString> setting = boost::make_shared<CSettingString>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  setting->SetControl(GetSpinnerControl("string", delayed));
+  setting->SetOptionsFiller(filler, this);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddSpinner(const SettingGroupPtr& group,
+                                                                      const std::string& id,
+                                                                      int label,
+                                                                      SettingLevel::Type level,
+                                                                      int value,
+                                                                      int minimum,
+                                                                      int step,
+                                                                      int maximum,
+                                                                      int formatLabel /* = -1 */,
+                                                                      int minimumLabel /* = -1 */,
+                                                                      bool delayed /* = false */,
+                                                                      bool visible /* = true */,
+                                                                      int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSpinnerControl("string", delayed, minimumLabel, formatLabel));
+  setting->SetMinimum(minimum);
+  setting->SetStep(step);
+  setting->SetMaximum(maximum);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddSpinner(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    int minimum,
+    int step,
+    int maximum,
+    const std::string& formatString,
+    int minimumLabel /* = -1 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSpinnerControl("string", delayed, minimumLabel, -1, formatString));
+  setting->SetMinimum(minimum);
+  setting->SetStep(step);
+  setting->SetMaximum(maximum);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddSpinner(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    const TranslatableIntegerSettingOptions& entries,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 || entries.empty() ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSpinnerControl("string", delayed));
+  setting->SetTranslatableOptions(entries);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddSpinner(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    const IntegerSettingOptions& entries,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 || entries.empty() ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSpinnerControl("string", delayed));
+  setting->SetOptions(entries);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddSpinner(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    IntegerSettingOptionsFiller filler,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 || filler == NULL ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSpinnerControl("string", delayed));
+  setting->SetOptionsFiller(filler, this);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingNumber> CGUIDialogSettingsManualBase::AddSpinner(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    float value,
+    float minimum,
+    float step,
+    float maximum,
+    int formatLabel /* = -1 */,
+    int minimumLabel /* = -1 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  boost::shared_ptr<CSettingNumber> setting = boost::make_shared<CSettingNumber>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  setting->SetControl(GetSpinnerControl("number", delayed, minimumLabel, formatLabel));
+  setting->SetMinimum(static_cast<double>(minimum));
+  setting->SetStep(static_cast<double>(step));
+  setting->SetMaximum(static_cast<double>(maximum));
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingNumber> CGUIDialogSettingsManualBase::AddSpinner(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    float value,
+    float minimum,
+    float step,
+    float maximum,
+    const std::string& formatString,
+    int minimumLabel /* = -1 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  boost::shared_ptr<CSettingNumber> setting = boost::make_shared<CSettingNumber>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  setting->SetControl(GetSpinnerControl("number", delayed, minimumLabel, -1, formatString));
+  setting->SetMinimum(static_cast<double>(minimum));
+  setting->SetStep(static_cast<double>(step));
+  setting->SetMaximum(static_cast<double>(maximum));
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingString> CGUIDialogSettingsManualBase::AddList(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    const std::string& value,
+    StringSettingOptionsFiller filler,
+    int heading,
+    bool visible /* = true */,
+    int help /* = -1 */,
+    bool details /* = false */)
+{
+  if (group == NULL || id.empty() || label < 0 || filler == NULL ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  boost::shared_ptr<CSettingString> setting = boost::make_shared<CSettingString>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingString>();
+
+  setting->SetControl(GetListControl("string", false, heading, false, NULL, details));
+  setting->SetOptionsFiller(filler, this);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddList(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    const TranslatableIntegerSettingOptions& entries,
+    int heading,
+    bool visible /* = true */,
+    int help /* = -1 */,
+    bool details /* = false */)
+{
+  if (group == NULL || id.empty() || label < 0 || entries.empty() ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetListControl("integer", false, heading, false, NULL, details));
+  setting->SetTranslatableOptions(entries);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddList(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    const IntegerSettingOptions& entries,
+    int heading,
+    bool visible /* = true */,
+    int help /* = -1 */,
+    bool details /* = false */)
+{
+  if (group == NULL || id.empty() || label < 0 || entries.empty() ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetListControl("integer", false, heading, false, NULL, details));
+  setting->SetOptions(entries);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddList(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    IntegerSettingOptionsFiller filler,
+    int heading,
+    bool visible /* = true */,
+    int help /* = -1 */,
+    bool details /* = false */)
+{
+  if (group == NULL || id.empty() || label < 0 || filler == NULL ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetListControl("integer", false, heading, false, NULL, details));
+  setting->SetOptionsFiller(filler, this);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddList(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    std::vector<std::string> values,
+    StringSettingOptionsFiller filler,
+    int heading,
+    int minimumItems /* = 0 */,
+    int maximumItems /* = -1 */,
+    bool visible /* = true */,
+    int help /* = -1 */,
+    bool details /* = false */)
+{
+  if (group == NULL || id.empty() || label < 0 || filler == NULL ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  boost::shared_ptr<CSettingString> settingDefinition = boost::make_shared<CSettingString>(id, GetSettingsManager());
+  if (settingDefinition == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  settingDefinition->SetOptionsFiller(filler, this);
+
+  boost::shared_ptr<CSettingList> setting = boost::make_shared<CSettingList>(id, settingDefinition, label, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  std::vector<CVariant> valueList;
+  for (std::vector<std::string>::const_iterator itValue = values.begin(); itValue != values.end(); ++itValue)
+    valueList.push_back(*itValue);
+  SettingList settingValues;
+  if (!CSettingUtils::ValuesToList(setting, valueList, settingValues))
+    return boost::shared_ptr<CSettingList>();
+  // setting the default will also set the actual value on an unchanged setting
+  setting->SetDefault(settingValues);
+
+  setting->SetControl(GetListControl("string", false, heading, true, NULL, details));
+  setting->SetMinimumItems(minimumItems);
+  setting->SetMaximumItems(maximumItems);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddList(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    std::vector<int> values,
+    const TranslatableIntegerSettingOptions& entries,
+    int heading,
+    int minimumItems /* = 0 */,
+    int maximumItems /* = -1 */,
+    bool visible /* = true */,
+    int help /* = -1 */,
+    bool details /* = false */)
+{
+  if (group == NULL || id.empty() || label < 0 || entries.empty() ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  boost::shared_ptr<CSettingInt> settingDefinition = boost::make_shared<CSettingInt>(id, GetSettingsManager());
+  if (settingDefinition == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  settingDefinition->SetTranslatableOptions(entries);
+
+  boost::shared_ptr<CSettingList> setting = boost::make_shared<CSettingList>(id, settingDefinition, label, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  std::vector<CVariant> valueList;
+  for (std::vector<int>::const_iterator itValue = values.begin(); itValue != values.end(); ++itValue)
+    valueList.push_back(*itValue);
+  SettingList settingValues;
+  if (!CSettingUtils::ValuesToList(setting, valueList, settingValues))
+    return boost::shared_ptr<CSettingList>();
+  // setting the default will also set the actual value on an unchanged setting
+  setting->SetDefault(settingValues);
+
+  setting->SetControl(GetListControl("integer", false, heading, true, NULL, details));
+  setting->SetMinimumItems(minimumItems);
+  setting->SetMaximumItems(maximumItems);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddList(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    std::vector<int> values,
+    const IntegerSettingOptions& entries,
+    int heading,
+    int minimumItems /* = 0 */,
+    int maximumItems /* = -1 */,
+    bool visible /* = true */,
+    int help /* = -1 */,
+    bool details /* = false */)
+{
+  if (group == NULL || id.empty() || label < 0 || entries.empty() ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  boost::shared_ptr<CSettingInt> settingDefinition = boost::make_shared<CSettingInt>(id, GetSettingsManager());
+  if (settingDefinition == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  settingDefinition->SetOptions(entries);
+
+  boost::shared_ptr<CSettingList> setting = boost::make_shared<CSettingList>(id, settingDefinition, label, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  std::vector<CVariant> valueList;
+  for (std::vector<int>::const_iterator itValue = values.begin(); itValue != values.end(); ++itValue)
+    valueList.push_back(*itValue);
+  SettingList settingValues;
+  if (!CSettingUtils::ValuesToList(setting, valueList, settingValues))
+    return boost::shared_ptr<CSettingList>();
+  // setting the default will also set the actual value on an unchanged setting
+  setting->SetDefault(settingValues);
+
+  setting->SetControl(GetListControl("integer", false, heading, true, NULL, details));
+  setting->SetMinimumItems(minimumItems);
+  setting->SetMaximumItems(maximumItems);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddList(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    std::vector<int> values,
+    IntegerSettingOptionsFiller filler,
+    int heading,
+    int minimumItems /* = 0 */,
+    int maximumItems /* = -1 */,
+    bool visible /* = true */,
+    int help /* = -1 */,
+    SettingControlListValueFormatter formatter /* = NULL */,
+    bool details /* = false */)
+{
+  if (group == NULL || id.empty() || label < 0 || filler == NULL ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  boost::shared_ptr<CSettingInt> settingDefinition = boost::make_shared<CSettingInt>(id, GetSettingsManager());
+  if (settingDefinition == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  settingDefinition->SetOptionsFiller(filler, this);
+
+  boost::shared_ptr<CSettingList> setting = boost::make_shared<CSettingList>(id, settingDefinition, label, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  std::vector<CVariant> valueList;
+  for (std::vector<int>::const_iterator itValue = values.begin(); itValue != values.end(); ++itValue)
+    valueList.push_back(*itValue);
+  SettingList settingValues;
+  if (!CSettingUtils::ValuesToList(setting, valueList, settingValues))
+    return boost::shared_ptr<CSettingList>();
+  // setting the default will also set the actual value on an unchanged setting
+  setting->SetDefault(settingValues);
+
+  setting->SetControl(GetListControl("integer", false, heading, true, formatter, details));
+  setting->SetMinimumItems(minimumItems);
+  setting->SetMaximumItems(maximumItems);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddPercentageSlider(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    int formatLabel,
+    int step /* = 1 */,
+    int heading /* = -1 */,
+    bool usePopup /* = false */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSliderControl("percentage", delayed, heading, usePopup, formatLabel));
+  setting->SetMinimum(0);
+  setting->SetStep(step);
+  setting->SetMaximum(100);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddPercentageSlider(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    const std::string& formatString,
+    int step /* = 1 */,
+    int heading /* = -1 */,
+    bool usePopup /* = false */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSliderControl("percentage", delayed, heading, usePopup, -1, formatString));
+  setting->SetMinimum(0);
+  setting->SetStep(step);
+  setting->SetMaximum(100);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddSlider(const SettingGroupPtr& group,
+                                                                     const std::string& id,
+                                                                     int label,
+                                                                     SettingLevel::Type level,
+                                                                     int value,
+                                                                     int formatLabel,
+                                                                     int minimum,
+                                                                     int step,
+                                                                     int maximum,
+                                                                     int heading /* = -1 */,
+                                                                     bool usePopup /* = false */,
+                                                                     bool delayed /* = false */,
+                                                                     bool visible /* = true */,
+                                                                     int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSliderControl("integer", delayed, heading, usePopup, formatLabel));
+  setting->SetMinimum(minimum);
+  setting->SetStep(step);
+  setting->SetMaximum(maximum);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingInt> CGUIDialogSettingsManualBase::AddSlider(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int value,
+    const std::string& formatString,
+    int minimum,
+    int step,
+    int maximum,
+    int heading /* = -1 */,
+    bool usePopup /* = false */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  boost::shared_ptr<CSettingInt> setting = boost::make_shared<CSettingInt>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingInt>();
+
+  setting->SetControl(GetSliderControl("integer", delayed, heading, usePopup, -1, formatString));
+  setting->SetMinimum(minimum);
+  setting->SetStep(step);
+  setting->SetMaximum(maximum);
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingNumber> CGUIDialogSettingsManualBase::AddSlider(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    float value,
+    int formatLabel,
+    float minimum,
+    float step,
+    float maximum,
+    int heading /* = -1 */,
+    bool usePopup /* = false */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  boost::shared_ptr<CSettingNumber> setting = boost::make_shared<CSettingNumber>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  setting->SetControl(GetSliderControl("number", delayed, heading, usePopup, formatLabel));
+  setting->SetMinimum(static_cast<double>(minimum));
+  setting->SetStep(static_cast<double>(step));
+  setting->SetMaximum(static_cast<double>(maximum));
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingNumber> CGUIDialogSettingsManualBase::AddSlider(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    float value,
+    const std::string& formatString,
+    float minimum,
+    float step,
+    float maximum,
+    int heading /* = -1 */,
+    bool usePopup /* = false */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  boost::shared_ptr<CSettingNumber> setting = boost::make_shared<CSettingNumber>(id, label, value, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingNumber>();
+
+  setting->SetControl(GetSliderControl("number", delayed, heading, usePopup, -1, formatString));
+  setting->SetMinimum(static_cast<double>(minimum));
+  setting->SetStep(static_cast<double>(step));
+  setting->SetMaximum(static_cast<double>(maximum));
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddPercentageRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int valueLower,
+    int valueUpper,
+    int valueFormatLabel,
+    int step /* = 1 */,
+    int formatLabel /* = 21469 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, 0, step, 100, "percentage", formatLabel, valueFormatLabel, "", delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddPercentageRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int valueLower,
+    int valueUpper,
+    const std::string& valueFormatString /* = "{:d} %" */,
+    int step /* = 1 */,
+    int formatLabel /* = 21469 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, 0, step, 100, "percentage", formatLabel, -1, valueFormatString, delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddRange(const SettingGroupPtr& group,
+                                                                     const std::string& id,
+                                                                     int label,
+                                                                     SettingLevel::Type level,
+                                                                     int valueLower,
+                                                                     int valueUpper,
+                                                                     int minimum,
+                                                                     int step,
+                                                                     int maximum,
+                                                                     int valueFormatLabel,
+                                                                     int formatLabel /* = 21469 */,
+                                                                     bool delayed /* = false */,
+                                                                     bool visible /* = true */,
+                                                                     int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, minimum, step, maximum, "integer", formatLabel, valueFormatLabel, "", delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int valueLower,
+    int valueUpper,
+    int minimum,
+    int step,
+    int maximum,
+    const std::string& valueFormatString /* = "{:d}" */,
+    int formatLabel /* = 21469 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, minimum, step, maximum, "integer", formatLabel, -1, valueFormatString, delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddRange(const SettingGroupPtr& group,
+                                                                     const std::string& id,
+                                                                     int label,
+                                                                     SettingLevel::Type level,
+                                                                     float valueLower,
+                                                                     float valueUpper,
+                                                                     float minimum,
+                                                                     float step,
+                                                                     float maximum,
+                                                                     int valueFormatLabel,
+                                                                     int formatLabel /* = 21469 */,
+                                                                     bool delayed /* = false */,
+                                                                     bool visible /* = true */,
+                                                                     int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, minimum, step, maximum, "number", formatLabel, valueFormatLabel, "", delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    float valueLower,
+    float valueUpper,
+    float minimum,
+    float step,
+    float maximum,
+    const std::string& valueFormatString /* = "{:.1f}" */,
+    int formatLabel /* = 21469 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, minimum, step, maximum, "number", formatLabel, -1, valueFormatString, delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddDateRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int valueLower,
+    int valueUpper,
+    int minimum,
+    int step,
+    int maximum,
+    int valueFormatLabel,
+    int formatLabel /* = 21469 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, minimum, step, maximum, "date", formatLabel, valueFormatLabel, "", delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddDateRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int valueLower,
+    int valueUpper,
+    int minimum,
+    int step,
+    int maximum,
+    const std::string& valueFormatString /* = "" */,
+    int formatLabel /* = 21469 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, minimum, step, maximum, "date", formatLabel, -1, valueFormatString, delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddTimeRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int valueLower,
+    int valueUpper,
+    int minimum,
+    int step,
+    int maximum,
+    int valueFormatLabel,
+    int formatLabel /* = 21469 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, minimum, step, maximum, "time", formatLabel, valueFormatLabel, "", delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddTimeRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int valueLower,
+    int valueUpper,
+    int minimum,
+    int step,
+    int maximum,
+    const std::string& valueFormatString /* = "mm:ss" */,
+    int formatLabel /* = 21469 */,
+    bool delayed /* = false */,
+    bool visible /* = true */,
+    int help /* = -1 */)
+{
+  return AddRange(group, id, label, level, valueLower, valueUpper, minimum, step, maximum, "time", formatLabel, -1, valueFormatString, delayed, visible, help);
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    int valueLower,
+    int valueUpper,
+    int minimum,
+    int step,
+    int maximum,
+    const std::string& format,
+    int formatLabel,
+    int valueFormatLabel,
+    const std::string& valueFormatString,
+    bool delayed,
+    bool visible,
+    int help)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  boost::shared_ptr<CSettingInt> settingDefinition = boost::make_shared<CSettingInt>(id, GetSettingsManager());
+  if (settingDefinition == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  settingDefinition->SetMinimum(minimum);
+  settingDefinition->SetStep(step);
+  settingDefinition->SetMaximum(maximum);
+
+  boost::shared_ptr<CSettingList> setting = boost::make_shared<CSettingList>(id, settingDefinition, label, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  std::vector<CVariant> valueList;
+  valueList.push_back(valueLower);
+  valueList.push_back(valueUpper);
+  SettingList settingValues;
+  if (!CSettingUtils::ValuesToList(setting, valueList, settingValues))
+    return boost::shared_ptr<CSettingList>();
+  // setting the default will also set the actual value on an unchanged setting
+  setting->SetDefault(settingValues);
+
+  setting->SetControl(GetRangeControl(format, delayed, formatLabel, valueFormatLabel, valueFormatString));
+  setting->SetMinimumItems(2);
+  setting->SetMaximumItems(2);
+
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+boost::shared_ptr<CSettingList> CGUIDialogSettingsManualBase::AddRange(
+    const SettingGroupPtr& group,
+    const std::string& id,
+    int label,
+    SettingLevel::Type level,
+    float valueLower,
+    float valueUpper,
+    float minimum,
+    float step,
+    float maximum,
+    const std::string& format,
+    int formatLabel,
+    int valueFormatLabel,
+    const std::string& valueFormatString,
+    bool delayed,
+    bool visible,
+    int help)
+{
+  if (group == NULL || id.empty() || label < 0 ||
+      GetSetting(id) != NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  boost::shared_ptr<CSettingNumber> settingDefinition = boost::make_shared<CSettingNumber>(id, GetSettingsManager());
+  if (settingDefinition == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  settingDefinition->SetMinimum(static_cast<double>(minimum));
+  settingDefinition->SetStep(static_cast<double>(step));
+  settingDefinition->SetMaximum(static_cast<double>(maximum));
+
+  boost::shared_ptr<CSettingList> setting = boost::make_shared<CSettingList>(id, settingDefinition, label, GetSettingsManager());
+  if (setting == NULL)
+    return boost::shared_ptr<CSettingList>();
+
+  std::vector<CVariant> valueList;
+  valueList.push_back(valueLower);
+  valueList.push_back(valueUpper);
+  SettingList settingValues;
+  if (!CSettingUtils::ValuesToList(setting, valueList, settingValues))
+    return boost::shared_ptr<CSettingList>();
+  // setting the default will also set the actual value on an unchanged setting
+  setting->SetDefault(settingValues);
+
+  setting->SetControl(GetRangeControl(format, delayed, formatLabel, valueFormatLabel, valueFormatString));
+  setting->SetMinimumItems(2);
+  setting->SetMaximumItems(2);
+
+  setSettingDetails(setting, level, visible, help);
+
+  group->AddSetting(setting);
+  return setting;
+}
+
+void CGUIDialogSettingsManualBase::setSettingDetails(const boost::shared_ptr<CSetting>& setting,
+                                                     SettingLevel::Type level,
+                                                     bool visible,
+                                                     int help)
+{
+  if (setting == NULL)
+    return;
+
+  if (level < SettingLevel::Basic)
+    level = SettingLevel::Basic;
+  else if (level > SettingLevel::Expert)
+    level = SettingLevel::Expert;
+
+  setting->SetLevel(level);
+  setting->SetVisible(visible);
+  if (help >= 0)
+    setting->SetHelp(help);
+}
+
+boost::shared_ptr<ISettingControl> CGUIDialogSettingsManualBase::GetCheckmarkControl(bool delayed /* = false */)
+{
+  boost::shared_ptr<CSettingControlCheckmark> control = boost::make_shared<CSettingControlCheckmark>();
+  control->SetDelayed(delayed);
+
+  return control;
+}
+
+boost::shared_ptr<ISettingControl> CGUIDialogSettingsManualBase::GetTitleControl(bool separatorBelowLabel /* = true */, bool hideSeparator /* = false */)
+{
+  boost::shared_ptr<CSettingControlTitle> control = boost::make_shared<CSettingControlTitle>();
+  control->SetSeparatorBelowLabel(separatorBelowLabel);
+  control->SetSeparatorHidden(hideSeparator);
+
+  return control;
+}
+
+boost::shared_ptr<ISettingControl> CGUIDialogSettingsManualBase::GetEditControl(const std::string &format, bool delayed /* = false */, bool hidden /* = false */, bool verifyNewValue /* = false */, int heading /* = -1 */)
+{
+  boost::shared_ptr<CSettingControlEdit> control = boost::make_shared<CSettingControlEdit>();
+  if (!control->SetFormat(format))
+    return boost::shared_ptr<ISettingControl>();
+
+  control->SetDelayed(delayed);
+  control->SetHidden(hidden);
+  control->SetVerifyNewValue(verifyNewValue);
+  control->SetHeading(heading);
+
+  return control;
+}
+
+boost::shared_ptr<ISettingControl> CGUIDialogSettingsManualBase::GetButtonControl(const std::string &format, bool delayed /* = false */, int heading /* = -1 */, bool hideValue /* = false */,
+                                                                bool showInstalledAddons /* = true */, bool showInstallableAddons /* = false */, bool showMoreAddons /* = true */)
+{
+  boost::shared_ptr<CSettingControlButton> control = boost::make_shared<CSettingControlButton>();
+  if (!control->SetFormat(format))
+    return boost::shared_ptr<ISettingControl>();
+
+  control->SetDelayed(delayed);
+  control->SetHeading(heading);
+  control->SetHideValue(hideValue);
+  control->SetShowInstalledAddons(showInstalledAddons);
+  control->SetShowInstallableAddons(showInstallableAddons);
+  control->SetShowMoreAddons(showMoreAddons);
+
+  return control;
+}
+
+boost::shared_ptr<ISettingControl> CGUIDialogSettingsManualBase::GetSpinnerControl(const std::string &format, bool delayed /* = false */, int minimumLabel /* = -1 */, int formatLabel /* = -1 */, const std::string &formatString /* = "" */)
+{
+  boost::shared_ptr<CSettingControlSpinner> control = boost::make_shared<CSettingControlSpinner>();
+  if (!control->SetFormat(format))
+    return boost::shared_ptr<ISettingControl>();
+
+  control->SetDelayed(delayed);
+  if (formatLabel >= 0)
+    control->SetFormatLabel(formatLabel);
+  if (!formatString.empty())
+    control->SetFormatString(formatString);
+  if (minimumLabel >= 0)
+    control->SetMinimumLabel(minimumLabel);
+
+  return control;
+}
+
+boost::shared_ptr<ISettingControl> CGUIDialogSettingsManualBase::GetListControl(
+    const std::string& format,
+    bool delayed /* = false */,
+    int heading /* = -1 */,
+    bool multiselect /* = false */,
+    SettingControlListValueFormatter formatter /* = NULL */,
+    bool details /* = false */)
+{
+  boost::shared_ptr<CSettingControlList> control = boost::make_shared<CSettingControlList>();
+  if (!control->SetFormat(format))
+    return boost::shared_ptr<ISettingControl>();
+
+  control->SetDelayed(delayed);
+  control->SetHeading(heading);
+  control->SetMultiSelect(multiselect);
+  control->SetFormatter(formatter);
+  control->SetUseDetails(details);
+
+  return control;
+}
+
+boost::shared_ptr<ISettingControl> CGUIDialogSettingsManualBase::GetSliderControl(const std::string &format, bool delayed /* = false */, int heading /* = -1 */, bool usePopup /* = false */,
+                                                                int formatLabel /* = -1 */, const std::string &formatString /* = "" */)
+{
+  boost::shared_ptr<CSettingControlSlider> control = boost::make_shared<CSettingControlSlider>();
+  if (!control->SetFormat(format))
+    return boost::shared_ptr<ISettingControl>();
+
+  control->SetDelayed(delayed);
+  if (heading >= 0)
+    control->SetHeading(heading);
+  control->SetPopup(usePopup);
+  if (formatLabel >= 0)
+    control->SetFormatLabel(formatLabel);
+  if (!formatString.empty())
+    control->SetFormatString(formatString);
+
+  return control;
+}
+
+boost::shared_ptr<ISettingControl> CGUIDialogSettingsManualBase::GetRangeControl(const std::string &format, bool delayed /* = false */, int formatLabel /* = -1 */,
+                                                               int valueFormatLabel /* = -1 */, const std::string &valueFormatString /* = "" */)
+{
+  boost::shared_ptr<CSettingControlRange> control = boost::make_shared<CSettingControlRange>();
+  if (!control->SetFormat(format))
+    return boost::shared_ptr<ISettingControl>();
+
+  control->SetDelayed(delayed);
+  if (formatLabel >= 0)
+    control->SetFormatLabel(formatLabel);
+  if (valueFormatLabel >= 0)
+    control->SetValueFormatLabel(valueFormatLabel);
+  if (!valueFormatString.empty())
+    control->SetValueFormat(valueFormatString);
+
+  return control;
+}

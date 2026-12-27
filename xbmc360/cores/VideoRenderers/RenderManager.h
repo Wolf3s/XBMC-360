@@ -5,7 +5,8 @@
 #include "PixelShaderRenderer.h"
 #include "PixelShaderRendererXenos.h"
 
-#include "utils\SharedSection.h"
+#include "threads/SharedSection.h"
+#include "windowing/Resolution.h"
 
 #define CONF_FLAGS_FULLSCREEN    0x10
 
@@ -34,6 +35,10 @@ public:
 	void FlipPage(DWORD timestamp = 0L, int source = -1, EFIELDSYNC sync = FS_NONE);
 
 	void SetViewMode(int iViewMode);
+	void GetVideoRect(RECT& source, RECT& destination);
+	float GetAspectRatio();
+	RESOLUTION GetResolution();
+	void SetupScreenshot() {}
 
 	void UnInit();
 	float GetMaximumFPS() { return 60.0; };

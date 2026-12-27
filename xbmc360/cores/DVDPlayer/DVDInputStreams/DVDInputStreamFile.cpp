@@ -20,7 +20,6 @@ bool CDVDInputStreamFile::Open(const char* strFile, const std::string& content)
 {
 	if(!CDVDInputStream::Open(strFile, content)) return false;
 
-	CStdString stdFile = strFile;
   
 	m_pFile = new CFile();
 	if(!m_pFile) return false;

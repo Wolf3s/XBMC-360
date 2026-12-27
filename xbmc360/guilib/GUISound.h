@@ -1,34 +1,65 @@
-#ifndef H_CGUISOUND
-#define H_CGUISOUND
+#pragma once
 
-#include "AudioContext.h"
-#include "..\xbox\XBAudioUtils.h"
+/*
+ *      Copyright (C) 2005-2013 Team XBMC
+ *      http://xbmc.org
+ *
+ *  This Program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2, or (at your option)
+ *  any later version.
+ *
+ *  This Program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with XBMC; see the file COPYING.  If not, see
+ *  <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include <string>
+#include <xtl.h>
+#ifdef TARGET_X360
+#include <xaudio2.h>
+#endif
 
 class CGUISound
 {
 public:
-	CGUISound();
-	~CGUISound();
+  CGUISound(const std::string& strFile);
+  virtual ~CGUISound();
 
-	bool Load(const CStdString& strFile, int iVolume);
-	void Play();
-	void Stop();
-	bool IsPlaying();
-	void SetVolume(int level);
+  bool        Load();
+  /*!
+   \brief Load sound if it's not loaded.
 
-	CStdString GetFileName() { return m_strFileName; };
+   \see See CGUIAudioManager::FreeUnused() for more details.
+   */
+  bool        LoadOnDemand();
+
+  void        Play();
+  void        Stop();
+  bool        IsPlaying();
+  void        SetVolume(float level);
+
+  void        FreeBuffer();
 
 private:
-	bool LoadWavFile(const CStdString& strFileName);
-	void FreeBuffer();
+  bool        LoadWav(const std::string& strFile, WAVEFORMATEX* wfx, LPBYTE* ppWavData, int* pDataSize);
+#ifdef TARGET_X360
+  std::string m_strFile;
+  IXAudio2SourceVoice* m_soundBuffer;
+  LPBYTE m_samples;
+  DWORD m_size;
+#else
+  bool        CreateBuffer(LPWAVEFORMATEX wfx, int iLength);
+  bool        FillBuffer(LPBYTE pbData, int iLength);
 
-	float m_fVolume;
+  std::string m_strFile;
 
-	IXAudio2SourceVoice* m_pSourceVoice;
-	CStdString m_strFileName;
-
-	DWORD m_dwWaveSize;
-	BYTE* m_pbWaveData;
+  LPDIRECTSOUNDBUFFER m_soundBuffer;
+#endif
 };
-
-#endif //H_CGUISOUND

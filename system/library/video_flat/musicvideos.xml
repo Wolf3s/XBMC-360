@@ -1,0 +1,6 @@
+<node order="3" type="filter" visible="Library.HasContent(MusicVideos)">
+  <label>20389</label>
+  <icon>DefaultMusicVideoTitle.png</icon>
+  <content>musicvideos</content>
+  <order direction="ascending">title</order>
+</node>

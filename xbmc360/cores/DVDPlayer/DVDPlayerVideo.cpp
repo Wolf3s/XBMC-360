@@ -2,18 +2,18 @@
 #include "DVDCodecs\Video\DVDVideoCodec.h"
 #include "DVDCodecs\DVDFactoryCodec.h"
 #include "utils\Log.h"
-#include "GUISettings.h"
 #include "DVDPlayer.h"
 #include "utils\MathUtils.h"
 #include "DVDPerformanceCounter.h"
-#include "Settings.h"
 #include "DVDCodecs\DVDCodecUtils.h"
 #include "DVDOverlayRenderer.h"
-#include "AdvancedSettings.h"
+#include "ServiceBroker.h"
+#include "settings/AdvancedSettings.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "settings/MediaSettings.h"
 #include <iomanip>
 #include <sstream>
-
-#define HAS_VIDEO_PLAYBACK
 
 using namespace std;
 
@@ -36,7 +36,7 @@ public:
 CDVDPlayerVideo::CDVDPlayerVideo(CDVDClock* pClock
                                 , CDVDOverlayContainer* pOverlayContainer
                                 , CDVDMessageQueue& parent)
-: CThread()
+: CThread("CDVDPlayerVideo")
 , m_messageQueue("video")
 , m_messageParent(parent)
 {
@@ -59,8 +59,8 @@ CDVDPlayerVideo::CDVDPlayerVideo(CDVDClock* pClock
 	m_iDroppedRequest = 0;
 	m_fForcedAspectRatio = 0;
 	m_iNrOfPicturesNotToSkip = 0;
-	m_messageQueue.SetMaxDataSize(g_guiSettings.GetInt("dvdplayercache.video") * 1024);
-	m_messageQueue.SetMaxTimeSize(g_guiSettings.GetInt("dvdplayercache.videotime"));
+	m_messageQueue.SetMaxDataSize(CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("dvdplayercache.video") * 1024);
+	m_messageQueue.SetMaxTimeSize(CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("dvdplayercache.videotime"));
 	g_dvdPerformanceCounter.EnableVideoQueue(&m_messageQueue);
 
 	m_iCurrentPts = DVD_NOPTS_VALUE;
@@ -80,7 +80,7 @@ CDVDPlayerVideo::~CDVDPlayerVideo()
 #ifdef HAS_VIDEO_PLAYBACK 
 	if(m_output.inited) 
 	{ 
-		CLog::Log(LOGNOTICE, "%s - uninitting video device", __FUNCTION__); 
+		CLog::Log(LOGINFO, "%s - uninitting video device", __FUNCTION__);
 		g_renderManager.UnInit(); 
 	} 
 #endif 
@@ -103,7 +103,7 @@ double CDVDPlayerVideo::GetOutputDelay()
 
 bool CDVDPlayerVideo::OpenStream(CDVDStreamInfo &hint)
 {
-	CLog::Log(LOGNOTICE, "Creating video codec with codec id: %i", hint.codec);
+	CLog::Log(LOGINFO, "Creating video codec with codec id: %i", hint.codec);
 	CDVDVideoCodec* codec = CDVDFactoryCodec::CreateVideoCodec(hint);
 
 	if(!codec)
@@ -117,7 +117,7 @@ bool CDVDPlayerVideo::OpenStream(CDVDStreamInfo &hint)
 	else
 	{
 		OpenStream(hint, codec);
-		CLog::Log(LOGNOTICE, "Creating video thread");
+		CLog::Log(LOGINFO, "Creating video thread");
 		m_messageQueue.Init();
 		Create();
 	}
@@ -173,13 +173,13 @@ void CDVDPlayerVideo::CloseStream(bool bWaitForBuffers)
 	m_messageQueue.Abort();
 
 	// Wait for decode_video thread to end
-	CLog::Log(LOGNOTICE, "waiting for video thread to exit");
+	CLog::Log(LOGINFO, "waiting for video thread to exit");
 
 	StopThread(); // Will set this->m_bStop to true
 
 	m_messageQueue.End();
 
-	CLog::Log(LOGNOTICE, "deleting video codec");
+	CLog::Log(LOGINFO, "deleting video codec");
 	if(m_pVideoCodec)
 	{
 		m_pVideoCodec->Dispose();
@@ -197,7 +197,6 @@ void CDVDPlayerVideo::CloseStream(bool bWaitForBuffers)
 
 void CDVDPlayerVideo::OnStartup()
 {
-	CThread::SetName("CDVDPlayerVideo");
 	m_iDroppedFrames = 0;
 
 	m_iCurrentPts = DVD_NOPTS_VALUE;
@@ -215,7 +214,7 @@ void CDVDPlayerVideo::OnStartup()
 
 void CDVDPlayerVideo::Process()
 {
-	CLog::Log(LOGNOTICE, "running thread: video_thread");
+	CLog::Log(LOGINFO, "running thread: video_thread");
 
 	DVDVideoPicture picture;
 //	CDVDVideoPPFFmpeg mPostProcess("");
@@ -504,23 +503,23 @@ void CDVDPlayerVideo::Process()
 
 						// Deinterlace if codec said format was interlaced or if we have 
 						// selected we want to deinterlace this video
-						EINTERLACEMETHOD mInt = g_settings.m_currentVideoSettings.m_InterlaceMethod;
+						EINTERLACEMETHOD mInt = CMediaSettings::GetInstance().GetCurrentVideoSettings().m_InterlaceMethod;
 						
 						if(mInt == VS_INTERLACEMETHOD_DEINTERLACE)
 						{
 							if(!sPostProcessType.empty())
 								sPostProcessType += ",";
 							
-							sPostProcessType += g_advancedSettings.m_videoPPFFmpegDeint;
+							sPostProcessType += CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_videoPPFFmpegDeint;
 						}
 
-						if(g_settings.m_currentVideoSettings.m_PostProcess)
+						if(CMediaSettings::GetInstance().GetCurrentVideoSettings().m_PostProcess)
 						{
 							if(!sPostProcessType.empty())
 								sPostProcessType += ",";
 
 							// This is what mplayer uses for its "high-quality filter combination"
-							sPostProcessType += g_advancedSettings.m_videoPPFFmpegPostProc;
+							sPostProcessType += CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_videoPPFFmpegPostProc;
 						}
 
 						if(!sPostProcessType.empty())
@@ -624,7 +623,7 @@ void CDVDPlayerVideo::OnExit()
 {
 	g_dvdPerformanceCounter.DisableVideoDecodePerformance();
 
-	CLog::Log(LOGNOTICE, "thread end: video_thread");
+	CLog::Log(LOGINFO, "thread end: video_thread");
 }
 
 void CDVDPlayerVideo::SetSpeed(int speed)
@@ -758,7 +757,7 @@ int CDVDPlayerVideo::OutputPicture(DVDVideoPicture* pPicture, double pts)
 		|| ( m_output.color_matrix != pPicture->color_matrix && pPicture->color_matrix != 0 ) // Don't reconfigure on unspecified
 		|| m_output.color_range != pPicture->color_range)
 	{
-		CLog::Log(LOGNOTICE, " fps: %f, pwidth: %i, pheight: %i, dwidth: %i, dheight: %i",
+		CLog::Log(LOGINFO, " fps: %f, pwidth: %i, pheight: %i, dwidth: %i, dheight: %i",
 		m_fFrameRate, pPicture->iWidth, pPicture->iHeight, pPicture->iDisplayWidth, pPicture->iDisplayHeight);
 
 		unsigned flags = 0;

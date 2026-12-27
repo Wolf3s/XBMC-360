@@ -355,6 +355,9 @@
     <ClCompile Include="source\ftsmooth.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="source\ftsnames.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="source\ftgrays.c">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -1,100 +1,227 @@
-#ifndef H_CFILE
-#define H_CFILE
+/*
+ *  Copyright (c) 2002 Frodo
+ *      Portions Copyright (c) by the authors of ffmpeg and xvid
+ *  Copyright (C) 2002-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-#include "IFile.h"
-#include "utils\StdString.h"
-#include "utils\BitstreamStats.h"
+#pragma once
 
-// File operation callback interface
-class IFileCallback
-{
-public:
-	virtual bool OnFileCallback(void* pContext, int ipercent, float avgSpeed) = 0;
-	virtual ~IFileCallback() {};
-};
+// File.h: interface for the CFile class.
+//
+//////////////////////////////////////////////////////////////////////
 
-// Indicate that caller can handle truncated reads, where function returns before entire buffer has been filled
-#define READ_TRUNCATED 0x01
+#include "IFileTypes.h"
+#include "URL.h"
 
-// Indicate that caller supports read in the minimum defined chunk size, this disables internal cache then
-#define READ_CHUNKED   0x02
+#include <iostream>
+#include <boost/move/unique_ptr.hpp>
+#include <stdio.h>
+#include <string>
+#include <vector>
 
-// Use cache to access this file
-#define READ_CACHED     0x04
+#include "PlatformDefs.h"
 
-// Open without caching, regardless of file type
-#define READ_NO_CACHE  0x08
-
-// Calculate bitrate for file while reading
-#define READ_BITRATE   0x10
+class BitstreamStats;
 
 namespace XFILE
 {
+
+class IFile;
 
 class CFileStreamBuffer;
 
 class CFile
 {
 public:
-	CFile();
-	virtual ~CFile();
+  CFile();
+  ~CFile();
 
-	bool Open(const CStdString& strURLFile, unsigned int flags = 0);
-	bool OpenForWrite(const CStdString& strFileName, bool bOverWrite = false);
-	unsigned int Read(void* lpBuf, int64_t uiBufSize);
-	int Write(const void* lpBuf, int64_t uiBufSize);
-	__int64 GetPosition();
-	__int64 Seek(__int64 iFilePosition, int iWhence = SEEK_SET);
-	__int64 GetLength();
-	int GetChunkSize() { if (m_pFile) return m_pFile->GetChunkSize(); return 0; }
-	BitstreamStats* GetBitstreamStats() { return m_bitStreamStats; }
-	void Close();
+  bool CURLCreate(const std::string &url);
+  bool CURLAddOption(XFILE::CURLOPTIONTYPE type, const char* name, const char * value);
+  bool CURLOpen(unsigned int flags);
 
-	// Will return a size, that is aligned to chunk size
-	// but always greater or equal to the file's chunk size
-	static int GetChunkSize(int chunk, int minimum)
-	{
-		if(chunk)
-			return chunk * ((minimum + chunk - 1) / chunk);
-		else
-			return minimum;
-	}
+  /**
+  * Attempt to open an IFile instance.
+  * @param file reference to CCurl file description
+  * @param flags see IFileTypes.h
+  * @return true on success, false otherwise
+  *
+  * Remarks: Open can only be called once. Calling
+  * Open() on an already opened file will fail
+  * except if flag READ_REOPEN is set and the underlying
+  * file has an implementation of ReOpen().
+  */
+  bool Open(const CURL& file, const unsigned int flags = 0);
+  bool Open(const std::string& strFileName, const unsigned int flags = 0);
 
-	static bool Exists(const CStdString& strFileName);
-	static bool Delete(const CStdString& strFileName);
-	static bool Rename(const CStdString& strFile, const CStdString& strNewFile);
-	static bool Cache(const CStdString& strFileName, const CStdString& strDest, IFileCallback* pCallback = NULL, void* pContext = NULL);
-	static int  Stat(const CStdString& strFileName, struct __stat64* buffer);
+  bool OpenForWrite(const CURL& file, bool bOverWrite = false);
+  bool OpenForWrite(const std::string& strFileName, bool bOverWrite = false);
+
+  ssize_t LoadFile(const CURL& file, std::vector<uint8_t>& outputBuffer);
+
+  /**
+   * Attempt to read bufSize bytes from currently opened file into buffer bufPtr.
+   * @param bufPtr  pointer to buffer
+   * @param bufSize size of the buffer
+   * @return number of successfully read bytes if any bytes were read and stored in
+   *         buffer, zero if no bytes are available to read (end of file was reached)
+   *         or undetectable error occur, -1 in case of any explicit error
+   */
+  ssize_t Read(void* bufPtr, size_t bufSize);
+  bool ReadString(char *szLine, int iLineLength);
+  /**
+   * Attempt to write bufSize bytes from buffer bufPtr into currently opened file.
+   * @param bufPtr  pointer to buffer
+   * @param bufSize size of the buffer
+   * @return number of successfully written bytes if any bytes were written,
+   *         zero if no bytes were written and no detectable error occur,
+   *         -1 in case of any explicit error
+   */
+  ssize_t Write(const void* bufPtr, size_t bufSize);
+  void Flush();
+  int64_t Seek(int64_t iFilePosition, int iWhence = SEEK_SET);
+  int Truncate(int64_t iSize);
+  int64_t GetPosition() const;
+  int64_t GetLength();
+  void Close();
+  int GetChunkSize();
+  const std::string GetProperty(XFILE::FileProperty type, const std::string &name = "") const;
+  const std::vector<std::string> GetPropertyValues(XFILE::FileProperty type, const std::string &name = "") const;
+  ssize_t LoadFile(const std::string& filename, std::vector<uint8_t>& outputBuffer);
+
+  static int DetermineChunkSize(const int srcChunkSize, const int reqChunkSize);
+
+  const boost::movelib::unique_ptr<BitstreamStats>& GetBitstreamStats() const { return m_bitStreamStats; }
+
+  int IoControl(EIoControl request, void* param);
+
+  IFile* GetImplementation() const { return m_pFile.get(); }
+
+  // CURL interface
+  static bool Exists(const CURL& file, bool bUseCache = true);
+  static bool Delete(const CURL& file);
+  /**
+  * Fills struct __stat64 with information about file specified by filename
+  * For st_mode function will set correctly _S_IFDIR (directory) flag and may set
+  * _S_IREAD (read permission), _S_IWRITE (write permission) flags if such
+  * information is available. Function may set st_size (file size), st_atime,
+  * st_mtime, st_ctime (access, modification, creation times).
+  * Any other flags and members of __stat64 that didn't updated with actual file
+  * information will be set to zero (st_nlink can be set ether to 1 or zero).
+  * @param file        specifies requested file
+  * @param buffer      pointer to __stat64 buffer to receive information about file
+  * @return zero of success, -1 otherwise.
+  */
+  static int  Stat(const CURL& file, struct __stat64* buffer);
+  static bool Rename(const CURL& file, const CURL& urlNew);
+  static bool Copy(const CURL& file, const CURL& dest, XFILE::IFileCallback* pCallback = NULL, void* pContext = NULL);
+  static bool SetHidden(const CURL& file, bool hidden);
+
+  // string interface
+  static bool Exists(const std::string& strFileName, bool bUseCache = true);
+  /**
+  * Fills struct __stat64 with information about file specified by filename
+  * For st_mode function will set correctly _S_IFDIR (directory) flag and may set
+  * _S_IREAD (read permission), _S_IWRITE (write permission) flags if such
+  * information is available. Function may set st_size (file size), st_atime,
+  * st_mtime, st_ctime (access, modification, creation times).
+  * Any other flags and members of __stat64 that didn't updated with actual file
+  * information will be set to zero (st_nlink can be set ether to 1 or zero).
+  * @param strFileName specifies requested file
+  * @param buffer      pointer to __stat64 buffer to receive information about file
+  * @return zero of success, -1 otherwise.
+  */
+  static int  Stat(const std::string& strFileName, struct __stat64* buffer);
+  /**
+  * Fills struct __stat64 with information about currently open file
+  * For st_mode function will set correctly _S_IFDIR (directory) flag and may set
+  * _S_IREAD (read permission), _S_IWRITE (write permission) flags if such
+  * information is available. Function may set st_size (file size), st_atime,
+  * st_mtime, st_ctime (access, modification, creation times).
+  * Any other flags and members of __stat64 that didn't updated with actual file
+  * information will be set to zero (st_nlink can be set ether to 1 or zero).
+  * @param buffer      pointer to __stat64 buffer to receive information about file
+  * @return zero of success, -1 otherwise.
+  */
+  int Stat(struct __stat64 *buffer);
+  static bool Delete(const std::string& strFileName);
+  static bool Rename(const std::string& strFileName, const std::string& strNewFileName);
+  static bool Copy(const std::string& strFileName, const std::string& strDest, XFILE::IFileCallback* pCallback = NULL, void* pContext = NULL);
+  static bool SetHidden(const std::string& fileName, bool hidden);
+  double GetDownloadSpeed();
 
 private:
-	unsigned int m_flags;
-	IFile* m_pFile;
-	CFileStreamBuffer* m_pBuffer;
-	BitstreamStats* m_bitStreamStats;
+  /*!
+   * \brief Determines if CFileStreamBuffer should be used to read a file.
+   *
+   * In general, should be used for ALL media files (only when is not used FileCache)
+   * and NOT used for non-media files e.g. small local files as config/settings xml files.
+   * Enables basic buffer that allows read sources with 64K chunk size even if FFmpeg only reads
+   * data with small 4K chunks or Blu-Ray sector size (6144 bytes):
+   *
+   * [FFmpeg] <-----4K chunks----- [CFileStreamBuffer] <-----64K chunks----- [Source file / Network]
+   *
+   * NOTE: in case of SMB / NFS default 64K chunk size is replaced with value configured in
+   * settings for the protocol.
+   * This improves performance when reads big files through Network.
+   * \param url Source file info as CULR class.
+   */
+  bool ShouldUseStreamBuffer(const CURL& url);
+
+  unsigned int m_flags;
+  CURL                m_curl;
+  boost::movelib::unique_ptr<IFile> m_pFile;
+  boost::movelib::unique_ptr<CFileStreamBuffer> m_pBuffer;
+  boost::movelib::unique_ptr<BitstreamStats> m_bitStreamStats;
 };
 
 // streambuf for file io, only supports buffered input currently
 class CFileStreamBuffer
-	: public std::streambuf
+  : public std::streambuf
 {
 public:
-	~CFileStreamBuffer();
-	CFileStreamBuffer(int backsize = 0);
+  virtual ~CFileStreamBuffer();
+  explicit CFileStreamBuffer(int backsize = 0);
 
-	void Attach(IFile *file);
-	void Detach();
+  void Attach(IFile *file);
+  void Detach();
+
+  // Our own implementation is needed because off_type / pos_type are long in C++98
+  int64_t Seekoff(int64_t offset, std::ios_base::seekdir way);
+  int64_t Seekpos(int64_t pos);
 
 private:
-	virtual int_type underflow();
-	virtual std::streamsize showmanyc();
-	virtual pos_type seekoff(off_type, std::ios_base::seekdir, std::ios_base::openmode = std::ios_base::in | std::ios_base::out);
-	virtual pos_type seekpos(pos_type, std::ios_base::openmode = std::ios_base::in | std::ios_base::out);
+  virtual int_type underflow();
+  virtual std::streamsize showmanyc();
+  virtual pos_type seekoff(off_type, std::ios_base::seekdir,std::ios_base::openmode = std::ios_base::in | std::ios_base::out) { throw std::runtime_error("Use custom implementation"); }
+  virtual pos_type seekpos(pos_type, std::ios_base::openmode = std::ios_base::in | std::ios_base::out) { throw std::runtime_error("Use custom implementation"); }
 
-	IFile* m_file;
-	char*  m_buffer;
-	int    m_backsize;
-	int    m_frontsize;
+  IFile* m_file;
+  char*  m_buffer;
+  int    m_backsize;
+  int    m_frontsize;
 };
 
+// very basic file input stream
+class CFileStream
+  : public std::istream
+{
+public:
+  explicit CFileStream(int backsize = 0);
+  virtual ~CFileStream();
+
+  bool Open(const std::string& filename);
+  bool Open(const CURL& filename);
+  void Close();
+
+  int64_t GetLength();
+private:
+  CFileStreamBuffer m_buffer;
+  boost::movelib::unique_ptr<IFile> m_file;
 };
-#endif //H_CFILE
+
+}

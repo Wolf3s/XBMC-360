@@ -33,6 +33,13 @@ public:
 	virtual void PrepareDisplay() = 0;
 	virtual void UnInit() = 0;
 	virtual void SetViewMode(int iViewMode) = 0;
+	void GetVideoRect(RECT& source, RECT& destination) const
+	{
+		source.left = source.top = 0;
+		source.right = m_iSourceWidth;
+		source.bottom = m_iSourceHeight;
+		destination = rd;
+	}
 	virtual float GetAspectRatio() { return m_fSourceFrameRatio; }
 
 protected:

@@ -1,141 +1,184 @@
-#include "include.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "GUIToggleButtonControl.h"
-#include "GUIWindowManager.h"
+
 #include "GUIDialog.h"
-//#include "utils\CharsetConverter.h" // TODO
 #include "GUIInfoManager.h"
+#include "GUIWindowManager.h"
+#include "input/actions/Action.h"
+#include "input/actions/ActionIDs.h"
 
-using namespace std;
-
-CGUIToggleButtonControl::CGUIToggleButtonControl(int parentID, int controlID, float posX, float posY, float width, float height, const CTextureInfo& textureFocus, const CTextureInfo& textureNoFocus, const CTextureInfo& altTextureFocus, const CTextureInfo& altTextureNoFocus, const CLabelInfo &labelInfo)
-	: CGUIButtonControl(parentID, controlID, posX, posY, width, height, textureFocus, textureNoFocus, labelInfo)
-	, m_selectButton(parentID, controlID, posX, posY, width, height, altTextureFocus, altTextureNoFocus, labelInfo)
+CGUIToggleButtonControl::CGUIToggleButtonControl(int parentID, int controlID, float posX, float posY, float width, float height, const CTextureInfo& textureFocus, const CTextureInfo& textureNoFocus, const CTextureInfo& altTextureFocus, const CTextureInfo& altTextureNoFocus, const CLabelInfo &labelInfo, bool wrapMultiLine)
+    : CGUIButtonControl(parentID, controlID, posX, posY, width, height, textureFocus, textureNoFocus, labelInfo, wrapMultiLine)
+    , m_selectButton(parentID, controlID, posX, posY, width, height, altTextureFocus, altTextureNoFocus, labelInfo, wrapMultiLine)
 {
-	m_toggleSelect = 0;
-	ControlType = GUICONTROL_TOGGLEBUTTON;
+  ControlType = GUICONTROL_TOGGLEBUTTON;
 }
 
-CGUIToggleButtonControl::~CGUIToggleButtonControl(void)
+CGUIToggleButtonControl::~CGUIToggleButtonControl(void) {}
+
+void CGUIToggleButtonControl::Process(unsigned int currentTime, CDirtyRegionList &dirtyregions)
 {
+  // ask our infoManager whether we are selected or not...
+  if (m_toggleSelect)
+    m_bSelected = m_toggleSelect->Get(INFO::DEFAULT_CONTEXT);
+
+  if (m_bSelected)
+  {
+    // render our Alternate textures...
+    m_selectButton.SetFocus(HasFocus());
+    m_selectButton.SetVisible(IsVisible());
+    m_selectButton.SetEnabled(!IsDisabled());
+    m_selectButton.SetPulseOnSelect(m_pulseOnSelect);
+    ProcessToggle(currentTime);
+    m_selectButton.DoProcess(currentTime, dirtyregions);
+  }
+  else
+    CGUIButtonControl::Process(currentTime, dirtyregions);
 }
 
-void CGUIToggleButtonControl::Render() // TODO
+void CGUIToggleButtonControl::ProcessToggle(unsigned int currentTime)
 {
-	// Ask our infoManager whether we are selected or not...
-	if (m_toggleSelect)
-		m_bSelected = g_infoManager.GetBool(m_toggleSelect, m_parentID); // TODO
+  bool changed = false;
 
-	if (m_bSelected)
-	{
-		// Render our Alternate textures...
-		m_selectButton.SetFocus(HasFocus());
-		m_selectButton.SetVisible(IsVisible());
-		m_selectButton.SetEnabled(!IsDisabled());
-		m_selectButton.SetPulseOnSelect(m_pulseOnSelect);
-		m_selectButton.Render();
-		CGUIControl::Render();
-	}
-	else
-	{
-		// Render our Normal textures...
-		CGUIButtonControl::Render();
-	}
+  changed |= m_label.SetMaxRect(m_posX, m_posY, GetWidth(), m_height);
+  changed |= m_label.SetText(GetDescription());
+  changed |= m_label.SetColor(GetTextColor());
+  changed |= m_label.SetScrolling(HasFocus());
+  changed |= m_label.Process(currentTime);
+
+  if (changed)
+    MarkDirtyRegion();
+}
+
+void CGUIToggleButtonControl::Render()
+{
+  if (m_bSelected)
+  {
+    m_selectButton.Render();
+    CGUIControl::Render();
+  }
+  else
+  { // render our Normal textures...
+    CGUIButtonControl::Render();
+  }
 }
 
 bool CGUIToggleButtonControl::OnAction(const CAction &action)
 {
-	if (action.GetID() == ACTION_SELECT_ITEM)
-	{
-		m_bSelected = !m_bSelected;
-	}
-
-	return CGUIButtonControl::OnAction(action);
+  if (action.GetID() == ACTION_SELECT_ITEM)
+  {
+    m_bSelected = !m_bSelected;
+    SetInvalid();
+  }
+  return CGUIButtonControl::OnAction(action);
 }
 
+#ifdef HAS_XBOX_D3D
 void CGUIToggleButtonControl::PreAllocResources()
 {
-	CGUIButtonControl::PreAllocResources();
-	m_selectButton.PreAllocResources();
+  CGUIButtonControl::PreAllocResources();
+  m_selectButton.PreAllocResources();
 }
+#endif
 
 void CGUIToggleButtonControl::AllocResources()
 {
-	CGUIButtonControl::AllocResources();
-	m_selectButton.AllocResources();
+  CGUIButtonControl::AllocResources();
+  m_selectButton.AllocResources();
 }
 
 void CGUIToggleButtonControl::FreeResources(bool immediately)
 {
-	CGUIButtonControl::FreeResources(immediately);
-	m_selectButton.FreeResources(immediately);
+  CGUIButtonControl::FreeResources(immediately);
+  m_selectButton.FreeResources(immediately);
 }
 
 void CGUIToggleButtonControl::DynamicResourceAlloc(bool bOnOff)
 {
-	CGUIButtonControl::DynamicResourceAlloc(bOnOff);
-	m_selectButton.DynamicResourceAlloc(bOnOff);
+  CGUIButtonControl::DynamicResourceAlloc(bOnOff);
+  m_selectButton.DynamicResourceAlloc(bOnOff);
 }
 
 void CGUIToggleButtonControl::SetInvalid()
 {
-	CGUIButtonControl::SetInvalid();
-	m_selectButton.SetInvalid();
+  CGUIButtonControl::SetInvalid();
+  m_selectButton.SetInvalid();
 }
 
 void CGUIToggleButtonControl::SetPosition(float posX, float posY)
 {
-	CGUIButtonControl::SetPosition(posX, posY);
-	m_selectButton.SetPosition(posX, posY);
+  CGUIButtonControl::SetPosition(posX, posY);
+  m_selectButton.SetPosition(posX, posY);
 }
 
 void CGUIToggleButtonControl::SetWidth(float width)
 {
-	CGUIButtonControl::SetWidth(width);
-	m_selectButton.SetWidth(width);
+  CGUIButtonControl::SetWidth(width);
+  m_selectButton.SetWidth(width);
 }
 
 void CGUIToggleButtonControl::SetHeight(float height)
 {
-	CGUIButtonControl::SetHeight(height);
-	m_selectButton.SetHeight(height);
+  CGUIButtonControl::SetHeight(height);
+  m_selectButton.SetHeight(height);
 }
 
-void CGUIToggleButtonControl::UpdateColors()
+void CGUIToggleButtonControl::SetMinWidth(float minWidth)
 {
-	CGUIButtonControl::UpdateColors();
-	m_selectButton.UpdateColors();
+  CGUIButtonControl::SetMinWidth(minWidth);
+  m_selectButton.SetMinWidth(minWidth);
 }
 
-void CGUIToggleButtonControl::SetLabel(const string &strLabel)
+bool CGUIToggleButtonControl::UpdateColors(const CGUIListItem* item)
 {
-	CGUIButtonControl::SetLabel(strLabel);
-	m_selectButton.SetLabel(strLabel);
+  bool changed = CGUIButtonControl::UpdateColors(nullptr);
+  changed |= m_selectButton.SetColorDiffuse(m_diffuseColor);
+  changed |= m_selectButton.UpdateColors(nullptr);
+
+  return changed;
 }
 
-void CGUIToggleButtonControl::SetAltLabel(const string &label)
+void CGUIToggleButtonControl::SetLabel(const std::string &label)
 {
-	if (label.size())
-		m_selectButton.SetLabel(label);
+  CGUIButtonControl::SetLabel(label);
+  m_selectButton.SetLabel(label);
 }
 
-CStdString CGUIToggleButtonControl::GetLabel() const
+void CGUIToggleButtonControl::SetAltLabel(const std::string &label)
 {
-	if (m_bSelected)
-		return m_selectButton.GetLabel();
+  if (label.size())
+    m_selectButton.SetLabel(label);
+}
 
-	return CGUIButtonControl::GetLabel();
+std::string CGUIToggleButtonControl::GetDescription() const
+{
+  if (m_bSelected)
+    return m_selectButton.GetDescription();
+  return CGUIButtonControl::GetDescription();
 }
 
 void CGUIToggleButtonControl::SetAltClickActions(const CGUIAction &clickActions)
 {
-	m_selectButton.SetClickActions(clickActions);
+  m_selectButton.SetClickActions(clickActions);
 }
 
 void CGUIToggleButtonControl::OnClick()
 {
-	// The ! is here as m_bSelected gets updated before this is called
-	if (!m_bSelected && m_selectButton.HasClickActions())
-		m_selectButton.OnClick();
-	else
-		CGUIButtonControl::OnClick();
+  // the ! is here as m_bSelected gets updated before this is called
+  if (!m_bSelected && m_selectButton.HasClickActions())
+    m_selectButton.OnClick();
+  else
+    CGUIButtonControl::OnClick();
+}
+
+void CGUIToggleButtonControl::SetToggleSelect(const std::string &toggleSelect)
+{
+  m_toggleSelect = CServiceBroker::GetGUI()->GetInfoManager().Register(toggleSelect, GetParentID());
 }

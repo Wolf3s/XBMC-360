@@ -21,11 +21,17 @@
 
 #include "utils\StdString.h"
 
+class CFileItem;
+class CTextureDetails;
 class CDVDDemux;
 class CStreamDetails;
 
 class CDVDFileInfo
 {
 public:
+  static bool ExtractThumb(const std::string& path, CTextureDetails& details, CStreamDetails* streamDetails, int pos = -1);
+  static bool CanExtract(const CFileItem& item);
+  static bool GetFileStreamDetails(CFileItem* item);
+  static bool GetFileDuration(const std::string& path, int& duration);
   static bool DemuxerToStreamDetails(CDVDDemux *pDemux, CStreamDetails &details, const CStdString &path = "");
 };

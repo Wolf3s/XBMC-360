@@ -1,7 +1,7 @@
 #ifndef CXBKERNALEXPORTS_H
 #define CXBKERNALEXPORTS_H
 
-#include "..\utils\Stdafx.h"
+#include <xtl.h>
 
 EXTERN_C CONST CHAR* ExLoadedImageName;
 CONST CHAR* GetLoadedImageName();

@@ -6,7 +6,9 @@
 #include "..\DVDDemuxSPU.h"
 #endif
 #include "DVDStateSerializer.h"
-#include "../../../GUISettings.h"
+#include "ServiceBroker.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
 #include "FileSystem/IFile.h"
 #include "LangInfo.h"
 
@@ -78,7 +80,7 @@ bool CDVDInputStreamNavigator::Open(const char* strFile, const std::string& cont
   }
   free(strDVDFile);
 
-  int region = g_guiSettings.GetInt("dvds.playerregion");
+  int region = CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("dvds.playerregion");
   int mask = 0;
   if(region > 0)
     mask = 1 << (region-1);
@@ -151,7 +153,7 @@ bool CDVDInputStreamNavigator::Open(const char* strFile, const std::string& cont
   }
 
   // jump directly to title menu
-  if(g_guiSettings.GetBool("dvds.automenu"))
+  if(CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool("dvds.automenu"))
   {
     int len, event;
     uint8_t buf[2048];
@@ -833,7 +835,7 @@ std::string CDVDInputStreamNavigator::GetSubtitleStreamLanguage(int iId)
 {
   if (!m_dvdnav) return NULL;
 
-  CStdString strLanguage;  
+  std::string strLanguage;
 
   subp_attr_t subp_attributes;
   int streamId = ConvertSubtitleStreamId_XBMCToExternal(iId);
@@ -843,7 +845,7 @@ std::string CDVDInputStreamNavigator::GetSubtitleStreamLanguage(int iId)
     if (subp_attributes.type == DVD_SUBPICTURE_TYPE_Language ||
         subp_attributes.type == DVD_SUBPICTURE_TYPE_NotSpecified)
     {
-      if (!g_LangCodeExpander.Lookup(strLanguage, subp_attributes.lang_code)) strLanguage = "Unknown";
+      if (!g_LangCodeExpander.Lookup(subp_attributes.lang_code, strLanguage)) strLanguage = "Unknown";
 
       switch (subp_attributes.lang_extension)
       {
@@ -936,13 +938,13 @@ std::string CDVDInputStreamNavigator::GetAudioStreamLanguage(int iId)
 {
   if (!m_dvdnav) return NULL;
   
-  CStdString strLanguage;
+  std::string strLanguage;
 
   audio_attr_t audio_attributes;
   int streamId = ConvertAudioStreamId_XBMCToExternal(iId);
   if( m_dll.dvdnav_get_audio_info(m_dvdnav, streamId, &audio_attributes) == DVDNAV_STATUS_OK )
   {
-    if (!g_LangCodeExpander.Lookup(strLanguage, audio_attributes.lang_code)) strLanguage = "Unknown";
+    if (!g_LangCodeExpander.Lookup(audio_attributes.lang_code, strLanguage)) strLanguage = "Unknown";
 
     switch( audio_attributes.lang_extension )
     {

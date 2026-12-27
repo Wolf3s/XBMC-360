@@ -1,120 +1,168 @@
-#include "DirectoryHistory.h"
-#include "utils\Util.h"
-#include "utils\Log.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-CDirectoryHistory::CDirectoryHistory()
+#include "DirectoryHistory.h"
+
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
+#include "utils/log.h"
+
+#include <algorithm>
+
+const std::string& CDirectoryHistory::CPathHistoryItem::GetPath(bool filter /* = false */) const
 {
-	m_strNull = "";
+  if (filter && !m_strFilterPath.empty())
+    return m_strFilterPath;
+
+  return m_strPath;
 }
 
 CDirectoryHistory::~CDirectoryHistory()
 {
+  m_vecHistory.clear();
+  m_vecPathHistory.clear();
 }
 
-CStdString CDirectoryHistory::GetParentPath()
+void CDirectoryHistory::RemoveSelectedItem(const std::string& strDirectory)
 {
-	CStdString strParent;
-	if(m_vecPathHistory.size() > 0)
-		strParent = m_vecPathHistory.back();
-
-	return strParent;
+  HistoryMap::iterator iter = m_vecHistory.find(preparePath(strDirectory));
+  if (iter != m_vecHistory.end())
+    m_vecHistory.erase(iter);
 }
 
-CStdString CDirectoryHistory::RemoveParentPath()
+void CDirectoryHistory::SetSelectedItem(const std::string& strSelectedItem,
+                                        const std::string& strDirectory,
+                                        const int indexItem)
 {
-	CStdString strParent;
+  if (strSelectedItem.empty())
+    return;
 
-	if(m_vecPathHistory.size() > 0)
-	{
-		strParent = m_vecPathHistory.back();
-		m_vecPathHistory.pop_back();
-	}
+  std::string strDir = preparePath(strDirectory);
+  std::string strItem = preparePath(strSelectedItem, false);
 
-	return strParent;
+  HistoryMap::iterator iter = m_vecHistory.find(strDir);
+  if (iter != m_vecHistory.end())
+  {
+    iter->second.m_strItem = strItem;
+    iter->second.m_indexItem = indexItem;
+    return;
+  }
+
+  CHistoryItem item;
+  item.m_strItem = strItem;
+  item.m_indexItem = indexItem;
+  m_vecHistory[strDir] = item;
+}
+
+const std::string& CDirectoryHistory::GetSelectedItem(const std::string& strDirectory) const
+{
+  HistoryMap::const_iterator iter = m_vecHistory.find(preparePath(strDirectory));
+  if (iter != m_vecHistory.end())
+    return iter->second.m_strItem;
+
+  return StringUtils::Empty;
+}
+
+int CDirectoryHistory::GetSelectedItemIndex(const std::string& strDirectory) const
+{
+  HistoryMap::const_iterator iter = m_vecHistory.find(preparePath(strDirectory));
+  if (iter != m_vecHistory.end())
+    return iter->second.m_indexItem;
+
+  return -1;
+}
+
+void CDirectoryHistory::AddPath(const std::string& strPath, const std::string &strFilterPath /* = "" */)
+{
+  if (!m_vecPathHistory.empty() && m_vecPathHistory.back().m_strPath == strPath)
+  {
+    if (!strFilterPath.empty())
+      m_vecPathHistory.back().m_strFilterPath = strFilterPath;
+    return;
+  }
+
+  CPathHistoryItem item;
+  item.m_strPath = strPath;
+  item.m_strFilterPath = strFilterPath;
+  m_vecPathHistory.push_back(item);
+}
+
+void CDirectoryHistory::AddPathFront(const std::string& strPath, const std::string &strFilterPath /* = "" */)
+{
+  CPathHistoryItem item;
+  item.m_strPath = strPath;
+  item.m_strFilterPath = strFilterPath;
+  m_vecPathHistory.insert(m_vecPathHistory.begin(), item);
+}
+
+std::string CDirectoryHistory::GetParentPath(bool filter /* = false */)
+{
+  if (m_vecPathHistory.empty())
+    return "";
+
+  return m_vecPathHistory.back().GetPath(filter);
+}
+
+bool CDirectoryHistory::IsInHistory(const std::string &path) const
+{
+  std::string slashEnded(path);
+  URIUtils::AddSlashAtEnd(slashEnded);
+  for (std::vector<CPathHistoryItem>::const_iterator i = m_vecPathHistory.begin(); i != m_vecPathHistory.end(); ++i)
+  {
+    std::string testPath(i->GetPath());
+    URIUtils::AddSlashAtEnd(testPath);
+    if (slashEnded == testPath)
+      return true;
+  }
+  return false;
+}
+
+std::string CDirectoryHistory::RemoveParentPath(bool filter /* = false */)
+{
+  if (m_vecPathHistory.empty())
+    return "";
+
+  std::string strParent = GetParentPath(filter);
+  m_vecPathHistory.pop_back();
+  return strParent;
 }
 
 void CDirectoryHistory::ClearPathHistory()
 {
-	m_vecPathHistory.clear();
+  m_vecPathHistory.clear();
 }
 
-void CDirectoryHistory::AddPath(const CStdString& strPath)
+bool CDirectoryHistory::IsMusicSearchUrl(CPathHistoryItem &i)
 {
-	if((m_vecPathHistory.size() == 0) || m_vecPathHistory.back() != strPath)
-		m_vecPathHistory.push_back(strPath);
+  return StringUtils::StartsWith(i.GetPath(), "musicsearch://");
 }
 
-void CDirectoryHistory::AddPathFront(const CStdString& strPath)
+void CDirectoryHistory::ClearSearchHistory()
 {
-	m_vecPathHistory.insert(m_vecPathHistory.begin(), strPath);
-}
-
-void CDirectoryHistory::SetSelectedItem(const CStdString& strSelectedItem, const CStdString& strDirectory)
-{
-	if(strSelectedItem.size() == 0)
-		return;
- 
-	CStdString strDir = strDirectory;
-	strDir.ToLower();
-
-	while(CUtil::HasSlashAtEnd(strDir))
-	{
-		strDir = strDir.Left(strDir.size() - 1);
-	}
-
-	CStdString strItem = strSelectedItem;
-	while(CUtil::HasSlashAtEnd(strItem) )
-	{
-		strItem = strItem.Left(strItem.size() - 1);
-	}
-
-	for(int i = 0; i < (int)m_vecHistory.size(); ++i)
-	{
-		CHistoryItem& item = m_vecHistory[i];
-		if(strDir == item.m_strDirectory)
-		{
-			item.m_strItem = strItem;
-			return;
-		}
-	}
-
-	CHistoryItem item;
-	item.m_strItem = strItem;
-	item.m_strDirectory = strDir;
-	m_vecHistory.push_back(item);
-}
-
-const CStdString& CDirectoryHistory::GetSelectedItem(const CStdString& strDirectory) const
-{
-	CStdString strDir = strDirectory;
-	strDir.ToLower();
-
-	while(CUtil::HasSlashAtEnd(strDir))
-	{
-		strDir = strDir.Left(strDir.size() - 1);
-	}
-
-	for(int i = 0; i < (int)m_vecHistory.size(); ++i)
-	{
-		const CHistoryItem& item = m_vecHistory[i];
-		if(strDir == item.m_strDirectory)
-		{
-			return item.m_strItem;
-		}
-	}
-
-	return m_strNull;
+  m_vecPathHistory.erase(remove_if(m_vecPathHistory.begin(), m_vecPathHistory.end(), IsMusicSearchUrl), m_vecPathHistory.end());
 }
 
 void CDirectoryHistory::DumpPathHistory()
 {
-	// Debug log
-	CStdString strTemp;
-	CLog::Log(LOGDEBUG,"Current m_vecPathHistory:");
+  // debug log
+  CLog::Log(LOGDEBUG,"Current m_vecPathHistory:");
+  for (int i = 0; i < (int)m_vecPathHistory.size(); ++i)
+    CLog::Log(LOGDEBUG, "  %02i.[%s; %s]", i, m_vecPathHistory[i].m_strPath.c_str(),
+              m_vecPathHistory[i].m_strFilterPath.c_str());
+}
 
-	for(int i = 0; i < (int)m_vecPathHistory.size(); ++i)
-	{
-		strTemp.Format("%02i.[%s]", i, m_vecPathHistory[i]);
-		CLog::Log(LOGDEBUG, "  %s", strTemp.c_str());
-	}
+std::string CDirectoryHistory::preparePath(const std::string &strDirectory, bool tolower /* = true */)
+{
+  std::string strDir = strDirectory;
+  if (tolower)
+    StringUtils::ToLower(strDir);
+
+  URIUtils::RemoveSlashAtEnd(strDir);
+
+  return strDir;
 }

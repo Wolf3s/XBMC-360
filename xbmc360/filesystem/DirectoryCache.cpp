@@ -1,363 +1,266 @@
-//#include "system.h" // TODO
-#include "utils\Log.h"
-#include "DirectoryCache.h"
-#include "utils\URIUtils.h"
-#include "Settings.h"
-#include "FileItem.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-using namespace std;
+#include "DirectoryCache.h"
+
+#include "Directory.h"
+#include "FileItem.h"
+#include "URL.h"
+#include "threads/SingleLock.h"
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
+#include "utils/log.h"
+
+#include <algorithm>
+#include <boost/make_shared.hpp>
+#include <climits>
+
+// Maximum number of directories to keep in our cache
+#define MAX_CACHED_DIRS 50
+
 using namespace XFILE;
 
-CDirectoryCache g_directoryCache;
-
-CDirectoryCache::CDir::CDir(DIR_CACHE_TYPE cacheType)
+CDirectoryCache::CDir::CDir(DIR_CACHE_TYPE cacheType) : m_Items(boost::make_shared<CFileItemList>())
 {
-	m_cacheType = cacheType;
-	m_lastAccess = 0;
-	m_Items = new CFileItemList;
-	m_Items->SetFastLookup(true);
+  m_cacheType = cacheType;
+  m_lastAccess = 0;
+  m_Items->SetIgnoreURLOptions(true);
+  m_Items->SetFastLookup(true);
 }
 
-CDirectoryCache::CDir::~CDir()
-{
-	delete m_Items;
-}
+CDirectoryCache::CDir::~CDir() {}
 
 void CDirectoryCache::CDir::SetLastAccess(unsigned int &accessCounter)
 {
-	m_lastAccess = accessCounter++;
+  m_lastAccess = accessCounter++;
 }
 
 CDirectoryCache::CDirectoryCache(void)
 {
-	m_iThumbCacheRefCount = 0;
-	m_iMusicThumbCacheRefCount = 0;
-	m_accessCounter = 0;
+  m_accessCounter = 0;
 #ifdef _DEBUG
-	m_cacheHits = 0;
-	m_cacheMisses = 0;
+  m_cacheHits = 0;
+  m_cacheMisses = 0;
 #endif
 }
 
-CDirectoryCache::~CDirectoryCache(void)
+CDirectoryCache::~CDirectoryCache(void) {}
+
+bool CDirectoryCache::GetDirectory(const std::string& strPath, CFileItemList &items, bool retrieveAll)
 {
-}
+  CSingleLock lock(m_cs);
 
-bool CDirectoryCache::GetDirectory(const CStdString& strPath, CFileItemList &items, bool retrieveAll)
-{
-	CSingleLock lock (m_cs);
+  // Get rid of any URL options, else the compare may be wrong
+  std::string storedPath = CURL(strPath).GetWithoutOptions();
+  URIUtils::RemoveSlashAtEnd(storedPath);
 
-	CStdString storedPath = strPath; //URIUtils::SubstitutePath(strPath); // TODO - FIXME
-	URIUtils::RemoveSlashAtEnd(storedPath);
-
-	ciCache i = m_cache.find(storedPath);
-	if (i != m_cache.end())
-	{
-		CDir* dir = i->second;
-		if (dir->m_cacheType == XFILE::DIR_CACHE_ALWAYS ||
-			(dir->m_cacheType == XFILE::DIR_CACHE_ONCE && retrieveAll))
-		{
-			items.Copy(*dir->m_Items);
-			dir->SetLastAccess(m_accessCounter);
+  std::map<std::string, CDir>::iterator i = m_cache.find(storedPath);
+  if (i != m_cache.end())
+  {
+    CDir& dir = i->second;
+    if (dir.m_cacheType == XFILE::DIR_CACHE_ALWAYS ||
+        (dir.m_cacheType == XFILE::DIR_CACHE_ONCE && retrieveAll))
+    {
+      items.Copy(*dir.m_Items);
+      dir.SetLastAccess(m_accessCounter);
 #ifdef _DEBUG
-			m_cacheHits += items.Size();
+      m_cacheHits+=items.Size();
 #endif
-			return true;
-		}
-	}
-	return false;
+      return true;
+    }
+  }
+  return false;
 }
 
-void CDirectoryCache::SetDirectory(const CStdString& strPath, const CFileItemList &items, DIR_CACHE_TYPE cacheType)
+void CDirectoryCache::SetDirectory(const std::string& strPath, const CFileItemList &items, DIR_CACHE_TYPE cacheType)
 {
-	if (cacheType == DIR_CACHE_NEVER)
-		return; // Nothing to do
+  if (cacheType == DIR_CACHE_NEVER)
+    return; // nothing to do
 
-	// Caches the given directory using a copy of the items, rather than the items
-	// themselves.  The reason we do this is because there is often some further
-	// processing on the items (stacking, transparent rars/zips for instance) that
-	// alters the URL of the items.  If we shared the pointers, we'd have problems
-	// as the URLs in the cache would have changed, so things such as
-	// CDirectoryCache::FileExists() would fail for files that really do exist (just their
-	// URL's have been altered).  This is called from CFile::Exists() which causes
-	// all sorts of hassles.
-	// IDEALLY, any further processing on the item would actually create a new item
-	// instead of altering it, but we can't really enforce that in an easy way, so
-	// this is the best solution for now.
-	CSingleLock lock (m_cs);
+  // caches the given directory using a copy of the items, rather than the items
+  // themselves.  The reason we do this is because there is often some further
+  // processing on the items (stacking, transparent rars/zips for instance) that
+  // alters the URL of the items.  If we shared the pointers, we'd have problems
+  // as the URLs in the cache would have changed, so things such as
+  // CDirectoryCache::FileExists() would fail for files that really do exist (just their
+  // URL's have been altered).  This is called from CFile::Exists() which causes
+  // all sorts of hassles.
+  // IDEALLY, any further processing on the item would actually create a new item
+  // instead of altering it, but we can't really enforce that in an easy way, so
+  // this is the best solution for now.
+  CSingleLock lock(m_cs);
 
-	CStdString storedPath = strPath; //URIUtils::SubstitutePath(strPath); // TODO - FIXME
-	URIUtils::RemoveSlashAtEnd(storedPath);
+  // Get rid of any URL options, else the compare may be wrong
+  std::string storedPath = CURL(strPath).GetWithoutOptions();
+  URIUtils::RemoveSlashAtEnd(storedPath);
 
-	ClearDirectory(storedPath);
+  ClearDirectory(storedPath);
 
-	CheckIfFull();
+  CheckIfFull();
 
-	CDir* dir = new CDir(cacheType);
-	dir->m_Items->Copy(items);
-	dir->SetLastAccess(m_accessCounter);
-	m_cache.insert(pair<CStdString, CDir*>(storedPath, dir));
+  CDir dir(cacheType);
+  dir.m_Items->Copy(items);
+  dir.SetLastAccess(m_accessCounter);
+  m_cache.insert(std::pair<std::string, CDir>(storedPath, dir));
 }
 
-void CDirectoryCache::ClearFile(const CStdString& strFile)
+void CDirectoryCache::ClearFile(const std::string& strFile)
 {
-	CStdString strPath;
-	URIUtils::GetDirectory(strFile, strPath);
-	ClearDirectory(strPath);
+  // Get rid of any URL options, else the compare may be wrong
+  std::string strFile2 = CURL(strFile).GetWithoutOptions();
+  URIUtils::RemoveSlashAtEnd(strFile2);
+
+  ClearDirectory(URIUtils::GetDirectory(strFile2));
 }
 
-void CDirectoryCache::ClearDirectory(const CStdString& strPath)
+void CDirectoryCache::ClearDirectory(const std::string& strPath)
 {
-	CSingleLock lock (m_cs);
+  CSingleLock lock(m_cs);
 
-	CStdString storedPath = strPath;// URIUtils::SubstitutePath(strPath); // TODO - FIXME
-	URIUtils::RemoveSlashAtEnd(storedPath);
+  // Get rid of any URL options, else the compare may be wrong
+  std::string storedPath = CURL(strPath).GetWithoutOptions();
+  URIUtils::RemoveSlashAtEnd(storedPath);
 
-	iCache i = m_cache.find(storedPath);
-	
-	if (i != m_cache.end())
-		Delete(i);
+  m_cache.erase(storedPath);
 }
 
-void CDirectoryCache::ClearSubPaths(const CStdString& strPath)
+void CDirectoryCache::ClearSubPaths(const std::string& strPath)
 {
-	CSingleLock lock (m_cs);
+  CSingleLock lock(m_cs);
 
-	CStdString storedPath = strPath;// URIUtils::SubstitutePath(strPath); // TODO - FIXME
-	URIUtils::RemoveSlashAtEnd(storedPath);
+  // Get rid of any URL options, else the compare may be wrong
+  std::string storedPath = CURL(strPath).GetWithoutOptions();
 
-	iCache i = m_cache.begin();
-	while (i != m_cache.end())
-	{
-		CStdString path = i->first;
-		if (strncmp(path.c_str(), storedPath.c_str(), storedPath.GetLength()) == 0)
-			Delete(i++);
-		else
-			i++;
-	}
+  std::map<std::string, CDir>::iterator i = m_cache.begin();
+  while (i != m_cache.end())
+  {
+    if (URIUtils::PathHasParent(i->first, storedPath))
+      m_cache.erase(i++);
+    else
+      i++;
+  }
 }
 
-void CDirectoryCache::AddFile(const CStdString& strFile)
+void CDirectoryCache::AddFile(const std::string& strFile)
 {
-	CSingleLock lock (m_cs);
+  CSingleLock lock(m_cs);
 
-	CStdString strPath;
-	URIUtils::GetDirectory(strFile, strPath);
-	URIUtils::RemoveSlashAtEnd(strPath);
+  // Get rid of any URL options, else the compare may be wrong
+  std::string strPath = URIUtils::GetDirectory(CURL(strFile).GetWithoutOptions());
+  URIUtils::RemoveSlashAtEnd(strPath);
 
-	ciCache i = m_cache.find(strPath);
-	
-	if (i != m_cache.end())
-	{
-		CDir *dir = i->second;
-		CFileItemPtr item(new CFileItem(strFile, false));
-		dir->m_Items->Add(item);
-		dir->SetLastAccess(m_accessCounter);
-	}
+  std::map<std::string, CDir>::iterator i = m_cache.find(strPath);
+  if (i != m_cache.end())
+  {
+    CDir& dir = i->second;
+    CFileItemPtr item(new CFileItem(strFile, false));
+    dir.m_Items->Add(item);
+    dir.SetLastAccess(m_accessCounter);
+  }
 }
 
-bool CDirectoryCache::FileExists(const CStdString& strFile, bool& bInCache)
+bool CDirectoryCache::FileExists(const std::string& strFile, bool& bInCache)
 {
-	CSingleLock lock (m_cs);
-	bInCache = false;
+  CSingleLock lock(m_cs);
+  bInCache = false;
 
-	CStdString strPath;
-	URIUtils::GetDirectory(strFile, strPath);
-	URIUtils::RemoveSlashAtEnd(strPath);
+  // Get rid of any URL options, else the compare may be wrong
+  std::string strPath = CURL(strFile).GetWithoutOptions();
+  URIUtils::RemoveSlashAtEnd(strPath);
+  std::string storedPath = URIUtils::GetDirectory(strPath);
+  URIUtils::RemoveSlashAtEnd(storedPath);
 
-	ciCache i = m_cache.find(strPath);
-	
-	if (i != m_cache.end())
-	{
-		bInCache = true;
-		CDir *dir = i->second;
-		dir->SetLastAccess(m_accessCounter);
+  std::map<std::string, CDir>::iterator i = m_cache.find(storedPath);
+  if (i != m_cache.end())
+  {
+    bInCache = true;
+    CDir& dir = i->second;
+    dir.SetLastAccess(m_accessCounter);
 #ifdef _DEBUG
-		m_cacheHits++;
+    m_cacheHits++;
 #endif
-		return dir->m_Items->Contains(strFile);
-	}
+    return (URIUtils::PathEquals(strPath, storedPath) || dir.m_Items->Contains(strFile));
+  }
 #ifdef _DEBUG
-	m_cacheMisses++;
+  m_cacheMisses++;
 #endif
-	return false;
+  return false;
 }
 
-void CDirectoryCache::Clear()	
+void CDirectoryCache::Clear()
 {
-	// This routine clears everything except things we always cache
-	CSingleLock lock (m_cs);
-
-	iCache i = m_cache.begin();
-	
-	while (i != m_cache.end() )
-	{
-		if (!IsCacheDir(i->first))
-			Delete(i++);
-		else
-			i++;
-	}
+  // this routine clears everything
+  CSingleLock lock(m_cs);
+  m_cache.clear();
 }
 
-void CDirectoryCache::InitCache(set<CStdString>& dirs)
+void CDirectoryCache::InitCache(const std::set<std::string>& dirs)
 {
-	set<CStdString>::iterator it;
-	
-	for (it = dirs.begin(); it != dirs.end(); ++it)
-	{
-		const CStdString& strDir = *it;
-		CFileItemList items;
-		CDirectory::GetDirectory(strDir, items, "", false);
-		items.Clear();
-	}
+  for (std::set<std::string>::const_iterator strDir = dirs.begin(); strDir != dirs.end(); ++strDir)
+  {
+    CFileItemList items;
+    CDirectory::GetDirectory(*strDir, items, "", DIR_FLAG_NO_FILE_DIRS);
+    items.Clear();
+  }
 }
 
-void CDirectoryCache::ClearCache(set<CStdString>& dirs)
+void CDirectoryCache::ClearCache(std::set<std::string>& dirs)
 {
-	iCache i = m_cache.begin();
-	
-	while (i != m_cache.end())
-	{
-		if (dirs.find(i->first) != dirs.end())
-			Delete(i++);
-		else
-			i++;
-	}
-}
-
-bool CDirectoryCache::IsCacheDir(const CStdString &strPath) const
-{
-  if (m_thumbDirs.find(strPath) == m_thumbDirs.end())
-    return false;
-  if (m_musicThumbDirs.find(strPath) == m_musicThumbDirs.end())
-    return false;
-
-  return true;
-}
-
-void CDirectoryCache::InitThumbCache()
-{
-	CSingleLock lock (m_cs);
-
-	if (m_iThumbCacheRefCount > 0)
-	{
-		m_iThumbCacheRefCount++;
-		return ;
-	}
-	
-	m_iThumbCacheRefCount++;
-
-	InitCache(m_thumbDirs);
-}
-
-void CDirectoryCache::ClearThumbCache()
-{
-	CSingleLock lock (m_cs);
-
-	if (m_iThumbCacheRefCount > 1)
-	{
-		m_iThumbCacheRefCount--;
-		return ;
-	}
-
-	m_iThumbCacheRefCount--;
-	ClearCache(m_thumbDirs);
-}
-
-void CDirectoryCache::InitMusicThumbCache()
-{
-	CSingleLock lock (m_cs);
-
-	if (m_iMusicThumbCacheRefCount > 0)
-	{
-		m_iMusicThumbCacheRefCount++;
-		  return ;
-	}
-	
-	m_iMusicThumbCacheRefCount++;
-
-	// Init music cache directories
-	if (m_musicThumbDirs.size() == 0)
-	{
-		// Music thumbnails directories
-		for (int i = 0; i < 16; i++)
-		{
-			CStdString hex, folder;
-			hex.Format("%x", i);
-//			URIUtils::AddFileToFolder(g_settings.GetMusicThumbFolder(), hex, folder); // TODO - FIXME
-			m_musicThumbDirs.insert(folder);
-		}
-	}
-
-	InitCache(m_musicThumbDirs);
-}
-
-void CDirectoryCache::ClearMusicThumbCache()
-{
-	CSingleLock lock (m_cs);
-
-	if (m_iMusicThumbCacheRefCount > 1)
-	{
-		m_iMusicThumbCacheRefCount--;
-		return ;
-	}
-
-	m_iMusicThumbCacheRefCount--;
-	ClearCache(m_musicThumbDirs);
+  std::map<std::string, CDir>::iterator i = m_cache.begin();
+  while (i != m_cache.end())
+  {
+    if (dirs.find(i->first) != dirs.end())
+      m_cache.erase(i++);
+    else
+      i++;
+  }
 }
 
 void CDirectoryCache::CheckIfFull()
 {
-	CSingleLock lock (m_cs);
-	static const unsigned int max_cached_dirs = 10;
+  CSingleLock lock(m_cs);
 
-	// Find the last accessed folder, and remove if the number of cached folders is too many
-	iCache lastAccessed = m_cache.end();
-	unsigned int numCached = 0;
-	
-	for (iCache i = m_cache.begin(); i != m_cache.end(); i++)
-	{
-		// Ensure dirs that are always cached aren't cleared
-		if (!IsCacheDir(i->first) && i->second->m_cacheType != DIR_CACHE_ALWAYS)
-		{
-			if (lastAccessed == m_cache.end() || i->second->GetLastAccess() < lastAccessed->second->GetLastAccess())
-				lastAccessed = i;
-			
-			numCached++;
-		}
-	}
-	if (lastAccessed != m_cache.end() && numCached >= max_cached_dirs)
-		Delete(lastAccessed);
-}
-
-void CDirectoryCache::Delete(iCache it)
-{
-	CDir* dir = it->second;
-	delete dir;
-	m_cache.erase(it);
+  // find the last accessed folder, and remove if the number of cached folders is too many
+  std::map<std::string, CDir>::iterator lastAccessed = m_cache.end();
+  unsigned int numCached = 0;
+  for (std::map<std::string, CDir>::iterator i = m_cache.begin(); i != m_cache.end(); i++)
+  {
+    // ensure dirs that are always cached aren't cleared
+    if (i->second.m_cacheType != DIR_CACHE_ALWAYS)
+    {
+      if (lastAccessed == m_cache.end() ||
+          i->second.GetLastAccess() < lastAccessed->second.GetLastAccess())
+        lastAccessed = i;
+      numCached++;
+    }
+  }
+  if (lastAccessed != m_cache.end() && numCached >= MAX_CACHED_DIRS)
+    m_cache.erase(lastAccessed);
 }
 
 #ifdef _DEBUG
 void CDirectoryCache::PrintStats() const
 {
-	CSingleLock lock (m_cs);
-	CLog::Log(LOGDEBUG, "%s - total of %u cache hits, and %u cache misses", __FUNCTION__, m_cacheHits, m_cacheMisses);
-	
-	// Run through and find the oldest and the number of items cached
-	unsigned int oldest = UINT_MAX;
-	unsigned int numItems = 0;
-	unsigned int numDirs = 0;
-	
-	for (ciCache i = m_cache.begin(); i != m_cache.end(); i++)
-	{
-		if (!IsCacheDir(i->first))
-		{
-			CDir *dir = i->second;
-			oldest = min(oldest, dir->GetLastAccess());
-			numItems += dir->m_Items->Size();
-			numDirs++;
-		}
-	}
-	CLog::Log(LOGDEBUG, "%s - %u folders cached, with %u items total.  Oldest is %u, current is %u", __FUNCTION__, numDirs, numItems, oldest, m_accessCounter);
+  CSingleLock lock(m_cs);
+  CLog::Log(LOGDEBUG, "%s - total of %u cache hits, and %u cache misses", __FUNCTION__, m_cacheHits,
+            m_cacheMisses);
+  // run through and find the oldest and the number of items cached
+  unsigned int oldest = UINT_MAX;
+  unsigned int numItems = 0;
+  unsigned int numDirs = 0;
+  for (std::map<std::string, CDir>::const_iterator i = m_cache.begin(); i != m_cache.end(); i++)
+  {
+    const CDir& dir = i->second;
+    oldest = std::min(oldest, dir.GetLastAccess());
+    numItems += dir.m_Items->Size();
+    numDirs++;
+  }
+  CLog::Log(LOGDEBUG, "%s - %u folders cached, with %u items total.  Oldest is %u, current is %u",
+            __FUNCTION__, numDirs, numItems, oldest, m_accessCounter);
 }
 #endif

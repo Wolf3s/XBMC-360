@@ -9,7 +9,7 @@
 #ifndef XBINPUT_H
 #define XBINPUT_H
 
-#include "..\utils\Stdafx.h"
+#include <xtl.h>
 
 //--------------------------------------------------------------------------------------
 // Name: struct ATGGAMEPAD
@@ -59,6 +59,8 @@ struct GAMEPAD : public XINPUT_GAMEPAD
     static SHORT LEFT_THUMB_DEADZONE;
     static SHORT RIGHT_THUMB_DEADZONE;
 };
+
+typedef GAMEPAD XBGAMEPAD;
 
 
 //--------------------------------------------------------------------------------------

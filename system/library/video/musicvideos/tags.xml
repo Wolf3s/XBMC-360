@@ -1,0 +1,6 @@
+<node order="8" type="filter">
+  <label>20459</label>
+  <icon>DefaultTags.png</icon>
+  <content>musicvideos</content>
+  <group>tags</group>
+</node>

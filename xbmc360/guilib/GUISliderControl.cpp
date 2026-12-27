@@ -1,357 +1,768 @@
-#include "include.h"
-#include "GUISliderControl.h"
-#include "GUIInfoManager.h"
-#include "utils\MathUtils.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-CGUISliderControl::CGUISliderControl(int parentID, int controlID, float posX, float posY, float width, float height, const CTextureInfo& backGroundTexture, const CTextureInfo& nibTexture, const CTextureInfo& nibTextureFocus, int iType)
-	: CGUIControl(parentID, controlID, posX, posY, width, height)
-	, m_guiBackground(posX, posY, width, height, backGroundTexture)
-	, m_guiMid(posX, posY, width, height, nibTexture)
-	, m_guiMidFocus(posX, posY, width, height, nibTextureFocus)
+#include "GUISliderControl.h"
+
+#include "GUIComponent.h"
+#include "GUIInfoManager.h"
+#include "GUIWindowManager.h"
+#include "ServiceBroker.h"
+#include "guilib/guiinfo/GUIInfoLabels.h"
+#include "input/actions/Action.h"
+#include "input/actions/ActionIDs.h"
+#include "utils/MathUtils.h"
+#include "utils/StringUtils.h"
+
+using namespace KODI;
+
+static const SliderAction actions[] = {
+    {"seek", "PlayerControl(SeekPercentage({:2f}))", PLAYER_PROGRESS, false},
+    {"volume", "SetVolume({:2f})", PLAYER_VOLUME, true}};
+
+CGUISliderControl::CGUISliderControl(int parentID,
+                                     int controlID,
+                                     float posX,
+                                     float posY,
+                                     float width,
+                                     float height,
+                                     const CTextureInfo& backGroundTexture,
+                                     const CTextureInfo& backGroundTextureDisabled,
+                                     const CTextureInfo& nibTexture,
+                                     const CTextureInfo& nibTextureFocus,
+                                     const CTextureInfo& nibTextureDisabled,
+                                     int iType,
+                                     ORIENTATION orientation)
+  : CGUIControl(parentID, controlID, posX, posY, width, height),
+    m_guiBackground(CGUITexture::CreateTexture(posX, posY, width, height, backGroundTexture)),
+    m_guiBackgroundDisabled(
+        CGUITexture::CreateTexture(posX, posY, width, height, backGroundTextureDisabled)),
+    m_guiSelectorLower(CGUITexture::CreateTexture(posX, posY, width, height, nibTexture)),
+    m_guiSelectorUpper(CGUITexture::CreateTexture(posX, posY, width, height, nibTexture)),
+    m_guiSelectorLowerFocus(CGUITexture::CreateTexture(posX, posY, width, height, nibTextureFocus)),
+    m_guiSelectorUpperFocus(CGUITexture::CreateTexture(posX, posY, width, height, nibTextureFocus)),
+    m_guiSelectorLowerDisabled(
+        CGUITexture::CreateTexture(posX, posY, width, height, nibTextureDisabled)),
+    m_guiSelectorUpperDisabled(
+        CGUITexture::CreateTexture(posX, posY, width, height, nibTextureDisabled))
 {
-	m_iType = iType;
-	m_iPercent = 0;
-	m_iStart = 0;
-	m_iEnd = 100;
-	m_fStart = 0.0f;
-	m_fEnd = 1.0f;
-	m_fInterval = 0.1f;
-	m_iValue = 0;
-	m_fValue = 0.0;
-	ControlType = GUICONTROL_SLIDER;
-	m_iInfoCode = 0;
+  m_iType = iType;
+  m_rangeSelection = false;
+  m_currentSelector = RangeSelectorLower; // use lower selector by default
+  m_percentValues[0] = 0;
+  m_percentValues[1] = 100;
+  m_iStart = 0;
+  m_iEnd = 100;
+  m_iInterval = 1;
+  m_fStart = 0.0f;
+  m_fEnd = 1.0f;
+  m_fInterval = 0.1f;
+  m_intValues[0] = m_iStart;
+  m_intValues[1] = m_iEnd;
+  m_floatValues[0] = m_fStart;
+  m_floatValues[1] = m_fEnd;
+  ControlType = GUICONTROL_SLIDER;
+  m_orientation = orientation;
+  m_iInfoCode = 0;
+  m_dragging = false;
+  m_action = NULL;
 }
 
-CGUISliderControl::~CGUISliderControl(void)
+CGUISliderControl::CGUISliderControl(const CGUISliderControl& control)
+  : CGUIControl(control),
+    m_guiBackground(control.m_guiBackground->Clone()),
+    m_guiBackgroundDisabled(control.m_guiBackgroundDisabled->Clone()),
+    m_guiSelectorLower(control.m_guiSelectorLower->Clone()),
+    m_guiSelectorUpper(control.m_guiSelectorUpper->Clone()),
+    m_guiSelectorLowerFocus(control.m_guiSelectorLowerFocus->Clone()),
+    m_guiSelectorUpperFocus(control.m_guiSelectorUpperFocus->Clone()),
+    m_guiSelectorLowerDisabled(control.m_guiSelectorLowerDisabled->Clone()),
+    m_guiSelectorUpperDisabled(control.m_guiSelectorUpperDisabled->Clone()),
+    m_iType(control.m_iType),
+    m_rangeSelection(control.m_rangeSelection),
+    m_currentSelector(control.m_currentSelector),
+    m_iStart(control.m_iStart),
+    m_iInterval(control.m_iInterval),
+    m_iEnd(control.m_iEnd),
+    m_fStart(control.m_fStart),
+    m_fInterval(control.m_fInterval),
+    m_fEnd(control.m_fEnd),
+    m_iInfoCode(control.m_iInfoCode),
+    m_textValue(control.m_textValue),
+    m_action(control.m_action),
+    m_dragging(control.m_dragging),
+    m_orientation(control.m_orientation)
 {
+  m_intValues[0] = control.m_intValues[0];
+  m_intValues[1] = control.m_intValues[1];
+  m_floatValues[0] = control.m_floatValues[0];
+  m_floatValues[1] = control.m_floatValues[1];
+  m_percentValues[0] = control.m_percentValues[0];
+  m_percentValues[1] = control.m_percentValues[1];
+}
+
+void CGUISliderControl::Process(unsigned int currentTime, CDirtyRegionList &dirtyregions)
+{
+  bool dirty = false;
+  CGUITexture* guiBackground =
+      !IsDisabled() ? m_guiBackground.get() : m_guiBackgroundDisabled.get();
+
+  dirty |= guiBackground->SetPosition(m_posX, m_posY);
+  int infoCode = m_iInfoCode;
+  if (m_action && (!m_dragging || m_action->fireOnDrag))
+    infoCode = m_action->infoCode;
+  if (infoCode)
+  {
+    int val;
+    if (CServiceBroker::GetGUI()->GetInfoManager().GetInt(val, infoCode, INFO::DEFAULT_CONTEXT))
+      SetIntValue(val);
+  }
+
+  dirty |= guiBackground->SetHeight(m_height);
+  dirty |= guiBackground->SetWidth(m_width);
+  dirty |= guiBackground->Process(currentTime);
+
+  CGUITexture* nibLower = nullptr;
+  if (IsActive() && m_bHasFocus && !IsDisabled() && m_currentSelector == RangeSelectorLower)
+    nibLower = m_guiSelectorLowerFocus.get();
+  else if (!IsDisabled())
+    nibLower = m_guiSelectorLower.get();
+  else
+    nibLower = m_guiSelectorLowerDisabled.get();
+
+  float fScale = 1.0f;
+
+  if (m_orientation == HORIZONTAL && guiBackground->GetTextureHeight() != 0)
+    fScale = m_height / guiBackground->GetTextureHeight();
+  else if (m_width != 0 && nibLower->GetTextureWidth() != 0)
+    fScale = m_width / nibLower->GetTextureWidth();
+  dirty |= ProcessSelector(guiBackground, nibLower, currentTime, fScale, RangeSelectorLower);
+  if (m_rangeSelection)
+  {
+    CGUITexture* nibUpper = nullptr;
+    if (IsActive() && m_bHasFocus && !IsDisabled() && m_currentSelector == RangeSelectorUpper)
+      nibUpper = m_guiSelectorUpperFocus.get();
+    else if (!IsDisabled())
+      nibUpper = m_guiSelectorUpper.get();
+    else
+      nibUpper = m_guiSelectorUpperDisabled.get();
+
+    if (m_orientation == HORIZONTAL && guiBackground->GetTextureHeight() != 0)
+      fScale = m_height / guiBackground->GetTextureHeight();
+    else if (m_width != 0 && nibUpper->GetTextureWidth() != 0)
+      fScale = m_width / nibUpper->GetTextureWidth();
+
+    dirty |= ProcessSelector(guiBackground, nibUpper, currentTime, fScale, RangeSelectorUpper);
+  }
+
+  if (dirty)
+    MarkDirtyRegion();
+
+  CGUIControl::Process(currentTime, dirtyregions);
+}
+
+bool CGUISliderControl::ProcessSelector(CGUITexture* background,
+                                        CGUITexture* nib,
+                                        unsigned int currentTime,
+                                        float fScale,
+                                        RangeSelector selector)
+{
+  bool dirty = false;
+  // we render the nib centered at the appropriate percentage, except where the nib
+  // would overflow the background image
+  if (m_orientation == HORIZONTAL)
+  {
+    dirty |= nib->SetHeight(nib->GetTextureHeight() * fScale);
+    dirty |= nib->SetWidth(nib->GetHeight() * 2);
+  }
+  else
+  {
+    dirty |= nib->SetWidth(nib->GetTextureWidth() * fScale);
+    dirty |= nib->SetHeight(nib->GetWidth() * 2);
+  }
+  CAspectRatio ratio(CAspectRatio::AR_KEEP);
+  ratio.align = ASPECT_ALIGN_LEFT | ASPECT_ALIGNY_CENTER;
+  dirty |= nib->SetAspectRatio(ratio);
+  dirty |= nib->Process(currentTime);
+  CRect rect = nib->GetRenderRect();
+
+  float offset;
+  if (m_orientation == HORIZONTAL)
+  {
+    offset = GetProportion(selector) * m_width - rect.Width() / 2;
+    if (offset > m_width - rect.Width())
+      offset = m_width - rect.Width();
+    if (offset < 0)
+      offset = 0;
+    dirty |= nib->SetPosition(background->GetXPosition() + offset, background->GetYPosition());
+  }
+  else
+  {
+    offset = GetProportion(selector) * m_height - rect.Height() / 2;
+    if (offset > m_height - rect.Height())
+      offset = m_height - rect.Height();
+    if (offset < 0)
+      offset = 0;
+    dirty |= nib->SetPosition(background->GetXPosition(),
+                              background->GetYPosition() + background->GetHeight() - offset -
+                                  ((nib->GetHeight() - rect.Height()) / 2 + rect.Height()));
+  }
+  dirty |= nib->Process(currentTime); // need to process again as the position may have changed
+
+  return dirty;
 }
 
 void CGUISliderControl::Render()
 {
-	m_guiBackground.SetPosition( m_posX, m_posY );
-	if (!IsDisabled())
-	{
-		if (m_iInfoCode)
-			SetIntValue(g_infoManager.GetInt(m_iInfoCode));
+  if (!IsDisabled())
+    m_guiBackground->Render();
+  else
+    m_guiBackgroundDisabled->Render();
 
-		float fScaleX = m_width == 0 ? 1.0f : m_width / m_guiBackground.GetTextureWidth();
-		float fScaleY = m_height == 0 ? 1.0f : m_height / m_guiBackground.GetTextureHeight();
-
-		m_guiBackground.SetHeight(m_height);
-		m_guiBackground.SetWidth(m_width);
-		m_guiBackground.Render();
-
-		float fWidth = (m_guiBackground.GetTextureWidth() - m_guiMid.GetTextureWidth())*fScaleX;
-
-		float fPos = m_guiBackground.GetXPosition() + GetProportion() * fWidth;
-
-		if ((int)fWidth > 1)
-		{
-			if (m_bHasFocus)
-			{
-				m_guiMidFocus.SetPosition(fPos, m_guiBackground.GetYPosition() );
-				m_guiMidFocus.SetWidth(m_guiMidFocus.GetTextureWidth() * fScaleX);
-				m_guiMidFocus.SetHeight(m_guiMidFocus.GetTextureHeight() * fScaleY);
-				m_guiMidFocus.Render();
-			}
-			else
-			{
-				m_guiMid.SetPosition(fPos, m_guiBackground.GetYPosition() );
-				m_guiMid.SetWidth(m_guiMid.GetTextureWidth()*fScaleX);
-				m_guiMid.SetHeight(m_guiMid.GetTextureHeight()*fScaleY);
-				m_guiMid.Render();
-			}
-		}
-	}
-	CGUIControl::Render();
+  CGUITexture* nibLower = nullptr;
+  if (IsActive() && m_bHasFocus && !IsDisabled() && m_currentSelector == RangeSelectorLower)
+    nibLower = m_guiSelectorLowerFocus.get();
+  else if (!IsDisabled())
+    nibLower = m_guiSelectorLower.get();
+  else
+    nibLower = m_guiSelectorLowerDisabled.get();
+  nibLower->Render();
+  if (m_rangeSelection)
+  {
+    CGUITexture* nibUpper = nullptr;
+    if (IsActive() && m_bHasFocus && !IsDisabled() && m_currentSelector == RangeSelectorUpper)
+      nibUpper = m_guiSelectorUpperFocus.get();
+    else if (!IsDisabled())
+      nibUpper = m_guiSelectorUpper.get();
+    else
+      nibUpper = m_guiSelectorUpperDisabled.get();
+    nibUpper->Render();
+  }
+  CGUIControl::Render();
 }
 
 bool CGUISliderControl::OnMessage(CGUIMessage& message)
 {
-	if (message.GetControlId() == GetID() )
-	{
-		switch (message.GetMessage())
-		{
-			case GUI_MSG_ITEM_SELECT:
-				SetPercentage( message.GetParam1() );
-				return true;
-			break;
+  if (message.GetControlId() == GetID() )
+  {
+    switch (message.GetMessage())
+    {
+    case GUI_MSG_ITEM_SELECT:
+      SetPercentage( (float)message.GetParam1() );
+      return true;
+      break;
 
-			case GUI_MSG_LABEL_RESET:
-			{
-				SetPercentage(0);
-				return true;
-			}
-			break;
-		}
-	}
-	return CGUIControl::OnMessage(message);
+    case GUI_MSG_LABEL_RESET:
+      {
+        SetPercentage(0, RangeSelectorLower);
+        SetPercentage(100, RangeSelectorUpper);
+        return true;
+      }
+      break;
+    }
+  }
+
+  return CGUIControl::OnMessage(message);
 }
 
 bool CGUISliderControl::OnAction(const CAction &action)
 {
-	switch ( action.GetID() )
-	{
-		case ACTION_MOVE_LEFT:
-			Move( -1);
-			return true;
-		break;
+  switch ( action.GetID() )
+  {
+  case ACTION_MOVE_LEFT:
+    if (IsActive() && m_orientation == HORIZONTAL)
+    {
+      Move(-1);
+      return true;
+    }
+    break;
 
-		case ACTION_MOVE_RIGHT:
-			Move(1);
-			return true;
-		break;
-		default:
-			return CGUIControl::OnAction(action);
-	}
+  case ACTION_MOVE_RIGHT:
+    if (IsActive() && m_orientation == HORIZONTAL)
+    {
+      Move(1);
+      return true;
+    }
+    break;
+
+  case ACTION_MOVE_UP:
+    if (IsActive() && m_orientation == VERTICAL)
+    {
+      Move(1);
+      return true;
+    }
+    break;
+
+  case ACTION_MOVE_DOWN:
+    if (IsActive() && m_orientation == VERTICAL)
+    {
+      Move(-1);
+      return true;
+    }
+    break;
+
+  case ACTION_SELECT_ITEM:
+    if (m_rangeSelection)
+      SwitchRangeSelector();
+    return true;
+
+  default:
+    break;
+  }
+  return CGUIControl::OnAction(action);
 }
 
 void CGUISliderControl::Move(int iNumSteps)
 {
-	switch (m_iType)
-	{
-		case SPIN_CONTROL_TYPE_FLOAT:
-			m_fValue += m_fInterval * iNumSteps;
-			if (m_fValue < m_fStart) m_fValue = m_fStart;
-			if (m_fValue > m_fEnd) m_fValue = m_fEnd;
-		break;
+  bool rangeSwap = false;
+  switch (m_iType)
+  {
+  case SLIDER_CONTROL_TYPE_FLOAT:
+    {
+      float &value = m_floatValues[m_currentSelector];
+      value += m_fInterval * iNumSteps;
+      if (value < m_fStart) value = m_fStart;
+      if (value > m_fEnd) value = m_fEnd;
+      if (m_floatValues[0] > m_floatValues[1])
+      {
+        float valueLower = m_floatValues[0];
+        m_floatValues[0] = m_floatValues[1];
+        m_floatValues[1] = valueLower;
+        rangeSwap = true;
+      }
+      break;
+    }
 
-		case SPIN_CONTROL_TYPE_INT:
-			m_iValue += iNumSteps;
-			if (m_iValue < m_iStart) m_iValue = m_iStart;
-			if (m_iValue > m_iEnd) m_iValue = m_iEnd;
-		break;
+  case SLIDER_CONTROL_TYPE_INT:
+    {
+      int &value = m_intValues[m_currentSelector];
+      value += m_iInterval * iNumSteps;
+      if (value < m_iStart) value = m_iStart;
+      if (value > m_iEnd) value = m_iEnd;
+      if (m_intValues[0] > m_intValues[1])
+      {
+        int valueLower = m_intValues[0];
+        m_intValues[0] = m_intValues[1];
+        m_intValues[1] = valueLower;
+        rangeSwap = true;
+      }
+      break;
+    }
 
-		default:
-			m_iPercent += iNumSteps;
-			if (m_iPercent < 0) m_iPercent = 0;
-			if (m_iPercent > 100) m_iPercent = 100;
-		break;
-	}
-	SEND_CLICK_MESSAGE(GetID(), GetParentID(), MathUtils::round_int(100*GetProportion()));
+  case SLIDER_CONTROL_TYPE_PERCENTAGE:
+  default:
+    {
+      float &value = m_percentValues[m_currentSelector];
+      value += m_iInterval * iNumSteps;
+      if (value < 0) value = 0;
+      if (value > 100) value = 100;
+      if (m_percentValues[0] > m_percentValues[1])
+      {
+        float valueLower = m_percentValues[0];
+        m_percentValues[0] = m_percentValues[1];
+        m_percentValues[1] = valueLower;
+        rangeSwap = true;
+      }
+      break;
+    }
+  }
+
+  if (rangeSwap)
+    SwitchRangeSelector();
+
+  SendClick();
 }
 
-void CGUISliderControl::SetPercentage(int iPercent)
+void CGUISliderControl::SendClick()
 {
-	if (iPercent > 100) iPercent = 100;
-	if (iPercent < 0) iPercent = 0;
-	m_iPercent = iPercent;
+  float percent = 100*GetProportion();
+  SEND_CLICK_MESSAGE(GetID(), GetParentID(), MathUtils::round_int(static_cast<double>(percent)));
+  if (m_action && (!m_dragging || m_action->fireOnDrag))
+  {
+    std::string action = StringUtils::Format(m_action->formatString, percent);
+    CGUIMessage message(GUI_MSG_EXECUTE, m_controlID, m_parentID);
+    message.SetStringParam(action);
+    CServiceBroker::GetGUI()->GetWindowManager().SendMessage(message);
+  }
 }
 
-int CGUISliderControl::GetPercentage() const
+void CGUISliderControl::SetRangeSelection(bool rangeSelection)
 {
-	return m_iPercent;
+  if (m_rangeSelection == rangeSelection)
+    return;
+
+  m_rangeSelection = rangeSelection;
+  SetRangeSelector(RangeSelectorLower);
+  SetInvalid();
 }
 
-void CGUISliderControl::SetIntValue(int iValue)
+void CGUISliderControl::SetRangeSelector(RangeSelector selector)
 {
-	if (m_iType == SPIN_CONTROL_TYPE_FLOAT)
-		m_fValue = (float)iValue;
-	else if (m_iType == SPIN_CONTROL_TYPE_INT)
-		m_iValue = iValue;
-	else
-		SetPercentage(iValue);
+  if (m_currentSelector == selector)
+    return;
+
+  m_currentSelector = selector;
+  SetInvalid();
 }
 
-int CGUISliderControl::GetIntValue() const
+void CGUISliderControl::SwitchRangeSelector()
 {
-	if (m_iType == SPIN_CONTROL_TYPE_FLOAT)
-		return (int)m_fValue;
-	else if (m_iType == SPIN_CONTROL_TYPE_INT)
-		return m_iValue;
-	else
-		return m_iPercent;
+  if (m_currentSelector == RangeSelectorLower)
+    SetRangeSelector(RangeSelectorUpper);
+  else
+    SetRangeSelector(RangeSelectorLower);
 }
 
-void CGUISliderControl::SetFloatValue(float fValue)
+void CGUISliderControl::SetPercentage(float percent, RangeSelector selector /* = RangeSelectorLower */, bool updateCurrent /* = false */)
 {
-	if (m_iType == SPIN_CONTROL_TYPE_FLOAT)
-		m_fValue = fValue;
-	else if (m_iType == SPIN_CONTROL_TYPE_INT)
-		m_iValue = (int)fValue;
-	else
-		SetPercentage((int)fValue);
+  if (percent > 100) percent = 100;
+  else if (percent < 0) percent = 0;
+
+  float percentLower = selector == RangeSelectorLower ? percent : m_percentValues[0];
+  float percentUpper = selector == RangeSelectorUpper ? percent : m_percentValues[1];
+  const float oldValues[2] = {m_percentValues[0], m_percentValues[1]};
+
+  if (!m_rangeSelection || percentLower <= percentUpper)
+  {
+    m_percentValues[0] = percentLower;
+    m_percentValues[1] = percentUpper;
+    if (updateCurrent)
+      m_currentSelector = selector;
+  }
+  else
+  {
+    m_percentValues[0] = percentUpper;
+    m_percentValues[1] = percentLower;
+    if (updateCurrent)
+        m_currentSelector = (selector == RangeSelectorLower ? RangeSelectorUpper : RangeSelectorLower);
+  }
+  if (oldValues[0] != m_percentValues[0] || oldValues[1] != m_percentValues[1])
+    MarkDirtyRegion();
 }
 
-float CGUISliderControl::GetFloatValue() const
+float CGUISliderControl::GetPercentage(RangeSelector selector /* = RangeSelectorLower */) const
 {
-	if (m_iType == SPIN_CONTROL_TYPE_FLOAT)
-		return m_fValue;
-	else if (m_iType == SPIN_CONTROL_TYPE_INT)
-		return (float)m_iValue;
-	else
-		return (float)m_iPercent;
+  return m_percentValues[selector];
+}
+
+void CGUISliderControl::SetIntValue(int iValue, RangeSelector selector /* = RangeSelectorLower */, bool updateCurrent /* = false */)
+{
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+    SetFloatValue((float)iValue, selector, updateCurrent);
+  else if (m_iType == SLIDER_CONTROL_TYPE_INT)
+  {
+    if (iValue > m_iEnd) iValue = m_iEnd;
+    else if (iValue < m_iStart) iValue = m_iStart;
+
+    int iValueLower = selector == RangeSelectorLower ? iValue : m_intValues[0];
+    int iValueUpper = selector == RangeSelectorUpper ? iValue : m_intValues[1];
+
+    if (!m_rangeSelection || iValueLower <= iValueUpper)
+    {
+      m_intValues[0] = iValueLower;
+      m_intValues[1] = iValueUpper;
+      if (updateCurrent)
+        m_currentSelector = selector;
+    }
+    else
+    {
+      m_intValues[0] = iValueUpper;
+      m_intValues[1] = iValueLower;
+      if (updateCurrent)
+        m_currentSelector = (selector == RangeSelectorLower ? RangeSelectorUpper : RangeSelectorLower);
+    }
+  }
+  else
+    SetPercentage((float)iValue, selector, updateCurrent);
+}
+
+int CGUISliderControl::GetIntValue(RangeSelector selector /* = RangeSelectorLower */) const
+{
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+    return (int)m_floatValues[selector];
+  else if (m_iType == SLIDER_CONTROL_TYPE_INT)
+    return m_intValues[selector];
+  else
+    return MathUtils::round_int(static_cast<double>(m_percentValues[selector]));
+}
+
+void CGUISliderControl::SetFloatValue(float fValue, RangeSelector selector /* = RangeSelectorLower */, bool updateCurrent /* = false */)
+{
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+  {
+    if (fValue > m_fEnd) fValue = m_fEnd;
+    else if (fValue < m_fStart) fValue = m_fStart;
+
+    float fValueLower = selector == RangeSelectorLower ? fValue : m_floatValues[0];
+    float fValueUpper = selector == RangeSelectorUpper ? fValue : m_floatValues[1];
+
+    if (!m_rangeSelection || fValueLower <= fValueUpper)
+    {
+      m_floatValues[0] = fValueLower;
+      m_floatValues[1] = fValueUpper;
+      if (updateCurrent)
+        m_currentSelector = selector;
+    }
+    else
+    {
+      m_floatValues[0] = fValueUpper;
+      m_floatValues[1] = fValueLower;
+      if (updateCurrent)
+        m_currentSelector = (selector == RangeSelectorLower ? RangeSelectorUpper : RangeSelectorLower);
+    }
+  }
+  else if (m_iType == SLIDER_CONTROL_TYPE_INT)
+    SetIntValue((int)fValue, selector, updateCurrent);
+  else
+    SetPercentage(fValue, selector, updateCurrent);
+}
+
+float CGUISliderControl::GetFloatValue(RangeSelector selector /* = RangeSelectorLower */) const
+{
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+    return m_floatValues[selector];
+  else if (m_iType == SLIDER_CONTROL_TYPE_INT)
+    return (float)m_intValues[selector];
+  else
+    return m_percentValues[selector];
+}
+
+void CGUISliderControl::SetIntInterval(int iInterval)
+{
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+    m_fInterval = (float)iInterval;
+  else
+    m_iInterval = iInterval;
 }
 
 void CGUISliderControl::SetFloatInterval(float fInterval)
 {
-	m_fInterval = fInterval;
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+    m_fInterval = fInterval;
+  else
+    m_iInterval = (int)fInterval;
 }
 
 void CGUISliderControl::SetRange(int iStart, int iEnd)
 {
-	if (m_iType == SPIN_CONTROL_TYPE_FLOAT)
-		SetFloatRange((float)iStart,(float)iEnd);
-	else
-	{
-		m_iStart = iStart;
-		m_iEnd = iEnd;
-	}
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+    SetFloatRange((float)iStart,(float)iEnd);
+  else
+  {
+    m_intValues[0] = m_iStart = iStart;
+    m_intValues[1] = m_iEnd = iEnd;
+  }
 }
 
 void CGUISliderControl::SetFloatRange(float fStart, float fEnd)
 {
-	if (m_iType == SPIN_CONTROL_TYPE_INT)
-		SetRange((int)fStart, (int)fEnd);
-	else
-	{
-		m_fStart = fStart;
-		m_fEnd = fEnd;
-	}
+  if (m_iType == SLIDER_CONTROL_TYPE_INT)
+    SetRange((int)fStart, (int)fEnd);
+  else
+  {
+    m_floatValues[0] = m_fStart = fStart;
+    m_floatValues[1] = m_fEnd = fEnd;
+  }
 }
 
 void CGUISliderControl::FreeResources(bool immediately)
 {
-	CGUIControl::FreeResources(immediately);
-
-	m_guiBackground.FreeResources(immediately);
-	m_guiMid.FreeResources(immediately);
-	m_guiMidFocus.FreeResources(immediately);
+  CGUIControl::FreeResources(immediately);
+  m_guiBackground->FreeResources(immediately);
+  m_guiBackgroundDisabled->FreeResources(immediately);
+  m_guiSelectorLower->FreeResources(immediately);
+  m_guiSelectorUpper->FreeResources(immediately);
+  m_guiSelectorLowerFocus->FreeResources(immediately);
+  m_guiSelectorUpperFocus->FreeResources(immediately);
+  m_guiSelectorLowerDisabled->FreeResources(immediately);
+  m_guiSelectorUpperDisabled->FreeResources(immediately);
 }
 
 void CGUISliderControl::DynamicResourceAlloc(bool bOnOff)
 {
-	CGUIControl::DynamicResourceAlloc(bOnOff);
-
-	m_guiBackground.DynamicResourceAlloc(bOnOff);
-	m_guiMid.DynamicResourceAlloc(bOnOff);
-	m_guiMidFocus.DynamicResourceAlloc(bOnOff);
+  CGUIControl::DynamicResourceAlloc(bOnOff);
+  m_guiBackground->DynamicResourceAlloc(bOnOff);
+  m_guiBackgroundDisabled->DynamicResourceAlloc(bOnOff);
+  m_guiSelectorLower->DynamicResourceAlloc(bOnOff);
+  m_guiSelectorUpper->DynamicResourceAlloc(bOnOff);
+  m_guiSelectorLowerFocus->DynamicResourceAlloc(bOnOff);
+  m_guiSelectorUpperFocus->DynamicResourceAlloc(bOnOff);
+  m_guiSelectorLowerDisabled->DynamicResourceAlloc(bOnOff);
+  m_guiSelectorUpperDisabled->DynamicResourceAlloc(bOnOff);
 }
 
+#ifdef HAS_XBOX_D3D
 void CGUISliderControl::PreAllocResources()
 {
-	CGUIControl::PreAllocResources();
-
-	m_guiBackground.PreAllocResources();
-	m_guiMid.PreAllocResources();
-	m_guiMidFocus.PreAllocResources();
+  CGUIControl::PreAllocResources();
+  m_guiBackground->PreAllocResources();
+  m_guiBackgroundDisabled->PreAllocResources();
+  m_guiSelectorLower->PreAllocResources();
+  m_guiSelectorUpper->PreAllocResources();
+  m_guiSelectorLowerFocus->PreAllocResources();
+  m_guiSelectorUpperFocus->PreAllocResources();
+  m_guiSelectorLowerDisabled->PreAllocResources();
+  m_guiSelectorUpperDisabled->PreAllocResources();
 }
+#endif
 
 void CGUISliderControl::AllocResources()
 {
-	CGUIControl::AllocResources();
+  CGUIControl::AllocResources();
+  m_guiBackground->AllocResources();
+  m_guiBackgroundDisabled->AllocResources();
+  m_guiSelectorLower->AllocResources();
+  m_guiSelectorUpper->AllocResources();
+  m_guiSelectorLowerFocus->AllocResources();
+  m_guiSelectorUpperFocus->AllocResources();
+  m_guiSelectorLowerDisabled->AllocResources();
+  m_guiSelectorUpperDisabled->AllocResources();
+}
 
-	m_guiBackground.AllocResources();
-	m_guiMid.AllocResources();
-	m_guiMidFocus.AllocResources();
+void CGUISliderControl::SetInvalid()
+{
+  CGUIControl::SetInvalid();
+  m_guiBackground->SetInvalid();
+  m_guiBackgroundDisabled->SetInvalid();
+  m_guiSelectorLower->SetInvalid();
+  m_guiSelectorUpper->SetInvalid();
+  m_guiSelectorLowerFocus->SetInvalid();
+  m_guiSelectorUpperFocus->SetInvalid();
+  m_guiSelectorLowerDisabled->SetInvalid();
+  m_guiSelectorUpperDisabled->SetInvalid();
 }
 
 bool CGUISliderControl::HitTest(const CPoint &point) const
 {
-	if (m_guiBackground.HitTest(point)) return true;
-	if (m_guiMid.HitTest(point)) return true;
-	return false;
+  if (m_guiBackground->HitTest(point))
+    return true;
+  if (m_guiSelectorLower->HitTest(point))
+    return true;
+  if (m_rangeSelection && m_guiSelectorUpper->HitTest(point))
+    return true;
+  return false;
 }
 
-void CGUISliderControl::SetFromPosition(const CPoint &point)
+void CGUISliderControl::SetFromPosition(const CPoint &point, bool guessSelector /* = false */)
 {
-	float fPercent = (point.x - m_guiBackground.GetXPosition()) / m_guiBackground.GetWidth();
-	if (fPercent < 0) fPercent = 0;
-	if (fPercent > 1) fPercent = 1;
-	
-	switch (m_iType)
-	{
-		case SPIN_CONTROL_TYPE_FLOAT:
-			m_fValue = m_fStart + (m_fEnd - m_fStart) * fPercent;
-		break;
 
-		case SPIN_CONTROL_TYPE_INT:
-			m_iValue = (int)(m_iStart + (float)(m_iEnd - m_iStart) * fPercent + 0.49f);
-		break;
+  float fPercent;
+  if (m_orientation == HORIZONTAL)
+    fPercent = (point.x - m_guiBackground->GetXPosition()) / m_guiBackground->GetWidth();
+  else
+    fPercent = (m_guiBackground->GetYPosition() + m_guiBackground->GetHeight() - point.y) /
+               m_guiBackground->GetHeight();
 
-		default:
-			m_iPercent = (int)(fPercent * 100 + 0.49f);
-		break;
-	}
-	SEND_CLICK_MESSAGE(GetID(), GetParentID(), MathUtils::round_int(fPercent));
+  if (fPercent < 0) fPercent = 0;
+  if (fPercent > 1) fPercent = 1;
+
+  if (m_rangeSelection && guessSelector)
+  {
+    // choose selector which value is closer to value calculated from position
+    if (fabs(GetPercentage(RangeSelectorLower) - 100 * fPercent) <= fabs(GetPercentage(RangeSelectorUpper) - 100 * fPercent))
+      m_currentSelector = RangeSelectorLower;
+    else
+      m_currentSelector = RangeSelectorUpper;
+  }
+
+  switch (m_iType)
+  {
+    case SLIDER_CONTROL_TYPE_FLOAT:
+    {
+      float fValue = m_fStart + (m_fEnd - m_fStart) * fPercent;
+      SetFloatValue(MathUtils::RoundF(fValue, m_fInterval), m_currentSelector, true);
+      break;
+    }
+
+  case SLIDER_CONTROL_TYPE_INT:
+    {
+      int iValue = (int)(m_iStart + (float)(m_iEnd - m_iStart) * fPercent + 0.49f);
+      SetIntValue(iValue, m_currentSelector, true);
+      break;
+    }
+
+  case SLIDER_CONTROL_TYPE_PERCENTAGE:
+  default:
+    {
+      SetPercentage(fPercent * 100, m_currentSelector, true);
+      break;
+    }
+  }
+  SendClick();
 }
-
-#ifdef _HAS_MOUSE
-bool CGUISliderControl::OnMouseEvent(const CPoint &point, const CMouseEvent &event)
-{
-	if (event.m_id == ACTION_MOUSE_DRAG)
-	{
-		if (event.m_state == 1)
-		{
-			// Grab exclusive access
-			CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, GetID(), GetParentID());
-			SendWindowMessage(msg);
-		}
-		else if (event.m_state == 3)
-		{
-			// Release exclusive access
-			CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, 0, GetParentID());
-			SendWindowMessage(msg);
-		}
-		SetFromPosition(point);
-		return true;
-	}
-	else if (event.m_id == ACTION_MOUSE_LEFT_CLICK && m_guiBackground.HitTest(point))
-	{
-		SetFromPosition(point);
-		return true;
-	}
-	else if (event.m_id == ACTION_MOUSE_WHEEL_UP)
-	{
-		Move(10);
-		return true;
-	}
-	else if (event.m_id == ACTION_MOUSE_WHEEL_DOWN)
-	{
-		Move(-10);
-		return true;
-	}
-	return false;
-}
-#endif
 
 void CGUISliderControl::SetInfo(int iInfo)
 {
-	m_iInfoCode = iInfo;
+  m_iInfoCode = iInfo;
 }
 
-CStdString CGUISliderControl::GetDescription() const
+std::string CGUISliderControl::GetDescription() const
 {
-	if (!m_textValue.IsEmpty())
-		return m_textValue;
-	
-	CStdString description;
-	
-	if (m_iType == SPIN_CONTROL_TYPE_FLOAT)
-		description.Format("%2.2f", m_fValue);
-	else if (m_iType == SPIN_CONTROL_TYPE_INT)
-		description.Format("%i", m_iValue);
-	else
-		description.Format("%i%%", m_iPercent);
-	
-	return description;
+  if (!m_textValue.empty())
+    return m_textValue;
+  std::string description;
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+  {
+    if (m_rangeSelection)
+      description = StringUtils::Format("[%2.2f, %2.2f]", m_floatValues[0], m_floatValues[1]);
+    else
+      description = StringUtils::Format("%2.2f", m_floatValues[0]);
+  }
+  else if (m_iType == SLIDER_CONTROL_TYPE_INT)
+  {
+    if (m_rangeSelection)
+      description = StringUtils::Format("[%i, %i]", m_intValues[0], m_intValues[1]);
+    else
+      description = std::to_string(m_intValues[0]);
+  }
+  else
+  {
+    if (m_rangeSelection)
+      description = StringUtils::Format("[%i%%, %i%%]", MathUtils::round_int(static_cast<double>(m_percentValues[0])),
+                                        MathUtils::round_int(static_cast<double>(m_percentValues[1])));
+    else
+      description = StringUtils::Format("%i%%", MathUtils::round_int(static_cast<double>(m_percentValues[0])));
+  }
+  return description;
 }
 
-void CGUISliderControl::UpdateColors()
+bool CGUISliderControl::UpdateColors(const CGUIListItem* item)
 {
-	CGUIControl::UpdateColors();
+  bool changed = CGUIControl::UpdateColors(nullptr);
+  changed |= m_guiBackground->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiBackgroundDisabled->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiSelectorLower->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiSelectorUpper->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiSelectorLowerFocus->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiSelectorUpperFocus->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiSelectorLowerDisabled->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiSelectorUpperDisabled->SetDiffuseColor(m_diffuseColor);
 
-	m_guiBackground.SetDiffuseColor(m_diffuseColor);
-	m_guiMid.SetDiffuseColor(m_diffuseColor);
-	m_guiMidFocus.SetDiffuseColor(m_diffuseColor);
+  return changed;
 }
 
-float CGUISliderControl::GetProportion() const
+float CGUISliderControl::GetProportion(RangeSelector selector /* = RangeSelectorLower */) const
 {
-	if (m_iType == SPIN_CONTROL_TYPE_FLOAT)
-		return (m_fValue - m_fStart) / (m_fEnd - m_fStart);
-	else if (m_iType == SPIN_CONTROL_TYPE_INT)
-		return (float)(m_iValue - m_iStart) / (float)(m_iEnd - m_iStart);
-	
-	return 0.01f * m_iPercent;
+  if (m_iType == SLIDER_CONTROL_TYPE_FLOAT)
+    return m_fStart != m_fEnd ? (GetFloatValue(selector) - m_fStart) / (m_fEnd - m_fStart) : 0.0f;
+  else if (m_iType == SLIDER_CONTROL_TYPE_INT)
+    return m_iStart != m_iEnd ? (float)(GetIntValue(selector) - m_iStart) / (float)(m_iEnd - m_iStart) : 0.0f;
+  return 0.01f * GetPercentage(selector);
+}
+
+void CGUISliderControl::SetAction(const std::string &action)
+{
+  for (size_t i = 0; i < sizeof(actions)/sizeof(SliderAction); i++)
+  {
+    if (StringUtils::EqualsNoCase(action, actions[i].action))
+    {
+      m_action = &actions[i];
+      return;
+    }
+  }
+  m_action = NULL;
 }

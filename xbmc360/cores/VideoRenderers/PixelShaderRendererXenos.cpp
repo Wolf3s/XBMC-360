@@ -1,9 +1,14 @@
 #include "PixelShaderRendererXenos.h"
 #include "..\..\guilib\GUIWindowManager.h"
-#include "..\..\Application.h"
+#include "application/ApplicationComponents.h"
+#include "application/ApplicationPlayer.h"
+#include "guilib/GUIComponent.h"
+#include "guilib/WindowIDs.h"
+#include "video/windows/GUIWindowFullScreen.h"
 #include "..\..\guilib\GraphicContext.h"
 #include "..\..\utils\Log.h"
-#include "..\..\Settings.h"
+#include "settings/DisplaySettings.h"
+#include "settings/MediaSettings.h"
 
 // High quality pixel shader renderer for the Xenos GPU (Xbox 360).
 //
@@ -224,13 +229,13 @@ bool CPixelShaderRendererXenos::PreInit()
 
 void CPixelShaderRendererXenos::ManageDisplay()
 {
-	const RECT& rv = g_graphicsContext.GetViewWindow();
-	float fScreenWidth = (float)rv.right - rv.left;
-	float fScreenHeight = (float)rv.bottom - rv.top;
-	float fOffsetX1 = (float)rv.left;
-	float fOffsetY1 = (float)rv.top;
+	const CRect& rv = g_graphicsContext.GetViewWindow();
+	float fScreenWidth = (float)rv.x2 - rv.x1;
+	float fScreenHeight = (float)rv.y2 - rv.y1;
+	float fOffsetX1 = (float)rv.x1;
+	float fOffsetY1 = (float)rv.y1;
 
-	CalcNormalDisplayRect(fOffsetX1, fOffsetY1, fScreenWidth, fScreenHeight, GetAspectRatio() * g_settings.m_fPixelRatio, g_settings.m_fZoomAmount);
+	CalcNormalDisplayRect(fOffsetX1, fOffsetY1, fScreenWidth, fScreenHeight, GetAspectRatio() * CDisplaySettings::GetInstance().GetPixelRatio(), CDisplaySettings::GetInstance().GetZoomAmount());
 }
 
 //-------------------------------------------------------------------------------------
@@ -401,7 +406,7 @@ bool CPixelShaderRendererXenos::Configure(int iWidth, int iHeight, int d_width, 
 
 	m_bConfigured = true;
 
-	SetViewMode(g_settings.m_currentVideoSettings.m_ViewMode);
+	SetViewMode(CMediaSettings::GetInstance().GetCurrentVideoSettings().m_ViewMode);
 	ManageDisplay();
 
 	return true;
@@ -566,20 +571,17 @@ void CPixelShaderRendererXenos::PrepareDisplay()
 
 		Render();
 
-		if(g_application.NeedRenderFullScreen())
+		CGUIWindowManager& windows = CServiceBroker::GetGUI()->GetWindowManager();
+		CGUIWindowFullScreen* window = windows.GetWindow<CGUIWindowFullScreen>(WINDOW_FULLSCREEN_VIDEO);
+		if(window && (window->NeedRenderFullScreen() || windows.GetTopmostDialog() != WINDOW_INVALID))
 		{
 			// Render our subtitles and OSD
 			// This runs on the DVDPlayerVideo thread, so D3D thread ownership
 			// must be acquired (the app render loop does this on its own thread)
 			g_graphicsContext.TLock();
-			g_application.RenderFullScreen();
-			g_graphicsContext.TUnlock();
-		}
-
-		if (!g_application.IsPaused())
-		{
-			g_graphicsContext.TLock();
-			g_application.RenderMemoryStatus();
+			g_graphicsContext.ApplyStateBlock();
+			window->RenderFullScreen();
+			windows.RenderDialogs();
 			g_graphicsContext.TUnlock();
 		}
 	}
@@ -606,7 +608,7 @@ void CPixelShaderRendererXenos::FlipPage()
 		g_graphicsContext.TUnlock();
 	}
 
-	if(g_graphicsContext.IsFullScreenVideo() && !g_application.m_pPlayer->IsPaused())
+	if(g_graphicsContext.IsFullScreenVideo() && !CServiceBroker::GetAppComponents().GetComponent<CApplicationPlayer>()->IsPaused())
 	{   
 		// Make sure the GPU is done sampling the presented buffer before the
 		// decoder is allowed to overwrite it two frames from now.
@@ -672,7 +674,7 @@ void CPixelShaderRendererXenos::CalcNormalDisplayRect(float fOffsetX1, float fOf
 	// and the output pixel ratio setting)
 
 	RESOLUTION iRes = g_graphicsContext.GetVideoResolution();
-	float fOutputFrameRatio = fInputFrameRatio / g_settings.m_ResInfo[iRes].fPixelRatio;
+	float fOutputFrameRatio = fInputFrameRatio / CDisplaySettings::GetInstance().GetResolutionInfo(iRes).fPixelRatio;
 
 	// allow a certain error to maximize screen size
 	float fCorrection = fScreenWidth / fScreenHeight / fOutputFrameRatio - 1.0f;
@@ -710,101 +712,103 @@ void CPixelShaderRendererXenos::CalcNormalDisplayRect(float fOffsetX1, float fOf
 
 void CPixelShaderRendererXenos::SetViewMode(int iViewMode)
 {
-	if (iViewMode < VIEW_MODE_NORMAL || iViewMode > VIEW_MODE_CUSTOM)
-		iViewMode = VIEW_MODE_NORMAL;
+	if (iViewMode < ViewModeNormal || iViewMode > ViewModeCustom)
+		iViewMode = ViewModeNormal;
 
-	g_settings.m_currentVideoSettings.m_ViewMode = iViewMode;
+	CDisplaySettings& display = CDisplaySettings::GetInstance();
+	CVideoSettings& video = CMediaSettings::GetInstance().GetCurrentVideoSettings();
+	video.m_ViewMode = iViewMode;
 
-	if (g_settings.m_currentVideoSettings.m_ViewMode == VIEW_MODE_NORMAL)
+	if (video.m_ViewMode == ViewModeNormal)
 	{
-		g_settings.m_fPixelRatio = 1.0;
-		g_settings.m_fZoomAmount = 1.0;
+		display.SetPixelRatio(1.0);
+		display.SetZoomAmount(1.0);
 		return;
 	}
 
-	if (g_settings.m_currentVideoSettings.m_ViewMode == VIEW_MODE_CUSTOM)
+	if (video.m_ViewMode == ViewModeCustom)
 	{
-		g_settings.m_fZoomAmount = g_settings.m_currentVideoSettings.m_CustomZoomAmount;
-		g_settings.m_fPixelRatio = g_settings.m_currentVideoSettings.m_CustomPixelRatio;
+		display.SetZoomAmount(video.m_CustomZoomAmount);
+		display.SetPixelRatio(video.m_CustomPixelRatio);
 		return;
 	}
 
 	// get our calibrated full screen resolution
 	RESOLUTION iRes = g_graphicsContext.GetVideoResolution();
-	float fOffsetX1 = (float)g_settings.m_ResInfo[iRes].Overscan.left;
-	float fOffsetY1 = (float)g_settings.m_ResInfo[iRes].Overscan.top;
-	float fScreenWidth = (float)(g_settings.m_ResInfo[iRes].Overscan.right - g_settings.m_ResInfo[iRes].Overscan.left);
-	float fScreenHeight = (float)(g_settings.m_ResInfo[iRes].Overscan.bottom - g_settings.m_ResInfo[iRes].Overscan.top);
+	float fOffsetX1 = (float)display.GetResolutionInfo(iRes).Overscan.left;
+	float fOffsetY1 = (float)display.GetResolutionInfo(iRes).Overscan.top;
+	float fScreenWidth = (float)(display.GetResolutionInfo(iRes).Overscan.right - display.GetResolutionInfo(iRes).Overscan.left);
+	float fScreenHeight = (float)(display.GetResolutionInfo(iRes).Overscan.bottom - display.GetResolutionInfo(iRes).Overscan.top);
 
 	// and the source frame ratio
 	float fSourceFrameRatio = GetAspectRatio();
 
-	if (g_settings.m_currentVideoSettings.m_ViewMode == VIEW_MODE_ZOOM)
+	if (video.m_ViewMode == ViewModeZoom)
 	{ // zoom image so no black bars
-		g_settings.m_fPixelRatio = 1.0;
+		display.SetPixelRatio(1.0);
 		// calculate the desired output ratio
-		float fOutputFrameRatio = fSourceFrameRatio * g_settings.m_fPixelRatio / g_settings.m_ResInfo[iRes].fPixelRatio;
+		float fOutputFrameRatio = fSourceFrameRatio * display.GetPixelRatio() / display.GetResolutionInfo(iRes).fPixelRatio;
 		// now calculate the correct zoom amount.  First zoom to full height.
 		float fNewHeight = fScreenHeight;
 		float fNewWidth = fNewHeight * fOutputFrameRatio;
-		g_settings.m_fZoomAmount = fNewWidth / fScreenWidth;
+		display.SetZoomAmount(fNewWidth / fScreenWidth);
 		if (fNewWidth < fScreenWidth)
 		{ // zoom to full width
 			fNewWidth = fScreenWidth;
 			fNewHeight = fNewWidth / fOutputFrameRatio;
-			g_settings.m_fZoomAmount = fNewHeight / fScreenHeight;
+			display.SetZoomAmount(fNewHeight / fScreenHeight);
 		}
 	}
-	else if (g_settings.m_currentVideoSettings.m_ViewMode == VIEW_MODE_STRETCH_4x3)
+	else if (video.m_ViewMode == ViewModeStretch4x3)
 	{ // stretch image to 4:3 ratio
-		g_settings.m_fZoomAmount = 1.0;
-		if (iRes == PAL_4x3 || iRes == PAL60_4x3 || iRes == NTSC_4x3 || iRes == HDTV_480p_4x3)
+		display.SetZoomAmount(1.0);
+		if (iRes == RES_PAL_4x3 || iRes == RES_PAL60_4x3 || iRes == RES_NTSC_4x3 || iRes == RES_HDTV_480p_4x3)
 		{ // stretch to the limits of the 4:3 screen.
-			g_settings.m_fPixelRatio = (fScreenWidth / fScreenHeight) * g_settings.m_ResInfo[iRes].fPixelRatio / fSourceFrameRatio;
+			display.SetPixelRatio((fScreenWidth / fScreenHeight) * display.GetResolutionInfo(iRes).fPixelRatio / fSourceFrameRatio);
 		}
 		else
 		{
 			// now we need to set g_settings.m_fPixelRatio so that
 			// fOutputFrameRatio = 4:3.
-			g_settings.m_fPixelRatio = (4.0f / 3.0f) / fSourceFrameRatio;
+			display.SetPixelRatio((4.0f / 3.0f) / fSourceFrameRatio);
 		}
 	}
-	else if (g_settings.m_currentVideoSettings.m_ViewMode == VIEW_MODE_STRETCH_14x9)
+	else if (video.m_ViewMode == ViewModeStretch14x9)
 	{ // stretch image to 14:9 ratio
 		// now we need to set g_settings.m_fPixelRatio so that
 		// fOutputFrameRatio = 14:9.
-		g_settings.m_fPixelRatio = (14.0f / 9.0f) / fSourceFrameRatio;
+		display.SetPixelRatio((14.0f / 9.0f) / fSourceFrameRatio);
 		// calculate the desired output ratio
-		float fOutputFrameRatio = fSourceFrameRatio * g_settings.m_fPixelRatio / g_settings.m_ResInfo[iRes].fPixelRatio;
+		float fOutputFrameRatio = fSourceFrameRatio * display.GetPixelRatio() / display.GetResolutionInfo(iRes).fPixelRatio;
 		// now calculate the correct zoom amount.  First zoom to full height.
 		float fNewHeight = fScreenHeight;
 		float fNewWidth = fNewHeight * fOutputFrameRatio;
-		g_settings.m_fZoomAmount = fNewWidth / fScreenWidth;
+		display.SetZoomAmount(fNewWidth / fScreenWidth);
 		if (fNewWidth < fScreenWidth)
 		{ // zoom to full width
 			fNewWidth = fScreenWidth;
 			fNewHeight = fNewWidth / fOutputFrameRatio;
-			g_settings.m_fZoomAmount = fNewHeight / fScreenHeight;
+			display.SetZoomAmount(fNewHeight / fScreenHeight);
 		}
 	}
-	else if (g_settings.m_currentVideoSettings.m_ViewMode == VIEW_MODE_STRETCH_16x9)
+	else if (video.m_ViewMode == ViewModeStretch16x9)
 	{ // stretch image to 16:9 ratio
-		g_settings.m_fZoomAmount = 1.0;
-		if (iRes == PAL_4x3 || iRes == PAL60_4x3 || iRes == NTSC_4x3 || iRes == HDTV_480p_4x3)
+		display.SetZoomAmount(1.0);
+		if (iRes == RES_PAL_4x3 || iRes == RES_PAL60_4x3 || iRes == RES_NTSC_4x3 || iRes == RES_HDTV_480p_4x3)
 		{ // now we need to set g_settings.m_fPixelRatio so that
 			// fOutputFrameRatio = 16:9.
-			g_settings.m_fPixelRatio = (16.0f / 9.0f) / fSourceFrameRatio;
+			display.SetPixelRatio((16.0f / 9.0f) / fSourceFrameRatio);
 		}
 		else
 		{ // stretch to the limits of the 16:9 screen.
-			g_settings.m_fPixelRatio = (fScreenWidth / fScreenHeight) * g_settings.m_ResInfo[iRes].fPixelRatio / fSourceFrameRatio;
+			display.SetPixelRatio((fScreenWidth / fScreenHeight) * display.GetResolutionInfo(iRes).fPixelRatio / fSourceFrameRatio);
 		}
 	}
-	else // if (g_settings.m_currentVideoSettings.m_ViewMode == VIEW_MODE_ORIGINAL)
+	else // if (video.m_ViewMode == ViewModeOriginal)
 	{ // zoom image so that the height is the original size
-		g_settings.m_fPixelRatio = 1.0;
+		display.SetPixelRatio(1.0);
 		// calculate the desired output ratio
-		float fOutputFrameRatio = fSourceFrameRatio * g_settings.m_fPixelRatio / g_settings.m_ResInfo[iRes].fPixelRatio;
+		float fOutputFrameRatio = fSourceFrameRatio * display.GetPixelRatio() / display.GetResolutionInfo(iRes).fPixelRatio;
 		// now calculate the correct zoom amount.  First zoom to full width.
 		float fNewWidth = fScreenWidth;
 		float fNewHeight = fNewWidth / fOutputFrameRatio;
@@ -814,6 +818,6 @@ void CPixelShaderRendererXenos::SetViewMode(int iViewMode)
 			fNewWidth = fNewHeight * fOutputFrameRatio;
 		}
 		// now work out the zoom amount so that no zoom is done
-		g_settings.m_fZoomAmount = (float)m_iSourceHeight / fNewHeight;
+		display.SetZoomAmount((float)m_iSourceHeight / fNewHeight);
 	}
 }

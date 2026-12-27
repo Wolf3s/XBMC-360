@@ -1,0 +1,142 @@
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+#include "Builtins.h"
+
+#include "AddonBuiltins.h"
+#include "ApplicationBuiltins.h"
+#include "GUIBuiltins.h"
+#include "GUIContainerBuiltins.h"
+#include "GUIControlBuiltins.h"
+#include "LibraryBuiltins.h"
+#include "OpticalBuiltins.h"
+#include "PictureBuiltins.h"
+#include "PlayerBuiltins.h"
+#include "ProfileBuiltins.h"
+#include "ServiceBroker.h"
+#include "SkinBuiltins.h"
+#include "SystemBuiltins.h"
+#include "WeatherBuiltins.h"
+#include "XboxBuiltins.h"
+#include "input/InputManager.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "utils/ExecString.h"
+#include "utils/StringUtils.h"
+#include "utils/log.h"
+
+CBuiltins::CBuiltins()
+{
+  RegisterCommands<CAddonBuiltins>();
+  RegisterCommands<CApplicationBuiltins>();
+  RegisterCommands<CGUIBuiltins>();
+  RegisterCommands<CGUIContainerBuiltins>();
+  RegisterCommands<CGUIControlBuiltins>();
+  RegisterCommands<CLibraryBuiltins>();
+#ifndef TARGET_X360
+  RegisterCommands<COpticalBuiltins>();
+#endif
+  RegisterCommands<CPictureBuiltins>();
+  RegisterCommands<CPlayerBuiltins>();
+  RegisterCommands<CProfileBuiltins>();
+  RegisterCommands<CSkinBuiltins>();
+  RegisterCommands<CSystemBuiltins>();
+  RegisterCommands<CWeatherBuiltins>();
+#ifndef TARGET_X360
+  RegisterCommands<CXboxBuiltins>();
+#endif
+}
+
+CBuiltins::~CBuiltins() {}
+
+CBuiltins& CBuiltins::GetInstance()
+{
+  static CBuiltins sBuiltins;
+  return sBuiltins;
+}
+
+bool CBuiltins::HasCommand(const std::string& execString)
+{
+  const CExecString exec(execString);
+  if (!exec.IsValid())
+    return false;
+
+  const std::string function = exec.GetFunction();
+  const std::vector<std::string> parameters = exec.GetParams();
+
+  const CBuiltins::CommandMap::iterator &it = m_command.find(function);
+  if (it != m_command.end())
+  {
+    if (it->second.parameters == 0 || it->second.parameters <= parameters.size())
+      return true;
+  }
+
+  return false;
+}
+
+bool CBuiltins::IsSystemPowerdownCommand(const std::string& execString)
+{
+  const CExecString exec(execString);
+  if (!exec.IsValid())
+    return false;
+
+  const std::string execute = exec.GetFunction();
+
+  // Check if action is resulting in system powerdown.
+  if (execute == "reboot"    ||
+      execute == "restart"   ||
+      execute == "reset"     ||
+      execute == "powerdown" ||
+      execute == "hibernate" ||
+      execute == "suspend" )
+  {
+    return true;
+  }
+  else if (execute == "shutdown")
+  {
+    return true;
+  }
+  return false;
+}
+
+void CBuiltins::GetHelp(std::string &help)
+{
+  help.clear();
+
+  for (CommandMap::const_iterator it = m_command.begin(); it != m_command.end(); ++it)
+  {
+    help += it->first;
+    help += "\t";
+    help += it->second.description;
+    help += "\n";
+  }
+}
+
+int CBuiltins::Execute(const std::string& execString)
+{
+  const CExecString exec(execString);
+  if (!exec.IsValid())
+    return -1;
+
+  const std::string execute = exec.GetFunction();
+  const std::vector<std::string> params = exec.GetParams();
+
+  const CBuiltins::CommandMap::iterator &it = m_command.find(execute);
+  if (it != m_command.end())
+  {
+    if (it->second.parameters == 0 || params.size() >= it->second.parameters)
+      return it->second.Execute(params);
+    else
+    {
+      CLog::Log(LOGERROR, "%s called with invalid number of parameters (should be: %" PRIuS", is %" PRIuS")",
+                execute.c_str(), it->second.parameters, params.size());
+      return -1;
+    }
+  }
+  else
+    return -1;
+}

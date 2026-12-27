@@ -1,85 +1,371 @@
+/*
+ *  Copyright (C) 2005-2026 Team Xodi
+ *  This file is part of Xodi - https://xodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "AudioContext.h"
-#include "..\utils\Log.h"
 
-CAudioContext g_audioContext;
+#include "ServiceBroker.h"
+#include "guilib/GUIComponent.h"
+#include "guilib/GUIAudioManager.h"
+#include "settings/MediaSettings.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "utils/log.h"
 
-CAudioContext::CAudioContext()
+#ifdef TARGET_X360
+#include "application/ApplicationComponents.h"
+#include "application/ApplicationVolumeHandling.h"
+#include <cmath>
+
+CAudioContext::CAudioContext() : m_pXAudio2(NULL), m_pMasteringVoice(NULL)
 {
-	m_bInitialized = false;
-	m_pXAudio2 = NULL;
-	m_pMasteringVoice = NULL;	
 }
 
 CAudioContext::~CAudioContext()
 {
-}
-
-bool CAudioContext::Initialize()
-{
-	if(m_bInitialized)
-		return true;
-
-	UINT32 flags = 0;
-
-	if(XAudio2Create(&m_pXAudio2, flags ) != S_OK)
-	{
-		CLog::Log(LOGERROR, "Failed to create XAudio2 object.");
-		return false;
-	}
-
-	if(m_pXAudio2->CreateMasteringVoice(&m_pMasteringVoice ) != S_OK)
- 	{
-		CLog::Log(LOGERROR, "Failed to create XAudio2 mastering voice.");
-		return false;
-	}
-
-	m_bInitialized = true;
-
-	return true;
-}
-
-IXAudio2* CAudioContext::GetXAudio2Device()
-{
-	return m_pXAudio2;
-}
-
-void CAudioContext::SetVolume(float fLevel)
-{
-	if(!m_bInitialized)
-		return;
-	
-	m_pMasteringVoice->SetVolume(fLevel);
-}
-
-float CAudioContext::GetVolume()
-{
-	float fVolume = 0;
-
-	m_pMasteringVoice->GetVolume(&fVolume);
-
-	return fVolume;
+  DeInitialize();
 }
 
 void CAudioContext::DeInitialize()
 {
-	if(m_pMasteringVoice)
-		m_pMasteringVoice->DestroyVoice();
-
-	if(m_pXAudio2)
-		m_pXAudio2->Release();
-
-	m_bInitialized = false;
+  if (m_pMasteringVoice)
+  {
+    m_pMasteringVoice->DestroyVoice();
+    m_pMasteringVoice = NULL;
+  }
+  SAFE_RELEASE(m_pXAudio2);
 }
 
-float CAudioContext::MilliBelsToVolume(int iMilliBel) // Convert milliBels (-6000 to 0) to XAudio2 volume
+bool CAudioContext::Initialize()
 {
-    // Convert milliBel to the corresponding float value in the range [0.0, 1.0] using a logarithmic scale
-    float fResult = pow(10.0f, static_cast<float>(iMilliBel) / 2000.0f); // 2000 is approximately log10(1000)
+  if (m_pMasteringVoice)
+    return true;
 
-    // Normalize the result to the [0.0, 1.0] range
-    fResult = (fResult - pow(10.0f, static_cast<float>(-6000) / 2000.0f)) /
-             (pow(10.0f, static_cast<float>(0) / 2000.0f) -
-              pow(10.0f, static_cast<float>(-6000) / 2000.0f));
-
-    return fResult;
+  if (FAILED(XAudio2Create(&m_pXAudio2, 0)))
+    return false;
+  if (FAILED(m_pXAudio2->CreateMasteringVoice(&m_pMasteringVoice)))
+  {
+    SAFE_RELEASE(m_pXAudio2);
+    return false;
+  }
+  return true;
 }
+
+long CAudioContext::GetVolumeMilliBels() const
+{
+  const CApplicationComponents& components = CServiceBroker::GetAppComponents();
+  const boost::shared_ptr<const CApplicationVolumeHandling> volume = components.GetComponent<CApplicationVolumeHandling>();
+  return volume->IsMuted() ? -6000 : static_cast<long>((volume->GetVolumeRatio() - 1.0f) * 6000);
+}
+
+float CAudioContext::MilliBelsToVolume(long volume) const
+{
+  return (powf(10.0f, volume / 2000.0f) - 0.001f) / 0.999f;
+}
+#else
+#include "platform/xbox/XBAudioConfig.h"
+
+CAudioContext::CAudioContext()
+{
+  m_pDirectSoundDevice = NULL;
+  m_pAC97Device = NULL;
+  m_iDevice = NONE;
+}
+
+bool CAudioContext::SetActiveDevice(const AUDIO_DEVICE& iDevice)
+{
+  if (m_iDevice == iDevice)
+    return true;
+
+  if (iDevice == DEFAULT_DEVICE)
+  {
+    bool audioOnAllSpeakers(false);
+    SetupSpeakerConfig(2, audioOnAllSpeakers);
+    return SetActiveDevice(DIRECTSOUND_DEVICE);
+  }
+
+  // remove current active device
+  RemoveActiveDevice();
+
+  m_iDevice = iDevice;
+  if (m_iDevice == DIRECTSOUND_DEVICE)
+  {
+    if (DirectSoundCreate(NULL, &m_pDirectSoundDevice, NULL) < 0)
+    {
+      CLog::Log(LOGERROR, "%s - Failed to create DirectSound device!", __FUNCTION__);
+      return false;
+    }
+  }
+  else if (m_iDevice == AC97_DEVICE)
+  {
+    if (Ac97CreateMediaObject(DSAC97_CHANNEL_DIGITAL, NULL, NULL, &m_pAC97Device) < 0)
+    {
+      CLog::Log(LOGERROR, "%s - Failed to create AC97 device!", __FUNCTION__);
+      return false;
+    }
+  }
+  return true;
+}
+
+void CAudioContext::RemoveActiveDevice()
+{
+  CServiceBroker::GetGUI()->GetAudioManager().DeInitialize();
+  m_iDevice = NONE;
+
+  if (m_pAC97Device)
+  {
+    m_pAC97Device->Release();
+    m_pAC97Device = NULL;
+  }
+  if (m_pDirectSoundDevice)
+  {
+    m_pDirectSoundDevice->Release();
+    m_pDirectSoundDevice = NULL;
+  }
+}
+
+void CAudioContext::SetupSpeakerConfig(int iChannels, bool& bAudioOnAllSpeakers, bool bIsMusic)
+{
+  bAudioOnAllSpeakers = false;
+
+  DWORD spconfig = DSSPEAKER_USE_DEFAULT;
+  if (CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH))
+  {
+    bool outputToAllSpeakers =
+        (bIsMusic && CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(CSettings::SETTING_MUSICPLAYER_OUTPUT_TO_ALL_SPEAKERS)) ||
+        (!bIsMusic && CMediaSettings::GetInstance().GetCurrentVideoSettings().m_OutputToAllSpeakers);
+    if (outputToAllSpeakers && g_audioConfig.GetAC3Enabled())
+    {
+      bAudioOnAllSpeakers = true;
+    }
+    else if (iChannels == 1)
+    {
+      spconfig = DSSPEAKER_MONO;
+    }
+    else if (outputToAllSpeakers)
+    {
+      // check if surround mode is allowed, if not then use normal stereo
+      spconfig = DSSPEAKER_STEREO;
+      if (XC_AUDIO_FLAGS_BASIC(XGetAudioFlags()) == XC_AUDIO_FLAGS_SURROUND)
+        spconfig = DSSPEAKER_SURROUND;
+    }
+    else if (iChannels == 2)
+    {
+      spconfig = DSSPEAKER_STEREO;
+    }
+  }
+  else
+  {
+    // check if surround mode is allowed, if not then use normal stereo
+    spconfig = DSSPEAKER_STEREO;
+    if (iChannels == 1)
+      spconfig = DSSPEAKER_MONO;
+    else if (XC_AUDIO_FLAGS_BASIC(XGetAudioFlags()) == XC_AUDIO_FLAGS_SURROUND)
+      spconfig = DSSPEAKER_SURROUND;
+  }
+
+  DWORD spconfig_old = DSSPEAKER_USE_DEFAULT;
+  if (m_pDirectSoundDevice)
+  {
+    m_pDirectSoundDevice->GetSpeakerConfig(&spconfig_old);
+    DWORD spconfig_default = XGetAudioFlags();
+    if (spconfig_old == spconfig_default)
+      spconfig_old = DSSPEAKER_USE_DEFAULT;
+  }
+
+  if (spconfig != spconfig_old)
+  {
+    // speaker config has changed, caller need to recreate it
+    RemoveActiveDevice();
+    DirectSoundOverrideSpeakerConfig(spconfig);
+  }
+}
+
+bool CAudioContext::IsAC3EncoderActive() const
+{
+  return g_audioConfig.GetAC3Enabled();
+}
+
+bool CAudioContext::GetMixBin(DSMIXBINVOLUMEPAIR* dsmbvp, int* MixBinCount, DWORD* dwChannelMask, int Type, int Channels)
+{
+  //3, 5, >6 channel are invalid XBOX wav formats thus can not be processed at this stage
+
+  if (Type == 0 || Type == DSMIXBINTYPE_DMO)
+  { // FL, FR, C, LFE, BL, BR, (FLC, FRC, BC, SL, SR, TC, TFL, TFC, TFR, TBL, TBC, TBR)
+    // This is the standard windows format, any channel can be left out, the channel mask indicate
+    // wich ones are present. Let's use the standard features for this.
+
+    *MixBinCount = 0;
+    if (*dwChannelMask == 0)
+    { // no channel mask specified, generate one
+      switch (Channels)
+      {
+        case 6:
+          *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER | SPEAKER_LOW_FREQUENCY | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT;
+          break;
+        case 5:
+          *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT;
+          break;
+        case 4:
+          *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT;
+          break;
+        case 3:
+          *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER;
+          break;
+        case 2:
+          *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT;
+          break;
+        case 1:
+          *dwChannelMask = SPEAKER_FRONT_CENTER;
+          break;
+      }
+    }
+    return true;
+  }
+
+  *MixBinCount = Channels;
+
+  if (Channels == 6) //Handle 6 channels.
+  {
+    *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER | SPEAKER_LOW_FREQUENCY | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT;
+
+    switch (Type)
+    {
+    case DSMIXBINTYPE_AAC:  //C, FL, FR, SL, SR, LFE
+      {
+        DSMIXBINVOLUMEPAIR dsm[6] =
+          {
+            {DSMIXBIN_FRONT_CENTER, 0},
+            {DSMIXBIN_FRONT_LEFT , 0},
+            {DSMIXBIN_FRONT_RIGHT, 0},
+            {DSMIXBIN_BACK_LEFT, 0},
+            {DSMIXBIN_BACK_RIGHT, 0},
+            {DSMIXBIN_LOW_FREQUENCY, 0}
+          };
+        memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+        return true;
+      }
+    case DSMIXBINTYPE_OGG:  //FL, C, FR, SL, SR, LFE
+      {
+        DSMIXBINVOLUMEPAIR dsm[6] =
+          {
+            {DSMIXBIN_FRONT_LEFT , 0},
+            {DSMIXBIN_FRONT_CENTER, 0},
+            {DSMIXBIN_FRONT_RIGHT, 0},
+            {DSMIXBIN_BACK_LEFT, 0},
+            {DSMIXBIN_BACK_RIGHT, 0},
+            {DSMIXBIN_LOW_FREQUENCY, 0}
+          };
+        memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+        return true;
+      }
+    case DSMIXBINTYPE_STANDARD:  //FL, FR, SL, SR, C, LFE
+      {
+        DSMIXBINVOLUMEPAIR dsm[6] =
+          {
+            {DSMIXBIN_FRONT_LEFT , 0},
+            {DSMIXBIN_FRONT_RIGHT, 0},
+            {DSMIXBIN_BACK_LEFT, 0},
+            {DSMIXBIN_BACK_RIGHT, 0},
+            {DSMIXBIN_FRONT_CENTER, 0},
+            {DSMIXBIN_LOW_FREQUENCY, 0}
+          };
+        memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+        return true;
+      }
+    }
+    //Didn't manage to get anything
+    CLog::Log(LOGERROR, "Invalid Mixbin type specified, reverting to standard");
+    GetMixBin(dsmbvp, MixBinCount, dwChannelMask, DSMIXBINTYPE_STANDARD, Channels);
+    return true;
+  }
+  else if (Channels == 4)
+  {
+    DSMIXBINVOLUMEPAIR dsm[4] = { DSMIXBINVOLUMEPAIRS_DEFAULT_4CHANNEL };
+    memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+    *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT;
+    return true;
+  }
+  else if (Channels == 2)
+  {
+    if ( Type == DSMIXBINTYPE_STEREOALL )
+    {
+      *MixBinCount = 8;
+      DSMIXBINVOLUMEPAIR dsm[8] =
+        {
+          {DSMIXBIN_FRONT_LEFT , 0},
+          {DSMIXBIN_FRONT_RIGHT, 0},
+          {DSMIXBIN_BACK_LEFT, 0},
+          {DSMIXBIN_BACK_RIGHT, 0},
+          // left and right both to center and LFE, but attenuate each 3dB first
+          // so they're the same level.
+          // attenuate the center another 3dB so that it is a total 6dB lower
+          // so that stereo effect is not lost.
+          {DSMIXBIN_LOW_FREQUENCY, -301},
+          {DSMIXBIN_LOW_FREQUENCY, -301},
+          {DSMIXBIN_FRONT_CENTER, -602},
+          {DSMIXBIN_FRONT_CENTER, -602}
+        };
+      memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+      *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_FRONT_CENTER | SPEAKER_LOW_FREQUENCY | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT;
+    }
+    else if (Type == DSMIXBINTYPE_STEREOLEFT)
+    {
+      *MixBinCount = 8;
+      DSMIXBINVOLUMEPAIR dsm[8] =
+        {
+          // left route to 4 channels
+          {DSMIXBIN_FRONT_LEFT , 0},
+          {DSMIXBIN_LOW_FREQUENCY, DSBVOLUME_MIN},
+          {DSMIXBIN_FRONT_RIGHT , 0},
+          {DSMIXBIN_LOW_FREQUENCY, DSBVOLUME_MIN},
+          {DSMIXBIN_BACK_LEFT, 0},
+          {DSMIXBIN_LOW_FREQUENCY, DSBVOLUME_MIN},
+          {DSMIXBIN_BACK_RIGHT, 0},
+          {DSMIXBIN_LOW_FREQUENCY, DSBVOLUME_MIN},
+        };
+      memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+      *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT;
+    }
+    else if (Type == DSMIXBINTYPE_STEREORIGHT)
+    {
+      *MixBinCount = 8;
+      DSMIXBINVOLUMEPAIR dsm[8] =
+        {
+          // right route to 4 channels
+          {DSMIXBIN_LOW_FREQUENCY, DSBVOLUME_MIN},
+          {DSMIXBIN_FRONT_LEFT , 0},
+          {DSMIXBIN_LOW_FREQUENCY, DSBVOLUME_MIN},
+          {DSMIXBIN_FRONT_RIGHT , 0},
+          {DSMIXBIN_LOW_FREQUENCY, DSBVOLUME_MIN},
+          {DSMIXBIN_BACK_LEFT, 0},
+          {DSMIXBIN_LOW_FREQUENCY, DSBVOLUME_MIN},
+          {DSMIXBIN_BACK_RIGHT, 0},
+        };
+      memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+      *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT | SPEAKER_BACK_LEFT | SPEAKER_BACK_RIGHT;
+    }
+    else
+    {
+      DSMIXBINVOLUMEPAIR dsm[2] = { DSMIXBINVOLUMEPAIRS_DEFAULT_STEREO };
+      memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+      *dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT;
+    }
+    return true;
+  }
+  else if (Channels == 1)
+  {
+    *MixBinCount = 2;
+    DSMIXBINVOLUMEPAIR dsm[2] = { DSMIXBINVOLUMEPAIRS_DEFAULT_MONO };
+    memcpy(dsmbvp, &dsm, sizeof(DSMIXBINVOLUMEPAIR)*(*MixBinCount));
+    *dwChannelMask = SPEAKER_FRONT_LEFT;
+    return true;
+  }
+  CLog::Log(LOGERROR, "Invalid Mixbin channels specified, get MixBins failed");
+  return false;
+}
+#endif

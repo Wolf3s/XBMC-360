@@ -41,7 +41,7 @@ static void ffmpeg_log_cb(void* ptr, int level, const char* fmt, va_list vl)
 	if (!len)
 		return;
 
-	int ourLevel = level <= AV_LOG_ERROR ? LOGERROR : level <= AV_LOG_WARNING ? LOGWARNING : LOGNOTICE;
+	int ourLevel = level <= AV_LOG_ERROR ? LOGERROR : level <= AV_LOG_WARNING ? LOGWARNING : LOGINFO;
 	CLog::Log(ourLevel, "ffmpeg: %s", line);
 }
 

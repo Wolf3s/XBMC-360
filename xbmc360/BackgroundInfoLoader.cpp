@@ -1,170 +1,147 @@
-//#include "system.h" // TODO
-#include "utils\log.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "BackgroundInfoLoader.h"
+
 #include "FileItem.h"
-#include "AdvancedSettings.h"
-#include "utils\SingleLock.h"
+#include "URL.h"
+#include "threads/Thread.h"
+#include "utils/log.h"
 
-using namespace std;
-
-#ifdef _XBOX
-#define ITEMS_PER_THREAD 10
-#else
-#define ITEMS_PER_THREAD 5
-#endif
-
-CBackgroundInfoLoader::CBackgroundInfoLoader(int nThreads)
-{
-	m_bStop = true;
-	m_pObserver = NULL;
-	m_pProgressCallback = NULL;
-	m_pVecItems = NULL;
-	m_nRequestedThreads = nThreads;
-	m_bStartCalled = false;
-	m_nActiveThreads = 0;
-}
+CBackgroundInfoLoader::CBackgroundInfoLoader() : m_pVecItems(NULL), m_bIsLoading(false), m_bStop(false), m_thread(NULL), m_pObserver(NULL), m_pProgressCallback(NULL) {}
 
 CBackgroundInfoLoader::~CBackgroundInfoLoader()
 {
-	StopThread();
+  StopThread();
 }
 
-void CBackgroundInfoLoader::SetNumOfWorkers(int nThreads)
+void CBackgroundInfoLoader::Reset()
 {
-	m_nRequestedThreads = nThreads;
+  m_pVecItems = NULL;
+  m_vecItems.clear();
+  m_bIsLoading = false;
 }
 
 void CBackgroundInfoLoader::Run()
 {
-	try
-	{
-		if (m_vecItems.size() > 0)
-		{
-			{
-				CSingleLock lock(m_lock);
-				if (!m_bStartCalled)
-				{
-					OnLoaderStart();
-					m_bStartCalled = true;
-				}
-			}
+  try
+  {
+    if (!m_vecItems.empty())
+    {
+      OnLoaderStart();
 
-			while (!m_bStop)
-			{
-				CSingleLock lock(m_lock);
-				CFileItemPtr pItem;
-				
-				vector<CFileItemPtr>::iterator iter = m_vecItems.begin();
-				if (iter != m_vecItems.end())
-				{
-					pItem = *iter;
-					m_vecItems.erase(iter);
-				}
+      // Stage 1: All "fast" stuff we have already cached
+      for (std::vector<CFileItemPtr>::const_iterator iter = m_vecItems.begin(); iter != m_vecItems.end(); ++iter)
+      {
+        const CFileItemPtr& pItem = *iter;
 
-				if (pItem == NULL)
-					break;
+        // Ask the callback if we should abort
+        if ((m_pProgressCallback && m_pProgressCallback->Abort()) || m_bStop)
+          break;
 
-				// Ask the callback if we should abort
-				if ((m_pProgressCallback && m_pProgressCallback->Abort()) || m_bStop)
-					break;
+        try
+        {
+          if (LoadItemCached(pItem.get()) && m_pObserver)
+            m_pObserver->OnItemLoaded(pItem.get());
+        }
+        catch (...)
+        {
+          CLog::Log(LOGERROR,
+                    "CBackgroundInfoLoader::LoadItemCached - Unhandled exception for item %s",
+                    CURL::GetRedacted(pItem->GetPath()).c_str());
+        }
+      }
 
-				lock.Leave();
-				
-				try
-				{
-					if (LoadItem(pItem.get()) && m_pObserver)
-						m_pObserver->OnItemLoaded(pItem.get());
-				}
-				catch (...)
-				{
-					CLog::Log(LOGERROR, "%s::LoadItem - Unhandled exception for item %s", __FUNCTION__, pItem->GetPath().c_str());
-				}
-			}
-		}
+      // Stage 2: All "slow" stuff that we need to lookup
+      for (std::vector<CFileItemPtr>::const_iterator iter = m_vecItems.begin(); iter != m_vecItems.end(); ++iter)
+      {
+        const CFileItemPtr& pItem = *iter;
 
-		CSingleLock lock(m_lock);
-		
-		if (m_nActiveThreads == 1)
-			OnLoaderFinish();
-		
-		m_nActiveThreads--;
-	}
-	catch (...)
-	{
-		m_nActiveThreads--;
-		CLog::Log(LOGERROR, "%s - Unhandled exception", __FUNCTION__);
-	}
+        // Ask the callback if we should abort
+        if ((m_pProgressCallback && m_pProgressCallback->Abort()) || m_bStop)
+          break;
+
+        try
+        {
+          if (LoadItemLookup(pItem.get()) && m_pObserver)
+            m_pObserver->OnItemLoaded(pItem.get());
+        }
+        catch (...)
+        {
+          CLog::Log(LOGERROR,
+                    "CBackgroundInfoLoader::LoadItemLookup - Unhandled exception for item %s",
+                    CURL::GetRedacted(pItem->GetPath()).c_str());
+        }
+      }
+    }
+
+    OnLoaderFinish();
+  }
+  catch (...)
+  {
+    CLog::Log(LOGERROR, "%s - Unhandled exception", __FUNCTION__);
+  }
+
+  Reset();
 }
 
 void CBackgroundInfoLoader::Load(CFileItemList& items)
 {
-	StopThread();
+  StopThread();
 
-	if (items.Size() == 0)
-		return;
-  
-	EnterCriticalSection(m_lock);
+  if (items.IsEmpty())
+    return;
 
-	for (int nItem=0; nItem < items.Size(); nItem++)
-		m_vecItems.push_back(items[nItem]);
+  CSingleLock lock(m_lock);
 
-	m_pVecItems = &items;
-	m_bStop = false;
-	m_bStartCalled = false;
+  for (int nItem=0; nItem < items.Size(); nItem++)
+    m_vecItems.push_back(items[nItem]);
 
-	int nThreads = m_nRequestedThreads;
-	if (nThreads == -1)
-		nThreads = (m_vecItems.size() / (ITEMS_PER_THREAD+1)) + 1;
+  m_pVecItems = &items;
+  m_bStop = false;
+  m_bIsLoading = true;
 
-//	if (nThreads > g_advancedSettings.m_bgInfoLoaderMaxThreads) // FIXME: Enforcing condition seems to cause issues
-		nThreads = g_advancedSettings.m_bgInfoLoaderMaxThreads;
-
-	m_nActiveThreads = nThreads;
-
-	for (int i=0; i < nThreads; i++)
-	{
-		CThread *pThread = new CThread(this); 
-		pThread->Create();
-		pThread->SetPriority(THREAD_PRIORITY_BELOW_NORMAL);
-		pThread->SetName("Background Loader");
-		m_workers.push_back(pThread);
-	}
-      
-	LeaveCriticalSection(m_lock);
+  m_thread = new CThread(this, "BackgroundLoader");
+  m_thread->Create();
+  m_thread->SetPriority(THREAD_PRIORITY_BELOW_NORMAL);
 }
 
 void CBackgroundInfoLoader::StopAsync()
 {
-	m_bStop = true;
+  m_bStop = true;
 }
+
 
 void CBackgroundInfoLoader::StopThread()
 {
-	StopAsync();
+  StopAsync();
 
-	for (int i=0; i<(int)m_workers.size(); i++)
-	{
-		m_workers[i]->StopThread();
-		delete m_workers[i];
-	}
-
-	m_workers.clear();
-	m_vecItems.clear();
-	m_pVecItems = NULL;
-	m_nActiveThreads = 0;
+  if (m_thread)
+  {
+    m_thread->StopThread();
+    delete m_thread;
+    m_thread = NULL;
+  }
+  Reset();
 }
 
 bool CBackgroundInfoLoader::IsLoading()
 {
-	return m_nActiveThreads > 0;
+  return m_bIsLoading;
 }
 
 void CBackgroundInfoLoader::SetObserver(IBackgroundLoaderObserver* pObserver)
 {
-	m_pObserver = pObserver;
+  m_pObserver = pObserver;
 }
 
 void CBackgroundInfoLoader::SetProgressCallback(IProgressCallback* pCallback)
 {
-	m_pProgressCallback = pCallback;
+  m_pProgressCallback = pCallback;
 }
+

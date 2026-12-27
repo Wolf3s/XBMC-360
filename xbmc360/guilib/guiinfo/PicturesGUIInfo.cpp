@@ -1,0 +1,264 @@
+/*
+ *  Copyright (C) 2012-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "guilib/guiinfo/PicturesGUIInfo.h"
+
+#include "FileItem.h"
+#include "ServiceBroker.h"
+#include "URL.h"
+#include "guilib/GUIComponent.h"
+#include "guilib/GUIWindowManager.h"
+#include "guilib/guiinfo/GUIInfo.h"
+#include "guilib/guiinfo/GUIInfoLabels.h"
+#include "pictures/SlideShowDelegator.h"
+#include "pictures/PictureInfoTag.h"
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
+#include "utils/log.h"
+
+#include <map>
+#include <boost/move/make_unique.hpp>
+
+using namespace KODI::GUILIB::GUIINFO;
+
+std::map<int, int> create_listitem2slideshow_map()
+{
+  std::map<int, int> m;
+  m.insert(std::make_pair(LISTITEM_PICTURE_RESOLUTION, SLIDESHOW_RESOLUTION));
+  m.insert(std::make_pair(LISTITEM_PICTURE_LONGDATE, SLIDESHOW_EXIF_LONG_DATE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_LONGDATETIME, SLIDESHOW_EXIF_LONG_DATE_TIME));
+  m.insert(std::make_pair(LISTITEM_PICTURE_DATE, SLIDESHOW_EXIF_DATE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_DATETIME, SLIDESHOW_EXIF_DATE_TIME));
+  m.insert(std::make_pair(LISTITEM_PICTURE_COMMENT, SLIDESHOW_COMMENT));
+  m.insert(std::make_pair(LISTITEM_PICTURE_CAPTION, SLIDESHOW_IPTC_CAPTION));
+  m.insert(std::make_pair(LISTITEM_PICTURE_DESC, SLIDESHOW_EXIF_DESCRIPTION));
+  m.insert(std::make_pair(LISTITEM_PICTURE_KEYWORDS, SLIDESHOW_IPTC_KEYWORDS));
+  m.insert(std::make_pair(LISTITEM_PICTURE_CAM_MAKE, SLIDESHOW_EXIF_CAMERA_MAKE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_CAM_MODEL, SLIDESHOW_EXIF_CAMERA_MODEL));
+  m.insert(std::make_pair(LISTITEM_PICTURE_APERTURE, SLIDESHOW_EXIF_APERTURE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_FOCAL_LEN, SLIDESHOW_EXIF_FOCAL_LENGTH));
+  m.insert(std::make_pair(LISTITEM_PICTURE_FOCUS_DIST, SLIDESHOW_EXIF_FOCUS_DIST));
+  m.insert(std::make_pair(LISTITEM_PICTURE_EXP_MODE, SLIDESHOW_EXIF_EXPOSURE_MODE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_EXP_TIME, SLIDESHOW_EXIF_EXPOSURE_TIME));
+  m.insert(std::make_pair(LISTITEM_PICTURE_ISO, SLIDESHOW_EXIF_ISO_EQUIV));
+  m.insert(std::make_pair(LISTITEM_PICTURE_AUTHOR, SLIDESHOW_IPTC_AUTHOR));
+  m.insert(std::make_pair(LISTITEM_PICTURE_BYLINE, SLIDESHOW_IPTC_BYLINE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_BYLINE_TITLE, SLIDESHOW_IPTC_BYLINE_TITLE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_CATEGORY, SLIDESHOW_IPTC_CATEGORY));
+  m.insert(std::make_pair(LISTITEM_PICTURE_CCD_WIDTH, SLIDESHOW_EXIF_CCD_WIDTH));
+  m.insert(std::make_pair(LISTITEM_PICTURE_CITY, SLIDESHOW_IPTC_CITY));
+  m.insert(std::make_pair(LISTITEM_PICTURE_URGENCY, SLIDESHOW_IPTC_URGENCY));
+  m.insert(std::make_pair(LISTITEM_PICTURE_COPYRIGHT_NOTICE, SLIDESHOW_IPTC_COPYRIGHT_NOTICE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_COUNTRY, SLIDESHOW_IPTC_COUNTRY));
+  m.insert(std::make_pair(LISTITEM_PICTURE_COUNTRY_CODE, SLIDESHOW_IPTC_COUNTRY_CODE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_CREDIT, SLIDESHOW_IPTC_CREDIT));
+  m.insert(std::make_pair(LISTITEM_PICTURE_IPTCDATE, SLIDESHOW_IPTC_DATE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_DIGITAL_ZOOM, SLIDESHOW_EXIF_DIGITAL_ZOOM));
+  m.insert(std::make_pair(LISTITEM_PICTURE_EXPOSURE, SLIDESHOW_EXIF_EXPOSURE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_EXPOSURE_BIAS, SLIDESHOW_EXIF_EXPOSURE_BIAS));
+  m.insert(std::make_pair(LISTITEM_PICTURE_FLASH_USED, SLIDESHOW_EXIF_FLASH_USED));
+  m.insert(std::make_pair(LISTITEM_PICTURE_HEADLINE, SLIDESHOW_IPTC_HEADLINE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_COLOUR, SLIDESHOW_COLOUR));
+  m.insert(std::make_pair(LISTITEM_PICTURE_LIGHT_SOURCE, SLIDESHOW_EXIF_LIGHT_SOURCE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_METERING_MODE, SLIDESHOW_EXIF_METERING_MODE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_OBJECT_NAME, SLIDESHOW_IPTC_OBJECT_NAME));
+  m.insert(std::make_pair(LISTITEM_PICTURE_ORIENTATION, SLIDESHOW_EXIF_ORIENTATION));
+  m.insert(std::make_pair(LISTITEM_PICTURE_PROCESS, SLIDESHOW_PROCESS));
+  m.insert(std::make_pair(LISTITEM_PICTURE_REF_SERVICE, SLIDESHOW_IPTC_REF_SERVICE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_SOURCE, SLIDESHOW_IPTC_SOURCE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_SPEC_INSTR, SLIDESHOW_IPTC_SPEC_INSTR));
+  m.insert(std::make_pair(LISTITEM_PICTURE_STATE, SLIDESHOW_IPTC_STATE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_SUP_CATEGORIES, SLIDESHOW_IPTC_SUP_CATEGORIES));
+  m.insert(std::make_pair(LISTITEM_PICTURE_TX_REFERENCE, SLIDESHOW_IPTC_TX_REFERENCE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_WHITE_BALANCE, SLIDESHOW_EXIF_WHITE_BALANCE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_IMAGETYPE, SLIDESHOW_IPTC_IMAGETYPE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_SUBLOCATION, SLIDESHOW_IPTC_SUBLOCATION));
+  m.insert(std::make_pair(LISTITEM_PICTURE_TIMECREATED, SLIDESHOW_IPTC_TIMECREATED));
+  m.insert(std::make_pair(LISTITEM_PICTURE_GPS_LAT, SLIDESHOW_EXIF_GPS_LATITUDE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_GPS_LON, SLIDESHOW_EXIF_GPS_LONGITUDE));
+  m.insert(std::make_pair(LISTITEM_PICTURE_GPS_ALT, SLIDESHOW_EXIF_GPS_ALTITUDE));
+  return m;
+}
+
+static const std::map<int, int> listitem2slideshow_map = create_listitem2slideshow_map();
+
+CPicturesGUIInfo::CPicturesGUIInfo() {}
+
+CPicturesGUIInfo::~CPicturesGUIInfo() {}
+
+void CPicturesGUIInfo::SetCurrentSlide(CFileItem *item)
+{
+  if (m_currentSlide && item && m_currentSlide->GetPath() == item->GetPath())
+    return;
+
+  if (item)
+  {
+    if (item->HasPictureInfoTag()) // Note: item may also be a video
+    {
+      CPictureInfoTag* tag = item->GetPictureInfoTag();
+      if (!tag->Loaded()) // If picture metadata has not been loaded yet, load it now
+        tag->Load(item->GetPath());
+    }
+    m_currentSlide = boost::movelib::make_unique<CFileItem>(*item);
+  }
+  else if (m_currentSlide)
+  {
+    m_currentSlide.reset();
+  }
+}
+
+const CFileItem* CPicturesGUIInfo::GetCurrentSlide() const
+{
+  return m_currentSlide.get();
+}
+
+bool CPicturesGUIInfo::InitCurrentItem(CFileItem *item)
+{
+  return false;
+}
+
+bool CPicturesGUIInfo::GetLabel(std::string& value, const CFileItem *item, int contextWindow, const CGUIInfo &info, std::string *fallback) const
+{
+  if (item->IsPicture() && info.m_info >= LISTITEM_PICTURE_START && info.m_info <= LISTITEM_PICTURE_END)
+  {
+    ///////////////////////////////////////////////////////////////////////////////////////////////
+    // LISTITEM_*
+    ///////////////////////////////////////////////////////////////////////////////////////////////
+    const std::map<int, int>::const_iterator &it = listitem2slideshow_map.find(info.m_info);
+    if (it != listitem2slideshow_map.end())
+    {
+      if (item->HasPictureInfoTag())
+      {
+        value = item->GetPictureInfoTag()->GetInfo(it->second);
+        return true;
+      }
+    }
+    else
+    {
+      CLog::Log(LOGERROR,
+                "CPicturesGUIInfo::GetLabel - cannot map LISTITEM (%i) to SLIDESHOW label!",
+                info.m_info);
+      return false;
+    }
+  }
+  else if (m_currentSlide && info.m_info >= SLIDESHOW_LABELS_START && info.m_info <= SLIDESHOW_LABELS_END)
+  {
+    ///////////////////////////////////////////////////////////////////////////////////////////////
+    // SLIDESHOW_*
+    ///////////////////////////////////////////////////////////////////////////////////////////////
+    switch (info.m_info)
+    {
+      case SLIDESHOW_FILE_NAME:
+      {
+        value = URIUtils::GetFileName(m_currentSlide->GetPath());
+        return true;
+      }
+      case SLIDESHOW_FILE_PATH:
+      {
+        const std::string path = URIUtils::GetDirectory(m_currentSlide->GetPath());
+        value = CURL(path).GetWithoutUserDetails();
+        return true;
+      }
+      case SLIDESHOW_FILE_SIZE:
+      {
+        if (!m_currentSlide->m_bIsFolder || m_currentSlide->m_dwSize)
+        {
+          value = StringUtils::SizeToString(m_currentSlide->m_dwSize);
+          return true;
+        }
+        break;
+      }
+      case SLIDESHOW_FILE_DATE:
+      {
+        if (m_currentSlide->m_dateTime.IsValid())
+        {
+          value = m_currentSlide->m_dateTime.GetAsLocalizedDate();
+          return true;
+        }
+        break;
+      }
+      case SLIDESHOW_INDEX:
+      {
+        CSlideShowDelegator& slideshow = CServiceBroker::GetSlideShowDelegator();
+        if (slideshow.NumSlides() > 0)
+        {
+          value = StringUtils::Format("%i/%i", slideshow.CurrentSlide(), slideshow.NumSlides());
+          return true;
+        }
+        break;
+      }
+      default:
+      {
+        value = m_currentSlide->GetPictureInfoTag()->GetInfo(info.m_info);
+        return true;
+      }
+    }
+  }
+
+  if (item->IsPicture())
+  {
+    /////////////////////////////////////////////////////////////////////////////////////////////////
+    // LISTITEM_*
+    /////////////////////////////////////////////////////////////////////////////////////////////////
+    switch (info.m_info)
+    {
+      case LISTITEM_PICTURE_PATH:
+      {
+        if (!(item->IsZIP() || item->IsRAR() || item->IsCBZ() || item->IsCBR()))
+        {
+          value = item->GetPath();
+          return true;
+        }
+        break;
+      }
+    }
+  }
+
+  return false;
+}
+
+bool CPicturesGUIInfo::GetInt(int& value, const CGUIListItem *gitem, int contextWindow, const CGUIInfo &info) const
+{
+  return false;
+}
+
+bool CPicturesGUIInfo::GetBool(bool& value, const CGUIListItem *gitem, int contextWindow, const CGUIInfo &info) const
+{
+  switch (info.m_info)
+  {
+    ///////////////////////////////////////////////////////////////////////////////////////////////
+    // SLIDESHOW_*
+    ///////////////////////////////////////////////////////////////////////////////////////////////
+    case SLIDESHOW_ISPAUSED:
+    {
+      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
+      value = slideShow.IsPaused();
+      return true;
+    }
+    case SLIDESHOW_ISRANDOM:
+    {
+      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
+      value = slideShow.IsShuffled();
+      return true;
+    }
+    case SLIDESHOW_ISACTIVE:
+    {
+      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
+      value = slideShow.InSlideShow();
+      return true;
+    }
+    case SLIDESHOW_ISVIDEO:
+    {
+      CSlideShowDelegator& slideShow = CServiceBroker::GetSlideShowDelegator();
+      value = slideShow.GetCurrentSlide() && slideShow.GetCurrentSlide()->IsVideo();
+      return true;
+    }
+  }
+
+  return false;
+}

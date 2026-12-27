@@ -1,7 +1,7 @@
 #pragma once
 
 #include "cores\IPlayer.h"
-#include "utils\Thread.h"
+#include "threads/Thread.h"
 #include "AudioDecoder.h"
 // CHANGED: Removed #include "cores/ssrc.h" - resampler not used, XAudio2 handles output natively
 
@@ -18,35 +18,36 @@ public:
 	virtual bool OpenFile(const CFileItem& file, const CPlayerOptions &options);
 	virtual bool QueueNextFile(const CFileItem &file);
 	virtual void OnNothingToQueueNotify();
-	virtual bool CloseFile()       { return CloseFileInternal(true); }
+	virtual bool CloseFile(bool reopen = false)       { return CloseFileInternal(true); }
 	virtual bool CloseFileInternal(bool bAudioDevice = true);
 	virtual bool IsPlaying() const { return m_bIsPlaying; }
 	virtual void Pause();
 	virtual bool IsPaused() const { return m_bPaused; }
 	virtual bool HasVideo() const { return false; }
 	virtual bool HasAudio() const { return true; }
-	virtual bool CanSeek();
-	virtual void Seek(bool bPlus = true, bool bLargeStep = false);
+	virtual bool CanSeek() const;
+	virtual void Seek(bool bPlus = true, bool bLargeStep = false, bool bChapterOverride = false);
 	virtual void SeekPercentage(float fPercent = 0.0f); 
-	virtual float GetPercentage();
-	virtual void SetVolume(long nVolume);
+	virtual float GetPercentage() const;
+	virtual void SetVolume(float volume);
+	virtual void SetMute(bool mute);
 	virtual void SetDynamicRangeCompression(long drc);
-	virtual void GetAudioInfo( CStdString& strAudioInfo) {}
-	virtual void GetVideoInfo( CStdString& strVideoInfo) {}
-	virtual void GetGeneralInfo( CStdString& strVideoInfo) {}
+	virtual void GetAudioInfo( std::string& strAudioInfo) {}
+	virtual void GetVideoInfo( std::string& strVideoInfo) {}
+	virtual void GetGeneralInfo( std::string& strVideoInfo) {}
 	virtual void Update(bool bPauseDrawing = false) {}
 	virtual void GetVideoRect(RECT& SrcRect, RECT& DestRect){}
 	virtual void GetVideoAspectRatio(float& fAR) {}
 	virtual void ToFFRW(int iSpeed = 0);
 	virtual int GetCacheLevel() const;
-	virtual int GetTotalTime();
-	__int64 GetTotalTime64();
+	virtual int64_t GetTotalTime() const;
+	__int64 GetTotalTime64() const;
 	virtual int GetAudioBitrate();
 	virtual int GetChannels();
 	virtual int GetBitsPerSample();
 	virtual int GetSampleRate();
-	virtual CStdString GetAudioCodecName();
-	virtual __int64 GetTime();
+	virtual std::string GetAudioCodecName();
+	virtual __int64 GetTime() const;
 	virtual void ResetTime();
 	virtual void SeekTime(__int64 iTime = 0);
 

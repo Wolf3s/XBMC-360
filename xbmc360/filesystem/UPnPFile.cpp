@@ -1,90 +1,71 @@
 /*
- *      Copyright (C) 2011 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2011-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
 #include "UPnPFile.h"
-#include "UPnPDirectory.h"
+
 #include "FileFactory.h"
-#include "..\FileItem.h"
-#include "..\utils\Log.h"
-#include "..\URL.h"
+#include "FileItem.h"
+#include "UPnPDirectory.h"
+#include "URL.h"
 
 using namespace XFILE;
 
-CUPnPFile::CUPnPFile()
-{
-}
+CUPnPFile::CUPnPFile() {}
 
-CUPnPFile::~CUPnPFile()
-{
-}
+CUPnPFile::~CUPnPFile() {}
 
 bool CUPnPFile::Open(const CURL& url)
 {
-    CFileItem item;
-    if (CUPnPDirectory::GetResource(url, item))
+  CFileItem item_new;
+  if (CUPnPDirectory::GetResource(url, item_new))
+  {
+    //CLog::Log(LOGDEBUG,"FileUPnP - file redirect to %s.", item_new.GetPath().c_str());
+    IFile *pNewImp = CFileFactory::CreateLoader(item_new.GetPath());
+    CURL *pNewUrl = new CURL(item_new.GetPath());
+    if (pNewImp)
     {
-        CLog::Log(LOGDEBUG, "CUPnPFile::Open - redirect to %s", item.m_strPath.c_str());
-
-        IFile *pNewImp = CFileFactory::CreateLoader(item.m_strPath);
-        CURL *pNewUrl = new CURL(item.m_strPath);
-
-        if (pNewImp)
-            throw new CRedirectException(pNewImp, pNewUrl);
-
-        delete pNewUrl;
+      throw new CRedirectException(pNewImp, pNewUrl);
     }
-
-    CLog::Log(LOGERROR, "CUPnPFile::Open - failed to get resource for %s", url.Get().c_str());
-    return false;
+    delete pNewUrl;
+  }
+  return false;
 }
 
 int CUPnPFile::Stat(const CURL& url, struct __stat64* buffer)
 {
-    CFileItem item;
-    if (CUPnPDirectory::GetResource(url, item))
+  CFileItem item_new;
+  if (CUPnPDirectory::GetResource(url, item_new))
+  {
+    //CLog::Log(LOGDEBUG,"FileUPnP - file redirect to %s.", item_new.GetPath().c_str());
+    IFile *pNewImp = CFileFactory::CreateLoader(item_new.GetPath());
+    CURL *pNewUrl = new CURL(item_new.GetPath());
+    if (pNewImp)
     {
-        IFile *pNewImp = CFileFactory::CreateLoader(item.m_strPath);
-        CURL *pNewUrl = new CURL(item.m_strPath);
-
-        if (pNewImp)
-            throw new CRedirectException(pNewImp, pNewUrl);
-
-        delete pNewUrl;
+      throw new CRedirectException(pNewImp, pNewUrl);
     }
-
-    return -1;
+    delete pNewUrl;
+  }
+  return -1;
 }
 
 bool CUPnPFile::Exists(const CURL& url)
 {
-    CFileItem item;
-    if (CUPnPDirectory::GetResource(url, item))
+  CFileItem item_new;
+  if (CUPnPDirectory::GetResource(url, item_new))
+  {
+    //CLog::Log(LOGDEBUG,"FileUPnP - file redirect to %s.", item_new.GetPath().c_str());
+    IFile *pNewImp = CFileFactory::CreateLoader(item_new.GetPath());
+    CURL *pNewUrl = new CURL(item_new.GetPath());
+    if (pNewImp)
     {
-        IFile *pNewImp = CFileFactory::CreateLoader(item.m_strPath);
-        CURL *pNewUrl = new CURL(item.m_strPath);
-
-        if (pNewImp)
-            throw new CRedirectException(pNewImp, pNewUrl);
-
-        delete pNewUrl;
+      throw new CRedirectException(pNewImp, pNewUrl);
     }
-
-    return false;
+    delete pNewUrl;
+  }
+  return false;
 }

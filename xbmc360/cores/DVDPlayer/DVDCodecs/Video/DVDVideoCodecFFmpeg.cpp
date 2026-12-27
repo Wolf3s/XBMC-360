@@ -4,7 +4,6 @@
 #include "..\..\DVDStreamInfo.h"
 #include "..\..\DVDClock.h"
 #include "..\..\DVDCodecs/DVDCodecs.h"
-#include "AdvancedSettings.h"
 
 extern "C" 
 {
@@ -56,7 +55,7 @@ bool CDVDVideoCodecFFmpeg::Open(CDVDStreamInfo &hints, CDVDCodecOptions &options
 		    return false;
 	}
 
-	CLog::Log(LOGNOTICE,"CDVDVideoCodecFFmpeg::Open() Using codec: %s",pCodec->long_name ? pCodec->long_name : pCodec->name);
+	CLog::Log(LOGINFO,"CDVDVideoCodecFFmpeg::Open() Using codec: %s",pCodec->long_name ? pCodec->long_name : pCodec->name);
 
 	m_pCodecContext = avcodec_alloc_context3(pCodec);
 
@@ -129,7 +128,7 @@ bool CDVDVideoCodecFFmpeg::Open(CDVDStreamInfo &hints, CDVDCodecOptions &options
 	
 	m_hasFrameNext = false;
 
-	CLog::Log(LOGNOTICE,"CDVDVideoCodecFFmpeg::Open() threads: %d, frame threading: %s",
+	CLog::Log(LOGINFO,"CDVDVideoCodecFFmpeg::Open() threads: %d, frame threading: %s",
 		m_pCodecContext->thread_count, (pCodec->capabilities & AV_CODEC_CAP_FRAME_THREADS) ? "yes" : "no");
 
 	if(pCodec->name)

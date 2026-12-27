@@ -1,5 +1,4 @@
 #include "NullSound.h"
-#include "Application.h"
 #include "utils\Log.h"
 #include "utils\TimeUtils.h"
 
@@ -22,7 +21,7 @@ CNullSound::CNullSound(IAudioCallback* pCallback, int iChannels, unsigned int ui
 	m_timePerPacket = 1.0f / (float)(iChannels*(uiBitsPerSample/8) * uiSamplesPerSec);
 	m_packetsSent = 0;
 	m_paused = 0;
-	m_lastUpdate = CTimeUtils::GetTimeMS();
+	m_lastUpdate = GetTickCount();
 }
 
 //***********************************************************************************************
@@ -44,7 +43,7 @@ HRESULT CNullSound::Deinitialize()
 
 void CNullSound::Flush()
 {
-	m_lastUpdate = CTimeUtils::GetTimeMS();
+	m_lastUpdate = GetTickCount();
 	m_packetsSent = 0;
 	Pause();
 }
@@ -180,7 +179,7 @@ void CNullSound::SwitchChannels(int iAudioStream, bool bAudioOnAllSpeakers)
 
 void CNullSound::Update()
 {
-	long currentTime = CTimeUtils::GetTimeMS();
+	long currentTime = GetTickCount();
 	long deltaTime = (currentTime - m_lastUpdate);
 
 	if(m_paused)

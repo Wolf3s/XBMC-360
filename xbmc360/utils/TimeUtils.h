@@ -1,8 +1,18 @@
-#ifndef H_CTIMEUTILS
-#define H_CTIMEUTILS
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#pragma once
 
 #include <stdint.h>
+#include <string>
 #include <time.h>
+
+class CDateTime;
 
 int64_t CurrentHostCounter(void);
 int64_t CurrentHostFrequency(void);
@@ -10,14 +20,27 @@ int64_t CurrentHostFrequency(void);
 class CTimeUtils
 {
 public:
-	static void UpdateFrameTime(); // Update the frame time.  Not threadsafe
-	static unsigned int GetFrameTime(); // Returns the frame time in MS.  Not threadsafe
-	static unsigned int GetTimeMS();
-	static DWORD timeGetTime(); // Missing from Xbox 360 XDK
+
+  /*!
+   * @brief Update the time frame
+   * @note Not threadsafe
+   */
+  static void UpdateFrameTime();
+
+  /*!
+   * @brief Returns the frame time in MS
+   * @note Not threadsafe
+   */
+  static unsigned int GetFrameTime();
+  static CDateTime GetLocalTime(time_t time);
+
+  /*!
+   * @brief Returns a time string without seconds, i.e: HH:MM
+   * @param hhmmss Time string in the format HH:MM:SS
+  */
+  static std::string WithoutSeconds(const std::string& hhmmss);
 
 private:
-	static unsigned int frameTime;
+  static unsigned int frameTime;
 };
-
-#endif //H_CTIMEUTILS
 

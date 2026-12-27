@@ -1,398 +1,440 @@
-#include "include.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "GUIListItem.h"
+
 #include "GUIListItemLayout.h"
-#include "utils\Archive.h"
-#include "utils\Variant.h"
+#include "utils/Archive.h"
+#include "utils/CharsetConverter.h"
+#include "utils/StringUtils.h"
+#include "utils/Variant.h"
+
+#include <utility>
+
+bool CGUIListItem::icompare::operator()(const std::string &s1, const std::string &s2) const
+{
+  return StringUtils::CompareNoCase(s1, s2) < 0;
+}
 
 CGUIListItem::CGUIListItem(const CGUIListItem& item)
 {
-	m_layout = NULL;
-	m_focusedLayout = NULL;
-	*this = item;
-
-	SetInvalid();
+  *this = item;
+  SetInvalid();
 }
 
 CGUIListItem::CGUIListItem(void)
 {
-	m_bIsFolder = false;
-	m_strLabel2 = "";
-	m_strLabel = "";
-	m_bSelected = false;
-	m_strIcon = "";
-	m_strThumbnailImage = "";
-	m_overlayIcon = ICON_OVERLAY_NONE;
-	m_layout = NULL;
-	m_focusedLayout = NULL;
+  m_bIsFolder = false;
+  m_bSelected = false;
+  m_overlayIcon = ICON_OVERLAY_NONE;
+  m_currentItem = 1;
 }
 
-CGUIListItem::CGUIListItem(const CStdString& strLabel)
+CGUIListItem::CGUIListItem(const std::string& strLabel):
+  m_strLabel(strLabel)
 {
-	m_bIsFolder = false;
-	m_strLabel2 = "";
-	m_strLabel = strLabel;
-	m_sortLabel = strLabel;
-	m_bSelected = false;
-	m_strIcon = "";
-	m_strThumbnailImage = "";
-	m_overlayIcon = ICON_OVERLAY_NONE;
-	m_layout = NULL;
-	m_focusedLayout = NULL;
+  m_bIsFolder = false;
+  SetSortLabel(strLabel);
+  m_bSelected = false;
+  m_overlayIcon = ICON_OVERLAY_NONE;
+  m_currentItem = 1;
 }
 
 CGUIListItem::~CGUIListItem(void)
 {
-	FreeMemory();
+  FreeMemory();
 }
 
-void CGUIListItem::SetLabel(const CStdString& strLabel)
+void CGUIListItem::SetLabel(const std::string& strLabel)
 {
-	if (m_strLabel == strLabel)
-		return;
-
-	m_strLabel = strLabel;
-
-	if (m_sortLabel.IsEmpty())
-		m_sortLabel = strLabel;
-
-	SetInvalid();
+  if (m_strLabel == strLabel)
+    return;
+  m_strLabel = strLabel;
+  if (m_sortLabel.empty())
+    SetSortLabel(strLabel);
+  SetInvalid();
 }
 
-const CStdString& CGUIListItem::GetLabel() const
+const std::string& CGUIListItem::GetLabel() const
 {
-	return m_strLabel;
+  return m_strLabel;
 }
 
-void CGUIListItem::SetLabel2(const CStdString& strLabel2)
+
+void CGUIListItem::SetLabel2(const std::string& strLabel2)
 {
-	if (m_strLabel2 == strLabel2)
-		return;
-
-	m_strLabel2 = strLabel2;
-
-	SetInvalid();
+  if (m_strLabel2 == strLabel2)
+    return;
+  m_strLabel2 = strLabel2;
+  SetInvalid();
 }
 
-const CStdString& CGUIListItem::GetLabel2() const
+const std::string& CGUIListItem::GetLabel2() const
 {
-	return m_strLabel2;
+  return m_strLabel2;
 }
 
-void CGUIListItem::SetSortLabel(const CStdString &label)
+void CGUIListItem::SetSortLabel(const std::string &label)
 {
-	m_sortLabel = label;
-	// No need to invalidate - This is never shown in the UI
+  g_charsetConverter.utf8ToW(label, m_sortLabel, false);
+  // no need to invalidate - this is never shown in the UI
 }
 
-const CStdString& CGUIListItem::GetSortLabel() const
+void CGUIListItem::SetSortLabel(const std::wstring &label)
 {
-	return m_sortLabel;
+  m_sortLabel = label;
 }
 
-void CGUIListItem::SetThumbnailImage(const CStdString& strThumbnail)
+const std::wstring& CGUIListItem::GetSortLabel() const
 {
-	if (m_strThumbnailImage == strThumbnail)
-		return;
-
-	m_strThumbnailImage = strThumbnail;
-	SetInvalid();
+  return m_sortLabel;
 }
 
-const CStdString& CGUIListItem::GetThumbnailImage() const
+void CGUIListItem::SetArt(const std::string &type, const std::string &url)
 {
-	return m_strThumbnailImage;
+  ArtMap::iterator i = m_art.find(type);
+  if (i == m_art.end() || i->second != url)
+  {
+    m_art[type] = url;
+    SetInvalid();
+  }
 }
 
-void CGUIListItem::SetIconImage(const CStdString& strIcon)
+void CGUIListItem::SetArt(const ArtMap &art)
 {
-	if (m_strIcon == strIcon)
-		return;
-
-	m_strIcon = strIcon;
-	SetInvalid();
+  m_art = art;
+  SetInvalid();
 }
 
-const CStdString& CGUIListItem::GetIconImage() const
+void CGUIListItem::SetArtFallback(const std::string &from, const std::string &to)
 {
-	return m_strIcon;
+  m_artFallbacks[from] = to;
 }
 
-void CGUIListItem::SetOverlayImage(GUIIconOverlay icon, bool bOnOff)
+void CGUIListItem::ClearArt()
 {
-	GUIIconOverlay newIcon = (bOnOff) ? GUIIconOverlay((int)(icon)+1) : icon;
-
-	if (m_overlayIcon == newIcon)
-		return;
-
-	m_overlayIcon = newIcon;
-	SetInvalid();
+  m_art.clear();
+  m_artFallbacks.clear();
+  SetProperty("libraryartfilled", false);
 }
 
-CStdString CGUIListItem::GetOverlayImage() const // TODO: Remove the ones not required!
+void CGUIListItem::AppendArt(const ArtMap &art, const std::string &prefix)
 {
-	switch (m_overlayIcon)
-	{
-		case ICON_OVERLAY_RAR:
-			return "OverlayRAR.png";
-		case ICON_OVERLAY_ZIP:
-			return "OverlayZIP.png";
-		case ICON_OVERLAY_TRAINED:
-			return "OverlayTrained.png";
-		case ICON_OVERLAY_HAS_TRAINER:
-			return "OverlayHasTrainer.png";
-		case ICON_OVERLAY_LOCKED:
-			return "OverlayLocked.png";
-		case ICON_OVERLAY_UNWATCHED:
-			return "OverlayUnwatched.png";
-		case ICON_OVERLAY_WATCHED:
-			return "OverlayWatched.png";
-		case ICON_OVERLAY_HD:
-			return "OverlayHD.png";
-		default:
-			return "";
-	}
+  for (ArtMap::const_iterator i = art.begin(); i != art.end(); ++i)
+    SetArt(prefix.empty() ? i->first : prefix + '.' + i->first, i->second);
+}
+
+std::string CGUIListItem::GetArt(const std::string &type) const
+{
+  ArtMap::const_iterator i = m_art.find(type);
+  if (i != m_art.end())
+    return i->second;
+  i = m_artFallbacks.find(type);
+  if (i != m_artFallbacks.end())
+  {
+    ArtMap::const_iterator j = m_art.find(i->second);
+    if (j != m_art.end())
+      return j->second;
+  }
+  return "";
+}
+
+const CGUIListItem::ArtMap &CGUIListItem::GetArt() const
+{
+  return m_art;
+}
+
+bool CGUIListItem::HasArt(const std::string &type) const
+{
+  return !GetArt(type).empty();
+}
+
+void CGUIListItem::SetOverlayImage(GUIIconOverlay icon)
+{
+  if (m_overlayIcon == icon)
+    return;
+  m_overlayIcon = icon;
+  SetInvalid();
+}
+
+std::string CGUIListItem::GetOverlayImage() const
+{
+  switch (m_overlayIcon)
+  {
+  case ICON_OVERLAY_RAR:
+    return "OverlayRAR.png";
+  case ICON_OVERLAY_ZIP:
+    return "OverlayZIP.png";
+  case ICON_OVERLAY_LOCKED:
+    return "OverlayLocked.png";
+  case ICON_OVERLAY_UNWATCHED:
+    return "OverlayUnwatched.png";
+  case ICON_OVERLAY_WATCHED:
+    return "OverlayWatched.png";
+  case ICON_OVERLAY_HD:
+    return "OverlayHD.png";
+  default:
+    return "";
+  }
 }
 
 void CGUIListItem::Select(bool bOnOff)
 {
-	m_bSelected = bOnOff;
-}
-
-bool CGUIListItem::HasIcon() const
-{
-	return (m_strIcon.size() != 0);
-}
-
-
-bool CGUIListItem::HasThumbnail() const
-{
-	return (m_strThumbnailImage.size() != 0);
+  m_bSelected = bOnOff;
 }
 
 bool CGUIListItem::HasOverlay() const
 {
-	return (m_overlayIcon != CGUIListItem::ICON_OVERLAY_NONE);
+  return (m_overlayIcon != CGUIListItem::ICON_OVERLAY_NONE);
 }
 
 bool CGUIListItem::IsSelected() const
 {
-	return m_bSelected;
+  return m_bSelected;
 }
 
-const CGUIListItem& CGUIListItem::operator =(const CGUIListItem& item)
+CGUIListItem& CGUIListItem::operator =(const CGUIListItem& item)
 {
-	if (&item == this) return * this;
-	m_strLabel2 = item.m_strLabel2;
-	m_strLabel = item.m_strLabel;
-	m_sortLabel = item.m_sortLabel;
-	FreeMemory();
-	m_bSelected = item.m_bSelected;
-	m_strIcon = item.m_strIcon;
-	m_strThumbnailImage = item.m_strThumbnailImage;
-	m_overlayIcon = item.m_overlayIcon;
-	m_bIsFolder = item.m_bIsFolder;
-	m_mapProperties = item.m_mapProperties;
-	SetInvalid();
-	return *this;
+  if (&item == this) return * this;
+  m_strLabel2 = item.m_strLabel2;
+  m_strLabel = item.m_strLabel;
+  m_sortLabel = item.m_sortLabel;
+  FreeMemory();
+  m_bSelected = item.m_bSelected;
+  m_overlayIcon = item.m_overlayIcon;
+  m_bIsFolder = item.m_bIsFolder;
+  m_mapProperties = item.m_mapProperties;
+  m_art = item.m_art;
+  m_artFallbacks = item.m_artFallbacks;
+  SetInvalid();
+  return *this;
 }
 
 void CGUIListItem::Archive(CArchive &ar)
 {
-	if (ar.IsStoring())
-	{
-		ar << m_bIsFolder;
-		ar << m_strLabel;
-		ar << m_strLabel2;
-		ar << m_sortLabel;
-		ar << m_strThumbnailImage;
-		ar << m_strIcon;
-		ar << m_bSelected;
-		ar << m_overlayIcon;
-		ar << m_mapProperties.size();
-		for (std::map<CStdString, CStdString, icompare>::const_iterator it = m_mapProperties.begin(); it != m_mapProperties.end(); it++)
-		{
-			ar << it->first;
-			ar << it->second;
-		}
-	}
-	else
-	{
-		ar >> m_bIsFolder;
-		ar >> m_strLabel;
-		ar >> m_strLabel2;
-		ar >> m_sortLabel;
-		ar >> m_strThumbnailImage;
-		ar >> m_strIcon;
-		ar >> m_bSelected;
-		ar >> (int&)m_overlayIcon;
-		int mapSize;
-		ar >> mapSize;
-		for (int i = 0; i < mapSize; i++)
-		{
-			CStdString key, value;
-			ar >> key;
-			ar >> value;
-			SetProperty(key, value);
-		}
-	}
+  if (ar.IsStoring())
+  {
+    ar << m_bIsFolder;
+    ar << m_strLabel;
+    ar << m_strLabel2;
+    ar << m_sortLabel;
+    ar << m_bSelected;
+    ar << m_overlayIcon;
+    ar << (int)m_mapProperties.size();
+    for (PropertyMap::const_iterator it = m_mapProperties.begin(); it != m_mapProperties.end(); ++it)
+    {
+      ar << it->first;
+      ar << it->second;
+    }
+    ar << (int)m_art.size();
+    for (ArtMap::const_iterator i = m_art.begin(); i != m_art.end(); ++i)
+    {
+      ar << i->first;
+      ar << i->second;
+    }
+    ar << (int)m_artFallbacks.size();
+    for (ArtMap::const_iterator i = m_artFallbacks.begin(); i != m_artFallbacks.end(); ++i)
+    {
+      ar << i->first;
+      ar << i->second;
+    }
+  }
+  else
+  {
+    ar >> m_bIsFolder;
+    ar >> m_strLabel;
+    ar >> m_strLabel2;
+    ar >> m_sortLabel;
+    ar >> m_bSelected;
+
+    int overlayIcon;
+    ar >> overlayIcon;
+    m_overlayIcon = GUIIconOverlay(overlayIcon);
+
+    int mapSize;
+    ar >> mapSize;
+    for (int i = 0; i < mapSize; i++)
+    {
+      std::string key;
+      CVariant value;
+      ar >> key;
+      ar >> value;
+      SetProperty(key, value);
+    }
+    ar >> mapSize;
+    for (int i = 0; i < mapSize; i++)
+    {
+      std::string key, value;
+      ar >> key;
+      ar >> value;
+      m_art.insert(make_pair(key, value));
+    }
+    ar >> mapSize;
+    for (int i = 0; i < mapSize; i++)
+    {
+      std::string key, value;
+      ar >> key;
+      ar >> value;
+      m_artFallbacks.insert(make_pair(key, value));
+    }
+    SetInvalid();
+  }
 }
 void CGUIListItem::Serialize(CVariant &value)
 {
-	value["isFolder"] = m_bIsFolder;
-	value["strLabel"] = m_strLabel;
-	value["strLabel2"] = m_strLabel2;
-	value["sortLabel"] = CStdString(m_sortLabel);
-	value["strThumbnailImage"] = m_strThumbnailImage;
-	value["strIcon"] = m_strIcon;
-	value["selected"] = m_bSelected;
+  value["isFolder"] = m_bIsFolder;
+  value["strLabel"] = m_strLabel;
+  value["strLabel2"] = m_strLabel2;
+  value["sortLabel"] = m_sortLabel;
+  value["selected"] = m_bSelected;
 
-	for (std::map<CStdString, CStdString, icompare>::const_iterator it = m_mapProperties.begin(); it != m_mapProperties.end(); it++)
-	{
-		value["properties"][it->first] = it->second;
-	}
+  for (PropertyMap::const_iterator it = m_mapProperties.begin(); it != m_mapProperties.end(); ++it)
+  {
+    value["properties"][it->first] = it->second;
+  }
+  for (ArtMap::const_iterator it = m_art.begin(); it != m_art.end(); ++it)
+    value["art"][it->first] = it->second;
 }
 
 void CGUIListItem::FreeIcons()
 {
-	FreeMemory();
-	m_strThumbnailImage = "";
-	m_strIcon = "";
-	SetInvalid();
+  FreeMemory();
+  ClearArt();
+  SetInvalid();
 }
 
 void CGUIListItem::FreeMemory(bool immediately)
 {
-	if (m_layout)
-	{
-		m_layout->FreeResources(immediately);
-		delete m_layout;
-		m_layout = NULL;
-	}
-
-	if (m_focusedLayout)
-	{
-		m_focusedLayout->FreeResources(immediately);
-		delete m_focusedLayout;
-		m_focusedLayout = NULL;
-	}
+  if (m_layout)
+  {
+    m_layout->FreeResources(immediately);
+    m_layout.reset();
+  }
+  if (m_focusedLayout)
+  {
+    m_focusedLayout->FreeResources(immediately);
+    m_focusedLayout.reset();
+  }
 }
 
-void CGUIListItem::SetLayout(CGUIListItemLayout *layout)
+void CGUIListItem::SetLayout(boost::movelib::unique_ptr<CGUIListItemLayout> layout)
 {
-	if (m_layout)
-		delete m_layout;
-
-	m_layout = layout;
+  m_layout = boost::move(layout);
 }
 
 CGUIListItemLayout *CGUIListItem::GetLayout()
 {
-	return m_layout;
+  return m_layout.get();
 }
 
-void CGUIListItem::SetFocusedLayout(CGUIListItemLayout *layout)
+void CGUIListItem::SetFocusedLayout(boost::movelib::unique_ptr<CGUIListItemLayout> layout)
 {
-	if (m_focusedLayout)
-		delete m_focusedLayout;
-
-	m_focusedLayout = layout;
+  m_focusedLayout = boost::move(layout);
 }
 
 CGUIListItemLayout *CGUIListItem::GetFocusedLayout()
 {
-	return m_focusedLayout;
+  return m_focusedLayout.get();
 }
 
 void CGUIListItem::SetInvalid()
 {
-	if (m_layout) m_layout->SetInvalid();
-	if (m_focusedLayout) m_focusedLayout->SetInvalid();
+  if (m_layout) m_layout->SetInvalid();
+  if (m_focusedLayout) m_focusedLayout->SetInvalid();
 }
 
-void CGUIListItem::SetProperty(const CStdString &strKey, const char *strValue)
+void CGUIListItem::SetProperty(const std::string &strKey, const CVariant &value)
 {
-	m_mapProperties[strKey] = strValue;
+  PropertyMap::iterator iter = m_mapProperties.find(strKey);
+  if (iter == m_mapProperties.end())
+  {
+    m_mapProperties.insert(make_pair(strKey, value));
+    SetInvalid();
+  }
+  else if (iter->second != value)
+  {
+    iter->second = value;
+    SetInvalid();
+  }
 }
 
-void CGUIListItem::SetProperty(const CStdString &strKey, const CStdString &strValue)
+const CVariant &CGUIListItem::GetProperty(const std::string &strKey) const
 {
-	m_mapProperties[strKey] = strValue;
+  PropertyMap::const_iterator iter = m_mapProperties.find(strKey);
+  static CVariant nullVariant = CVariant(CVariant::VariantTypeNull);
+
+  if (iter == m_mapProperties.end())
+    return nullVariant;
+
+  return iter->second;
 }
 
-CStdString CGUIListItem::GetProperty(const CStdString &strKey) const
+bool CGUIListItem::HasProperty(const std::string &strKey) const
 {
-	PropertyMap::const_iterator iter = m_mapProperties.find(strKey);
-	if (iter == m_mapProperties.end())
-		return "";
+  PropertyMap::const_iterator iter = m_mapProperties.find(strKey);
+  if (iter == m_mapProperties.end())
+    return false;
 
-	return iter->second;
+  return true;
 }
 
-bool CGUIListItem::HasProperty(const CStdString &strKey) const
+void CGUIListItem::ClearProperty(const std::string &strKey)
 {
-	PropertyMap::const_iterator iter = m_mapProperties.find(strKey);
-	if (iter == m_mapProperties.end())
-		return false;
-
-	return true;
-}
-
-void CGUIListItem::ClearProperty(const CStdString &strKey)
-{
-	PropertyMap::iterator iter = m_mapProperties.find(strKey);
-	if (iter != m_mapProperties.end())
-		m_mapProperties.erase(iter);
+  PropertyMap::iterator iter = m_mapProperties.find(strKey);
+  if (iter != m_mapProperties.end())
+  {
+    m_mapProperties.erase(iter);
+    SetInvalid();
+  }
 }
 
 void CGUIListItem::ClearProperties()
 {
-	m_mapProperties.clear();
+  if (!m_mapProperties.empty())
+  {
+    m_mapProperties.clear();
+    SetInvalid();
+  }
 }
 
-void CGUIListItem::SetProperty(const CStdString &strKey, int nVal)
+void CGUIListItem::IncrementProperty(const std::string &strKey, int nVal)
 {
-	CStdString strVal;
-	strVal.Format("%d",nVal);
-	SetProperty(strKey, strVal);
+  int64_t i = GetProperty(strKey).asInteger();
+  i += nVal;
+  SetProperty(strKey, i);
 }
 
-void CGUIListItem::IncrementProperty(const CStdString &strKey, int nVal)
+void CGUIListItem::IncrementProperty(const std::string& strKey, int64_t nVal)
 {
-	int i = GetPropertyInt(strKey);
-	i += nVal;
-	SetProperty(strKey, i);
+  int64_t i = GetProperty(strKey).asInteger();
+  i += nVal;
+  SetProperty(strKey, i);
 }
 
-void CGUIListItem::SetProperty(const CStdString &strKey, bool bVal)
+void CGUIListItem::IncrementProperty(const std::string &strKey, double dVal)
 {
-	SetProperty(strKey, bVal?"1":"0");
+  double d = GetProperty(strKey).asDouble();
+  d += dVal;
+  SetProperty(strKey, d);
 }
 
-void CGUIListItem::SetProperty(const CStdString &strKey, double dVal)
+void CGUIListItem::AppendProperties(const CGUIListItem &item)
 {
-	CStdString strVal;
-	strVal.Format("%f",dVal);
-	SetProperty(strKey, strVal);
+  for (PropertyMap::const_iterator i = item.m_mapProperties.begin(); i != item.m_mapProperties.end(); ++i)
+    SetProperty(i->first, i->second);
 }
 
-void CGUIListItem::IncrementProperty(const CStdString &strKey, double dVal)
+void CGUIListItem::SetCurrentItem(unsigned int position)
 {
-	double d = GetPropertyDouble(strKey);
-	d += dVal;
-	SetProperty(strKey, d);
+  m_currentItem = position;
 }
 
-bool CGUIListItem::GetPropertyBOOL(const CStdString &strKey) const
+unsigned int CGUIListItem::GetCurrentItem() const
 {
-	return GetProperty(strKey) == "1";
-}
-
-int CGUIListItem::GetPropertyInt(const CStdString &strKey) const
-{
-	return atoi(GetProperty(strKey).c_str()) ;
-}
-
-double CGUIListItem::GetPropertyDouble(const CStdString &strKey) const
-{
-	return atof(GetProperty(strKey).c_str()) ;
+  return m_currentItem;
 }

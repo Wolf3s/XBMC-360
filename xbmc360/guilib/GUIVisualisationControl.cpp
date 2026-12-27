@@ -1,478 +1,465 @@
-#include "include.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "GUIVisualisationControl.h"
-#include "GUIWindowManager.h"
-#include "GUIUserMessages.h"
-#include "Application.h"
-#include "visualizations\Visualisation.h"
-#include "visualizations\VisualisationFactory.h"
 
-#include "utils\Util.h"
-#include "utils\URIUtils.h"
-#include "utils\CriticalSection.h"
-#include "utils\SingleLock.h"
+#include "GUIComponent.h"
 #include "GUIInfoManager.h"
-#include "GUISettings.h"
-#include "visualizations\fft.h"
+#include "GUIUserMessages.h"
+#include "GUIWindowManager.h"
+#include "ServiceBroker.h"
+#include "addons/AddonManager.h"
+#include "addons/Visualization.h"
+#include "addons/addoninfo/AddonType.h"
+#include "application/Application.h"
+#include "application/ApplicationComponents.h"
+#include "application/ApplicationPlayer.h"
+#include "filesystem/SpecialProtocol.h"
+#include "guilib/guiinfo/GUIInfoLabels.h"
+#include "input/actions/Action.h"
+#include "input/actions/ActionIDs.h"
+#include "music/tags/MusicInfoTag.h"
+#include "settings/AdvancedSettings.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "utils/URIUtils.h"
+#include "utils/log.h"
 
-using namespace std;
+#include <boost/move/make_unique.hpp>
 
-// Uggly hack, we can only allow one visualisation at one time or stuff starts crashing
-static CCriticalSection m_critSection;
-static bool m_globalvis = false;
+namespace
+{
+const unsigned int MAX_AUDIO_BUFFERS = 16;
+} // namespace
 
 CAudioBuffer::CAudioBuffer(int iSize)
 {
-	m_iLen = iSize;
-	m_pBuffer = new short[iSize];
+  m_iLen = iSize;
+  m_pBuffer = new float[iSize];
 }
 
 CAudioBuffer::~CAudioBuffer()
 {
-	delete [] m_pBuffer;
+  delete[] m_pBuffer;
 }
 
-const short* CAudioBuffer::Get() const
+const float* CAudioBuffer::Get() const
 {
-	return m_pBuffer;
+  return m_pBuffer;
 }
 
-void CAudioBuffer::Set(const unsigned char* psBuffer, int iSize, int iBitsPerSample)
+int CAudioBuffer::Size() const
 {
-	if (iSize<0)
-		return;
-
-	if (iBitsPerSample == 16)
-	{
-		iSize /= 2;
-		for (int i = 0; i < iSize && i < m_iLen; i++)
-		{
-			// 16 bit -> convert to short directly
-			m_pBuffer[i] = ((short *)psBuffer)[i];
-		}
-	}
-	else if (iBitsPerSample == 8)
-	{
-		for (int i = 0; i < iSize && i < m_iLen; i++)
-		{
-			// 8 bit -> convert to signed short by multiplying by 256
-			m_pBuffer[i] = ((short)((char *)psBuffer)[i]) << 8;
-		}
-	}
-	else // Assume 24 bit data
-	{
-		iSize /= 3;
-		for (int i = 0; i < iSize && i < m_iLen; i++)
-		{
-			// 24 bit -> ignore least significant byte and convert to signed short
-			m_pBuffer[i] = (((int)psBuffer[3 * i + 1]) << 0) + (((int)((char *)psBuffer)[3 * i + 2]) << 8);
-		}
-	}
-	for (int i = iSize; i < m_iLen;++i) m_pBuffer[i] = 0;
+  return m_iLen;
 }
 
-CGUIVisualisationControl::CGUIVisualisationControl(int parentID, int controlID, float posX, float posY, float width, float height)
-	: CGUIControl(parentID, controlID, posX, posY, width, height)
+void CAudioBuffer::Set(const float* psBuffer, int iSize)
 {
-	m_pVisualisation = NULL;
-	m_bInitialized = false;
-	m_iNumBuffers = 0;
-	m_currentVis = "";
-	ControlType = GUICONTROL_VISUALISATION;
+  if (iSize < 0)
+    return;
+
+  memcpy(m_pBuffer, psBuffer, iSize * sizeof(float));
+  for (int i = iSize; i < m_iLen; ++i)
+    m_pBuffer[i] = 0;
 }
 
-CGUIVisualisationControl::CGUIVisualisationControl(const CGUIVisualisationControl &from)
-	: CGUIControl(from)
+CGUIVisualisationControl::CGUIVisualisationControl(
+    int parentID, int controlID, float posX, float posY, float width, float height)
+  : CGUIControl(parentID, controlID, posX, posY, width, height)
 {
-	m_pVisualisation = NULL;
-	m_bInitialized = false;
-	m_iNumBuffers = 0;
-	m_currentVis = "";
-	ControlType = GUICONTROL_VISUALISATION;
+  ControlType = GUICONTROL_VISUALISATION;
+  m_callStart = false;
+  m_alreadyStarted = false;
+  m_attemptedLoad = false;
+  m_updateTrack = false;
 }
 
-CGUIVisualisationControl::~CGUIVisualisationControl(void)
+CGUIVisualisationControl::CGUIVisualisationControl(const CGUIVisualisationControl& from)
+  : CGUIControl(from)
 {
+  ControlType = GUICONTROL_VISUALISATION;
+  m_callStart = false;
+  m_alreadyStarted = false;
+  m_attemptedLoad = false;
+  m_updateTrack = false;
 }
 
-void CGUIVisualisationControl::FreeVisualisation()
+std::string CGUIVisualisationControl::Name()
 {
-	if (!m_bInitialized) return;
-	m_bInitialized = false;
-	
-	// Tell our app that we're going
-	CGUIMessage msg(GUI_MSG_VISUALISATION_UNLOADING, 0, 0);
-	g_windowManager.SendMessage(msg);
-
-	CSingleLock lock (m_critSection);
-
-	CLog::Log(LOGDEBUG, "FreeVisualisation() started");
-	
-	if (g_application.m_pPlayer)
-		g_application.m_pPlayer->UnRegisterAudioCallback();
-
-	if (m_pVisualisation)
-	{
-		OutputDebugString("Visualisation::Stop()\n");
-
-		g_graphicsContext.TLock();
-		m_pVisualisation->Stop();
-		g_graphicsContext.TUnlock();
-
-		OutputDebugString("delete Visualisation()\n");
-		delete m_pVisualisation;
-
-//		g_graphicsContext.ApplyStateBlock();
-
-		// We released the global vis spot
-		m_globalvis = false;
-	}
-
-	m_pVisualisation = NULL;
-	ClearBuffers();
-	CLog::Log(LOGDEBUG, "FreeVisualisation() done");
+  if (m_instance == NULL)
+    return "";
+  return m_instance->Name();
 }
 
-void CGUIVisualisationControl::LoadVisualisation()
+bool CGUIVisualisationControl::OnMessage(CGUIMessage& message)
 {
-	CSingleLock lock(m_critSection);
-	
-	if (m_pVisualisation)
-		FreeVisualisation();
-
-	m_bInitialized = false;
-
-	// check if any other control beat us to the punch
-	if(m_globalvis)
-		return;
-
-	CVisualisationFactory factory;
-	CStdString strVisz;
-	m_currentVis = g_guiSettings.GetString("musicplayer.visualisation");
-
-	if (m_currentVis.Equals("None"))
-		return;
-	
-	m_pVisualisation = factory.LoadVisualisation(m_currentVis);
-
-	if (m_pVisualisation)
-	{
-//		g_graphicsContext.ApplyStateBlock();
-
-		float x = g_graphicsContext.ScaleFinalXCoord(GetXPosition(), GetYPosition());
-		float y = g_graphicsContext.ScaleFinalYCoord(GetXPosition(), GetYPosition());
-		float w = g_graphicsContext.ScaleFinalXCoord(GetXPosition() + GetWidth(), GetYPosition() + GetHeight()) - x;
-		float h = g_graphicsContext.ScaleFinalYCoord(GetXPosition() + GetWidth(), GetYPosition() + GetHeight()) - y;
-		if (x < 0) x = 0;
-		if (y < 0) y = 0;
-		if (x + w > g_graphicsContext.GetWidth()) w = g_graphicsContext.GetWidth() - x;
-		if (y + h > g_graphicsContext.GetHeight()) h = g_graphicsContext.GetHeight() - y;
-
-		g_graphicsContext.TLock();
-		m_pVisualisation->Create(g_graphicsContext.Get3DDevice(),(int)(x+0.5f), (int)(y+0.5f), (int)(w+0.5f), (int)(h+0.5f));
-		g_graphicsContext.TUnlock();
-
-		if (g_application.m_pPlayer)
-			g_application.m_pPlayer->RegisterAudioCallback(this);
-
-		// Create new audio buffers
-		CreateBuffers();
-
-		m_globalvis = true;
-	}
-
-	// Tell our app that we're back
-	CGUIMessage msg(GUI_MSG_VISUALISATION_LOADED, 0, 0, 0, 0, m_pVisualisation);
-	g_windowManager.SendMessage(msg);
+  if (m_alreadyStarted)
+  {
+    switch (message.GetMessage())
+    {
+      case GUI_MSG_GET_VISUALISATION:
+        message.SetPointer(this);
+        return true;
+      case GUI_MSG_VISUALISATION_RELOAD:
+        FreeResources(true);
+        return true;
+      case GUI_MSG_PLAYBACK_STARTED:
+        m_updateTrack = true;
+        return true;
+      default:
+        break;
+    }
+  }
+  return CGUIControl::OnMessage(message);
 }
 
-void CGUIVisualisationControl::UpdateVisibility(const CGUIListItem *item)
+bool CGUIVisualisationControl::OnAction(const CAction& action)
 {
-	CGUIControl::UpdateVisibility(item);
-	
-	if (!IsVisible() && m_bInitialized)
-		FreeVisualisation();
+  if (m_alreadyStarted)
+  {
+    switch (action.GetID())
+    {
+      case ACTION_VIS_PRESET_NEXT:
+        m_instance->NextPreset();
+        break;
+      case ACTION_VIS_PRESET_PREV:
+        m_instance->PrevPreset();
+        break;
+      case ACTION_VIS_PRESET_RANDOM:
+        m_instance->RandomPreset();
+        break;
+      case ACTION_VIS_RATE_PRESET_PLUS:
+        m_instance->RatePreset(true);
+        break;
+      case ACTION_VIS_RATE_PRESET_MINUS:
+        m_instance->RatePreset(false);
+        break;
+      case ACTION_VIS_PRESET_LOCK:
+        m_instance->LockPreset();
+        break;
+      default:
+        break;
+    }
+    return true;
+  }
+
+  return CGUIControl::OnAction(action);
+}
+
+void CGUIVisualisationControl::Process(unsigned int currentTime, CDirtyRegionList& dirtyregions)
+{
+  const CApplicationComponents &components = CServiceBroker::GetAppComponents();
+  const boost::shared_ptr<const CApplicationPlayer> appPlayer = components.GetComponent<CApplicationPlayer>();
+  if (appPlayer->IsPlayingAudio())
+  {
+    if (m_bInvalidated)
+      FreeResources(true);
+
+    if (!m_instance && !m_attemptedLoad)
+    {
+      InitVisualization();
+
+      m_attemptedLoad = true;
+    }
+    else if (m_callStart && m_instance)
+    {
+      CGraphicContext &context = CServiceBroker::GetWinSystem()->GetGfxContext();
+
+      context.CaptureStateBlock();
+      if (m_alreadyStarted)
+      {
+        m_instance->Stop();
+        m_alreadyStarted = false;
+      }
+
+      std::string songTitle = URIUtils::GetFileName(g_application.CurrentFile());
+      const MUSIC_INFO::CMusicInfoTag* tag =
+          CServiceBroker::GetGUI()->GetInfoManager().GetCurrentSongTag();
+      if (tag && !tag->GetTitle().empty())
+        songTitle = tag->GetTitle();
+      m_alreadyStarted = m_instance->Start(m_channels, m_samplesPerSec, m_bitsPerSample, songTitle);
+      context.ApplyStateBlock();
+      m_callStart = false;
+      m_updateTrack = true;
+    }
+    else if (m_updateTrack)
+    {
+      /* Initial update of currently processed track */
+      UpdateTrack();
+      m_updateTrack = false;
+    }
+
+    if (m_instance && m_instance->IsDirty())
+      MarkDirtyRegion();
+  }
+
+  CGUIControl::Process(currentTime, dirtyregions);
 }
 
 void CGUIVisualisationControl::Render()
 {
-	g_graphicsContext.RestoreViewPort();
+  if (m_instance && m_alreadyStarted)
+  {
+    CGraphicContext &context = CServiceBroker::GetWinSystem()->GetGfxContext();
 
-	if (m_pVisualisation == NULL)
-	{
-		// Check if we need to load
-		if (g_application.IsPlayingAudio())
-		{
-			LoadVisualisation();
-		}
-		CGUIControl::Render();
-		return;
-	}
-	else
-	{
-		// Check if we need to unload
-		if (!g_application.IsPlayingAudio())
-		{
-			// Deinit
-			FreeVisualisation();
-			CGUIControl::Render();
-			return;
-		}
-		else if (!m_currentVis.Equals(g_guiSettings.GetString("musicplayer.visualisation")))
-		{
-			// Vis changed - reload
-			LoadVisualisation();
+    /*
+     * set the viewport - note: We currently don't have any control over how
+     * the addon renders, so the best we can do is attempt to define
+     * a viewport??
+     */
+    context.SetViewPort(m_posX, m_posY, m_width, m_height);
+    context.CaptureStateBlock();
+    m_instance->Render();
+    context.ApplyStateBlock();
+    context.RestoreViewPort();
+  }
 
-			CGUIControl::Render();
-			return;
-		}
-	}
-	
-	CSingleLock lock (m_critSection);
-
-	if (m_pVisualisation)
-	{
-		if (m_bInitialized) // Waiting for the audio callback
-		{
-			// Set the viewport - note: We currently don't have any control over how
-			// the visualisation renders, so the best we can do is attempt to define
-			// a viewport??
-			g_graphicsContext.SetViewPort(m_posX, m_posY, m_width, m_height);
-			try
-			{
-				g_graphicsContext.TLock();
-				m_pVisualisation->Render();
-				g_graphicsContext.TUnlock();
-
-				// Restore GUI render states that the visualisation may have changed
-				g_graphicsContext.ApplyStateBlock();
-			}
-			catch (...)
-			{
-				CLog::Log(LOGERROR, "Exception in Visualisation::Render()");
-				g_graphicsContext.TUnlock();
-				m_bInitialized = false;
-				FreeVisualisation();
-			}
-
-			// Clear the viewport
-			g_graphicsContext.RestoreViewPort();
-		}
-	}
-
-	CGUIControl::Render();
+  CGUIControl::Render();
 }
 
-
-void CGUIVisualisationControl::OnInitialize(int iChannels, int iSamplesPerSec, int iBitsPerSample)
+void CGUIVisualisationControl::UpdateVisibility(const CGUIListItem* item /* = NULL*/)
 {
-	CSingleLock lock(m_critSection);
-
-	if (!m_pVisualisation)
-		return;
-	
-	CLog::Log(LOGDEBUG, "OnInitialize() started");
-
-	m_iChannels = iChannels;
-	m_iSamplesPerSec = iSamplesPerSec;
-	m_iBitsPerSample = iBitsPerSample;
-
-	// Start the visualisation (this loads settings etc.)
-//	CStdString strFile = URIUtils::GetFileName(g_application.CurrentFile());
-	
-	OutputDebugString("Visualisation::Start()\n");
-
-//	m_pVisualisation->Start(m_iChannels, m_iSamplesPerSec, m_iBitsPerSample, strFile);
-	
-	if (!m_bInitialized)
-	{
-		UpdateTrack();
-	}
-
-	m_bInitialized = true;
-	CLog::Log(LOGDEBUG, "OnInitialize() done");
+  // if made invisible, start timer, only free addonptr after
+  // some period, configurable by window class
+  CGUIControl::UpdateVisibility(item);
+  if (!IsVisible() && m_attemptedLoad)
+    FreeResources();
 }
 
-void CGUIVisualisationControl::OnAudioData(const unsigned char* pAudioData, int iAudioDataLength)
-{
-	CSingleLock lock (m_critSection);
-
-	if (!m_pVisualisation)
-		return;
-	
-	if (!m_bInitialized)
-		return;
-
-	// FIXME: iAudioDataLength should never be less than 0
-	if (iAudioDataLength < 0)
-		return;
-
-	// Save our audio data in the buffers
-	auto_ptr<CAudioBuffer> pBuffer ( new CAudioBuffer(2*AUDIO_BUFFER_SIZE) );
-	pBuffer->Set(pAudioData, iAudioDataLength, m_iBitsPerSample);
-	m_vecBuffers.push_back( pBuffer.release() );
-
-	if((int)m_vecBuffers.size() < m_iNumBuffers) return ;
-
-	auto_ptr<CAudioBuffer> ptrAudioBuffer ( m_vecBuffers.front() );
-	m_vecBuffers.pop_front();
-	
-	// Fourier transform the data if the vis wants it...
-	if (m_bWantsFreq)
-	{
-		// Convert to floats
-		const short* psAudioData = ptrAudioBuffer->Get();
-
-		for (int i = 0; i < 2*AUDIO_BUFFER_SIZE; i++)
-		{
-			m_fFreq[i] = (float)psAudioData[i];
-		}
-
-		// FFT the data
-		twochanwithwindow(m_fFreq, AUDIO_BUFFER_SIZE);
-
-		// Normalize the data
-		float fMinData = (float)AUDIO_BUFFER_SIZE * AUDIO_BUFFER_SIZE * 3 / 8 * 0.5 * 0.5; // 3/8 for the Hann window, 0.5 as minimum amplitude
-		float fInvMinData = 1.0f/fMinData;
-		
-		for (int i = 0; i < AUDIO_BUFFER_SIZE + 2; i++)
-		{
-			m_fFreq[i] *= fInvMinData;
-		}
-
-		// Transfer data to our visualisation
-		try
-		{
-			m_pVisualisation->AudioData(ptrAudioBuffer->Get(), AUDIO_BUFFER_SIZE, m_fFreq, AUDIO_BUFFER_SIZE);
-		}
-		catch (...)
-		{
-			CLog::Log(LOGERROR, "Exception in Visualisation::AudioData()");
-		}
-	}
-	else
-	{
-		// Transfer data to our visualisation
-		try
-		{
-			m_pVisualisation->AudioData(ptrAudioBuffer->Get(), AUDIO_BUFFER_SIZE, NULL, 0);
-		}
-		catch (...)
-		{
-			CLog::Log(LOGERROR, "Exception in Visualisation::AudioData()");
-		}
-	}
-
-	return;
-}
-
-bool CGUIVisualisationControl::OnAction(const CAction &action)
-{
-	if (!m_pVisualisation)
-		return false;
-
-	enum CVisualisation::VIS_ACTION visAction = CVisualisation::VIS_ACTION_NONE;
-	
-	if (action.GetID() == ACTION_VIS_PRESET_NEXT)
-		visAction = CVisualisation::VIS_ACTION_NEXT_PRESET;
-	else if (action.GetID() == ACTION_VIS_PRESET_PREV)
-		visAction = CVisualisation::VIS_ACTION_PREV_PRESET;
-	else if (action.GetID() == ACTION_VIS_PRESET_LOCK)
-		visAction = CVisualisation::VIS_ACTION_LOCK_PRESET;
-	else if (action.GetID() == ACTION_VIS_PRESET_RANDOM)
-		visAction = CVisualisation::VIS_ACTION_RANDOM_PRESET;
-	else if (action.GetID() == ACTION_VIS_RATE_PRESET_PLUS)
-		visAction = CVisualisation::VIS_ACTION_RATE_PRESET_PLUS;
-	else if (action.GetID() == ACTION_VIS_RATE_PRESET_MINUS)
-		visAction = CVisualisation::VIS_ACTION_RATE_PRESET_MINUS;
-
-	return m_pVisualisation->OnAction(visAction);
-}
-
-bool CGUIVisualisationControl::UpdateTrack()
-{
-	bool handled = false;
-
-	// WIP TODO 
-
-	return handled;
-}
-
-bool CGUIVisualisationControl::OnMessage(CGUIMessage &message)
-{
-	if (message.GetMessage() == GUI_MSG_GET_VISUALISATION)
-	{
-		message.SetPointer(GetVisualisation());
-		return true;
-	}
-	else if (message.GetMessage() == GUI_MSG_VISUALISATION_ACTION)
-	{
-		return OnAction(CAction(message.GetParam1()));
-	}
-	else if (message.GetMessage() == GUI_MSG_PLAYBACK_STARTED)
-	{
-		if (IsVisible() && UpdateTrack()) return true;
-	}
-
-	return CGUIControl::OnMessage(message);
-}
-
-void CGUIVisualisationControl::CreateBuffers() //BRENT
-{
-	CSingleLock lock (m_critSection);
-	ClearBuffers();
-/*
-	// Get the number of buffers from the current vis
-	VIS_INFO info;
-	m_pVisualisation->GetInfo(&info);
-	m_iNumBuffers = info.iSyncDelay + 1;
-	m_bWantsFreq = info.bWantsFreq;
-
-	if (m_iNumBuffers > MAX_AUDIO_BUFFERS)
-		m_iNumBuffers = MAX_AUDIO_BUFFERS;
-
-	if (m_iNumBuffers < 1)
-		m_iNumBuffers = 1;*/
-}
-
-
-void CGUIVisualisationControl::ClearBuffers()
-{
-	CSingleLock lock (m_critSection);
-	m_bWantsFreq = false;
-	m_iNumBuffers = 0;
-
-	while (m_vecBuffers.size() > 0)
-	{
-		CAudioBuffer* pAudioBuffer = m_vecBuffers.front();
-		delete pAudioBuffer;
-		m_vecBuffers.pop_front();
-	}
-	for (int j = 0; j < AUDIO_BUFFER_SIZE*2; j++)
-	{
-		m_fFreq[j] = 0.0f;
-	}
+bool CGUIVisualisationControl::CanFocusFromPoint(const CPoint& point) const
+{ // mouse is allowed to focus this control, but it doesn't actually receive focus
+  return IsVisible() && HitTest(point);
 }
 
 void CGUIVisualisationControl::FreeResources(bool immediately)
 {
-	FreeVisualisation();
-	CGUIControl::FreeResources(immediately);
+  DeInitVisualization();
+
+  CGUIControl::FreeResources(immediately);
+
+  CLog::Log(LOGDEBUG, "FreeVisualisation() done");
 }
 
-CVisualisation *CGUIVisualisationControl::GetVisualisation()
+void CGUIVisualisationControl::OnInitialize(int channels, int samplesPerSec, int bitsPerSample)
 {
-	CSingleLock lock (m_critSection);
-	return m_pVisualisation;
+  m_channels = channels;
+  m_samplesPerSec = samplesPerSec;
+  m_bitsPerSample = bitsPerSample;
+  m_callStart = true;
 }
 
-bool CGUIVisualisationControl::CanFocus() const
+void CGUIVisualisationControl::OnAudioData(const float* audioData, unsigned int audioDataLength)
 {
-	// Unfocusable
-	return false;
+  if (!m_instance || !m_alreadyStarted || !audioData || audioDataLength == 0)
+    return;
+
+  // Save our audio data in the buffers
+  boost::shared_ptr<CAudioBuffer> pBuffer(new CAudioBuffer(audioDataLength));
+  pBuffer->Set(audioData, audioDataLength);
+  m_vecBuffers.push_back(pBuffer);
+
+  if (m_vecBuffers.size() < m_numBuffers)
+    return;
+
+  boost::shared_ptr<CAudioBuffer> ptrAudioBuffer = m_vecBuffers.front();
+  m_vecBuffers.pop_front();
+
+  // Transfer data to our visualisation
+  m_instance->AudioData(ptrAudioBuffer->Get(), ptrAudioBuffer->Size());
 }
 
-bool CGUIVisualisationControl::CanFocusFromPoint(const CPoint &point) const
+void CGUIVisualisationControl::UpdateTrack()
 {
-	// Mouse is allowed to focus this control, but it doesn't actually receive focus
-	return IsVisible() && HitTest(point);
+  if (!m_instance || !m_alreadyStarted)
+    return;
+
+  // get the current album art filename
+  m_albumThumb = CSpecialProtocol::TranslatePath(
+      CServiceBroker::GetGUI()->GetInfoManager().GetImage(MUSICPLAYER_COVER, WINDOW_INVALID));
+  if (m_albumThumb == "DefaultAlbumCover.png")
+    m_albumThumb = "";
+  else
+    CLog::Log(LOGDEBUG, "Updating visualization albumart: %s", m_albumThumb.c_str());
+
+  m_instance->UpdateAlbumart(m_albumThumb.c_str());
+
+  const MUSIC_INFO::CMusicInfoTag* tag =
+      CServiceBroker::GetGUI()->GetInfoManager().GetCurrentSongTag();
+  if (!tag)
+    return;
+
+  const std::string artist(tag->GetArtistString());
+  const std::string albumArtist(tag->GetAlbumArtistString());
+  const std::string genre(StringUtils::Join(
+      tag->GetGenre(),
+      CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_musicItemSeparator));
+
+  KODI_ADDON_VISUALIZATION_TRACK track = {};
+  track.title = tag->GetTitle().c_str();
+  track.artist = artist.c_str();
+  track.album = tag->GetAlbum().c_str();
+  track.albumArtist = albumArtist.c_str();
+  track.genre = genre.c_str();
+  track.comment = tag->GetComment().c_str();
+  track.lyrics = tag->GetLyrics().c_str();
+  track.trackNumber = tag->GetTrackNumber();
+  track.discNumber = tag->GetDiscNumber();
+  track.duration = tag->GetDuration();
+  track.year = tag->GetYear();
+  track.rating = tag->GetUserrating();
+
+  m_instance->UpdateTrack(&track);
+}
+
+bool CGUIVisualisationControl::IsLocked()
+{
+  if (m_instance && m_alreadyStarted)
+    return m_instance->IsLocked();
+
+  return false;
+}
+
+bool CGUIVisualisationControl::HasPresets()
+{
+  if (m_instance && m_alreadyStarted)
+    return m_instance->HasPresets();
+
+  return false;
+}
+
+int CGUIVisualisationControl::GetActivePreset()
+{
+  if (m_instance && m_alreadyStarted)
+    return m_instance->GetActivePreset();
+
+  return -1;
+}
+
+void CGUIVisualisationControl::SetPreset(int idx)
+{
+  if (m_instance && m_alreadyStarted)
+    m_instance->LoadPreset(idx);
+}
+
+std::string CGUIVisualisationControl::GetActivePresetName()
+{
+  if (m_instance && m_alreadyStarted)
+    return m_instance->GetActivePresetName();
+
+  return "";
+}
+
+bool CGUIVisualisationControl::GetPresetList(std::vector<std::string>& vecpresets)
+{
+  if (m_instance && m_alreadyStarted)
+    return m_instance->GetPresetList(vecpresets);
+
+  return false;
+}
+
+bool CGUIVisualisationControl::InitVisualization()
+{
+  CApplicationComponents &components = CServiceBroker::GetAppComponents();
+  const boost::shared_ptr<CApplicationPlayer> appPlayer = components.GetComponent<CApplicationPlayer>();
+
+  CWinSystemBase* const winSystem = CServiceBroker::GetWinSystem();
+  if (!appPlayer->HasPlayer() || !winSystem)
+    return false;
+
+  const std::string addon = CServiceBroker::GetSettingsComponent()->GetSettings()->GetString(
+      CSettings::SETTING_MUSICPLAYER_VISUALISATION);
+  const ADDON::AddonInfoPtr addonBase =
+      CServiceBroker::GetAddonMgr().GetAddonInfo(addon, ADDON::AddonType::VISUALIZATION);
+  if (!addonBase)
+    return false;
+
+  appPlayer->RegisterAudioCallback(this);
+
+  CGraphicContext &context = winSystem->GetGfxContext();
+
+  context.CaptureStateBlock();
+
+  float x = context.ScaleFinalXCoord(GetXPosition(), GetYPosition());
+  float y = context.ScaleFinalYCoord(GetXPosition(), GetYPosition());
+  float w = context.ScaleFinalXCoord(GetXPosition() + GetWidth(), GetYPosition() + GetHeight()) - x;
+  float h = context.ScaleFinalYCoord(GetXPosition() + GetWidth(), GetYPosition() + GetHeight()) - y;
+  if (x < 0)
+    x = 0;
+  if (y < 0)
+    y = 0;
+  if (x + w > context.GetWidth())
+    w = context.GetWidth() - x;
+  if (y + h > context.GetHeight())
+    h = context.GetHeight() - y;
+
+  m_instance = boost::movelib::make_unique<KODI::ADDONS::CVisualization>(addonBase, x, y, w, h);
+  CreateBuffers();
+
+  m_alreadyStarted = false;
+  context.ApplyStateBlock();
+  return true;
+}
+
+void CGUIVisualisationControl::DeInitVisualization()
+{
+  if (!m_attemptedLoad)
+    return;
+
+  CWinSystemBase* const winSystem = CServiceBroker::GetWinSystem();
+  if (!winSystem)
+    return;
+
+  CApplicationComponents &components = CServiceBroker::GetAppComponents();
+  const boost::shared_ptr<CApplicationPlayer> appPlayer = components.GetComponent<CApplicationPlayer>();
+
+  if (appPlayer->HasPlayer())
+    appPlayer->UnRegisterAudioCallback();
+
+  m_attemptedLoad = false;
+
+  CGUIMessage msg(GUI_MSG_VISUALISATION_UNLOADING, m_controlID, 0);
+  CServiceBroker::GetGUI()->GetWindowManager().SendMessage(msg);
+
+  CLog::Log(LOGDEBUG, "FreeVisualisation() started");
+
+  if (m_instance)
+  {
+    if (m_alreadyStarted)
+    {
+      CGraphicContext &context = winSystem->GetGfxContext();
+
+      context.CaptureStateBlock();
+      m_instance->Stop();
+      context.ApplyStateBlock();
+      m_alreadyStarted = false;
+    }
+
+    m_instance.reset();
+  }
+
+  ClearBuffers();
+}
+
+void CGUIVisualisationControl::CreateBuffers()
+{
+  ClearBuffers();
+
+  m_numBuffers = 1;
+  if (m_instance)
+    m_numBuffers += m_instance->GetSyncDelay();
+  if (m_numBuffers > MAX_AUDIO_BUFFERS)
+    m_numBuffers = MAX_AUDIO_BUFFERS;
+  if (m_numBuffers < 1)
+    m_numBuffers = 1;
+}
+
+void CGUIVisualisationControl::ClearBuffers()
+{
+  m_numBuffers = 0;
+  m_vecBuffers.clear();
 }

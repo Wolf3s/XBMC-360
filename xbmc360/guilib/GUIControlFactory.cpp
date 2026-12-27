@@ -1,1480 +1,1583 @@
-#include "include.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "GUIControlFactory.h"
-#include "LocalizeStrings.h"
-#include "GUIButtonControl.h"
-#include "GUIRadioButtonControl.h"
-#include "GUISpinControl.h"
-#include "GUIRSSControl.h"
-#include "GUIImage.h"
+
+#include "GUIAction.h"
 #include "GUIBorderedImage.h"
-#include "GUILabelControl.h"
-#include "GUIEditControl.h"
-#include "GUIFadeLabelControl.h"
-#include "GUICheckMarkControl.h"
-#include "GUIToggleButtonControl.h"
-#include "GUITextBox.h"
-#include "GUIVideoControl.h"
-#include "GUIProgressControl.h"
-#include "GUISliderControl.h"
-#include "GUISelectButtonControl.h"
-#include "GUIMoverControl.h"
-#include "GUIResizeControl.h"
-#include "GUIButtonScroller.h"
-#include "GUISpinControlEx.h"
-#include "GUIVisualisationControl.h"
-#include "GUISettingsSliderControl.h"
-#include "GUIMultiImage.h"
+#include "GUIButtonControl.h"
+#include "GUIColorButtonControl.h"
+#include "GUIColorManager.h"
 #include "GUIControlGroup.h"
 #include "GUIControlGroupList.h"
-#include "GUIScrollBarControl.h"
-#include "GUIListContainer.h"
+#include "GUIEditControl.h"
+#include "GUIFadeLabelControl.h"
 #include "GUIFixedListContainer.h"
-#include "GUIWrappingListContainer.h"
-#include "GUIPanelContainer.h"
-#include "GUIMultiSelectText.h"
-#include "GUIListLabel.h"
-#include "GUIListGroup.h"
-#include "GUIInfoManager.h"
-#include "utils\CharsetConverter.h"
-#include "ButtonTranslator.h"
-#include "XMLUtils.h"
 #include "GUIFontManager.h"
-#include "GUIColorManager.h"
-#include "SkinInfo.h"
-#include "Settings.h"
+#include "GUIImage.h"
+#include "GUIInfoManager.h"
+#include "GUILabelControl.h"
+#include "GUIListContainer.h"
+#include "GUIListGroup.h"
+#include "GUIListLabel.h"
+#include "GUIMoverControl.h"
+#include "GUIMultiImage.h"
+#include "GUIPanelContainer.h"
+#include "GUIProgressControl.h"
+#include "GUIRadioButtonControl.h"
+#include "GUIRenderingControl.h"
+#include "GUIResizeControl.h"
+#include "GUIScrollBarControl.h"
+#include "GUISettingsSliderControl.h"
+#include "GUISliderControl.h"
+#include "GUISpinControl.h"
+#include "GUISpinControlEx.h"
+#include "GUITextBox.h"
+#include "GUIToggleButtonControl.h"
+#include "GUIVideoControl.h"
+#include "GUIVisualisationControl.h"
+#include "GUIWrappingListContainer.h"
+#include "LocalizeStrings.h"
+#include "addons/Skin.h"
+#include "input/actions/ActionIDs.h"
+#include "utils/CharsetConverter.h"
+#include "utils/StringUtils.h"
+#include "utils/XMLUtils.h"
+#include "utils/log.h"
 
-using namespace std;
+using namespace KODI;
+using namespace KODI::GUILIB;
 
 typedef struct
 {
-	const char* name;
-	CGUIControl::GUICONTROLTYPES type;
+  const char* name;
+  CGUIControl::GUICONTROLTYPES type;
 } ControlMapping;
 
-static const ControlMapping controls[] =
-	{{"button",            CGUIControl::GUICONTROL_BUTTON},
-	{"checkmark",         CGUIControl::GUICONTROL_CHECKMARK},
-	{"fadelabel",         CGUIControl::GUICONTROL_FADELABEL},
-	{"image",             CGUIControl::GUICONTROL_IMAGE},
-	{"largeimage",        CGUIControl::GUICONTROL_IMAGE},
-	{"image",             CGUIControl::GUICONTROL_BORDEREDIMAGE},
-	{"label",             CGUIControl::GUICONTROL_LABEL},
-	{"label",             CGUIControl::GUICONTROL_LISTLABEL},
-	{"group",             CGUIControl::GUICONTROL_GROUP},
-	{"group",             CGUIControl::GUICONTROL_LISTGROUP},
-	{"progress",          CGUIControl::GUICONTROL_PROGRESS},
-	{"radiobutton",       CGUIControl::GUICONTROL_RADIO},
-	{"rss",               CGUIControl::GUICONTROL_RSS},
-	{"selectbutton",      CGUIControl::GUICONTROL_SELECTBUTTON},
-	{"slider",            CGUIControl::GUICONTROL_SLIDER},
-	{"sliderex",          CGUIControl::GUICONTROL_SETTINGS_SLIDER},
-	{"spincontrol",       CGUIControl::GUICONTROL_SPIN},
-	{"spincontrolex",     CGUIControl::GUICONTROL_SPINEX},
-	{"textbox",           CGUIControl::GUICONTROL_TEXTBOX},
-	{"togglebutton",      CGUIControl::GUICONTROL_TOGGLEBUTTON},
-	{"videowindow",       CGUIControl::GUICONTROL_VIDEO},
-	{"mover",             CGUIControl::GUICONTROL_MOVER},
-	{"resize",            CGUIControl::GUICONTROL_RESIZE},
-	{"buttonscroller",    CGUIControl::GUICONTROL_BUTTONBAR},
-	{"edit",              CGUIControl::GUICONTROL_EDIT},
-	{"visualisation",     CGUIControl::GUICONTROL_VISUALISATION},
-	{"karvisualisation",  CGUIControl::GUICONTROL_VISUALISATION},
-	{"multiimage",        CGUIControl::GUICONTROL_MULTI_IMAGE},
-	{"grouplist",         CGUIControl::GUICONTROL_GROUPLIST},
-	{"scrollbar",         CGUIControl::GUICONTROL_SCROLLBAR},
-	{"multiselect",       CGUIControl::GUICONTROL_MULTISELECT},
-	{"list",              CGUIControl::GUICONTAINER_LIST},
-	{"wraplist",          CGUIControl::GUICONTAINER_WRAPLIST},
-	{"fixedlist",         CGUIControl::GUICONTAINER_FIXEDLIST},
-	{"panel",             CGUIControl::GUICONTAINER_PANEL}};
+static const ControlMapping controls[] = {
+    {"button", CGUIControl::GUICONTROL_BUTTON},
+    {"colorbutton", CGUIControl::GUICONTROL_COLORBUTTON},
+    {"edit", CGUIControl::GUICONTROL_EDIT},
+    {"fadelabel", CGUIControl::GUICONTROL_FADELABEL},
+    {"fixedlist", CGUIControl::GUICONTAINER_FIXEDLIST},
+    {"group", CGUIControl::GUICONTROL_GROUP},
+    {"group", CGUIControl::GUICONTROL_LISTGROUP},
+    {"grouplist", CGUIControl::GUICONTROL_GROUPLIST},
+    {"image", CGUIControl::GUICONTROL_IMAGE},
+    {"image", CGUIControl::GUICONTROL_BORDEREDIMAGE},
+    {"label", CGUIControl::GUICONTROL_LABEL},
+    {"label", CGUIControl::GUICONTROL_LISTLABEL},
+    {"list", CGUIControl::GUICONTAINER_LIST},
+    {"mover", CGUIControl::GUICONTROL_MOVER},
+    {"multiimage", CGUIControl::GUICONTROL_MULTI_IMAGE},
+    {"panel", CGUIControl::GUICONTAINER_PANEL},
+    {"progress", CGUIControl::GUICONTROL_PROGRESS},
+    {"radiobutton", CGUIControl::GUICONTROL_RADIO},
+    {"renderaddon", CGUIControl::GUICONTROL_RENDERADDON},
+    {"resize", CGUIControl::GUICONTROL_RESIZE},
+    {"rss", CGUIControl::GUICONTROL_RSS},
+    {"scrollbar", CGUIControl::GUICONTROL_SCROLLBAR},
+    {"slider", CGUIControl::GUICONTROL_SLIDER},
+    {"sliderex", CGUIControl::GUICONTROL_SETTINGS_SLIDER},
+    {"spincontrol", CGUIControl::GUICONTROL_SPIN},
+    {"spincontrolex", CGUIControl::GUICONTROL_SPINEX},
+    {"textbox", CGUIControl::GUICONTROL_TEXTBOX},
+    {"togglebutton", CGUIControl::GUICONTROL_TOGGLEBUTTON},
+    {"videowindow", CGUIControl::GUICONTROL_VIDEO},
+    {"visualisation", CGUIControl::GUICONTROL_VISUALISATION},
+    {"wraplist", CGUIControl::GUICONTAINER_WRAPLIST},
+};
 
-CGUIControl::GUICONTROLTYPES CGUIControlFactory::TranslateControlType(const CStdString &type)
+CGUIControl::GUICONTROLTYPES CGUIControlFactory::TranslateControlType(const std::string& type)
 {
-	for (unsigned int i = 0; i < sizeof(controls) / sizeof(controls[0]); ++i)
-		if (0 == type.CompareNoCase(controls[i].name))
-			return controls[i].type;
-
-	return CGUIControl::GUICONTROL_UNKNOWN;
+  for (unsigned int i = 0; i < sizeof(controls) / sizeof(ControlMapping); ++i)
+    if (StringUtils::EqualsNoCase(type, controls[i].name))
+      return controls[i].type;
+  return CGUIControl::GUICONTROL_UNKNOWN;
 }
 
-CStdString CGUIControlFactory::TranslateControlType(CGUIControl::GUICONTROLTYPES type)
+std::string CGUIControlFactory::TranslateControlType(CGUIControl::GUICONTROLTYPES type)
 {
-	for (unsigned int i = 0; i < sizeof(controls) / sizeof(controls[0]); ++i)
-		if (type == controls[i].type)
-			return controls[i].name;
-
-	return "";
+  for (unsigned int i = 0; i < sizeof(controls) / sizeof(ControlMapping); ++i)
+    if (type == controls[i].type)
+      return controls[i].name;
+  return "";
 }
 
-CGUIControlFactory::CGUIControlFactory(void)
+CGUIControlFactory::CGUIControlFactory(void) {}
+
+CGUIControlFactory::~CGUIControlFactory(void) {}
+
+bool CGUIControlFactory::GetIntRange(const TiXmlNode* pRootNode,
+                                     const char* strTag,
+                                     int& iMinValue,
+                                     int& iMaxValue,
+                                     int& iIntervalValue)
 {
-}
+  const TiXmlNode* pNode = pRootNode->FirstChild(strTag);
+  if (!pNode || !pNode->FirstChild())
+    return false;
+  iMinValue = atoi(pNode->FirstChild()->Value());
+  const char* maxValue = strchr(pNode->FirstChild()->Value(), ',');
+  if (maxValue)
+  {
+    maxValue++;
+    iMaxValue = atoi(maxValue);
 
-CGUIControlFactory::~CGUIControlFactory(void)
-{
-}
+    const char* intervalValue = strchr(maxValue, ',');
+    if (intervalValue)
+    {
+      intervalValue++;
+      iIntervalValue = atoi(intervalValue);
+    }
+  }
 
-bool CGUIControlFactory::GetIntRange(const TiXmlNode* pRootNode, const char* strTag, int& iMinValue, int& iMaxValue, int& iIntervalValue)
-{
-	const TiXmlNode* pNode = pRootNode->FirstChild(strTag);
-
-	if (!pNode || !pNode->FirstChild()) return false;
-
-	iMinValue = atoi(pNode->FirstChild()->Value());
-	const char* maxValue = strchr(pNode->FirstChild()->Value(), ',');
-	
-	if (maxValue)
-	{
-		maxValue++;
-		iMaxValue = atoi(maxValue);
-
-		const char* intervalValue = strchr(maxValue, ',');
-		if (intervalValue)
-		{
-			intervalValue++;
-			iIntervalValue = atoi(intervalValue);
-		}
-	}
-
-	return true;
-}
-
-bool CGUIControlFactory::GetFloatRange(const TiXmlNode* pRootNode, const char* strTag, float& fMinValue, float& fMaxValue, float& fIntervalValue)
-{
-	const TiXmlNode* pNode = pRootNode->FirstChild(strTag);
-
-	if (!pNode || !pNode->FirstChild()) return false;
-
-	fMinValue = (float)atof(pNode->FirstChild()->Value());
-	const char* maxValue = strchr(pNode->FirstChild()->Value(), ',');
-	
-	if (maxValue)
-	{
-		maxValue++;
-		fMaxValue = (float)atof(maxValue);
-
-		const char* intervalValue = strchr(maxValue, ',');
-		if (intervalValue)
-		{
-			intervalValue++;
-			fIntervalValue = (float)atof(intervalValue);
-		}
-	}
-	
   return true;
 }
 
-bool CGUIControlFactory::GetFloat(const TiXmlNode* pRootNode, const char* strTag, float& value)
+bool CGUIControlFactory::GetFloatRange(const TiXmlNode* pRootNode,
+                                       const char* strTag,
+                                       float& fMinValue,
+                                       float& fMaxValue,
+                                       float& fIntervalValue)
 {
-	const TiXmlNode* pNode = pRootNode->FirstChild(strTag );
-	if (!pNode || !pNode->FirstChild()) return false;
+  const TiXmlNode* pNode = pRootNode->FirstChild(strTag);
+  if (!pNode || !pNode->FirstChild())
+    return false;
+  fMinValue = (float)atof(pNode->FirstChild()->Value());
+  const char* maxValue = strchr(pNode->FirstChild()->Value(), ',');
+  if (maxValue)
+  {
+    maxValue++;
+    fMaxValue = (float)atof(maxValue);
 
-	return g_SkinInfo.ResolveConstant(pNode->FirstChild()->Value(), value);
+    const char* intervalValue = strchr(maxValue, ',');
+    if (intervalValue)
+    {
+      intervalValue++;
+      fIntervalValue = (float)atof(intervalValue);
+    }
+  }
+
+  return true;
 }
 
-bool CGUIControlFactory::GetUnsigned(const TiXmlNode* pRootNode, const char* strTag, unsigned int &value)
+float CGUIControlFactory::ParsePosition(const char* pos, const float parentSize)
 {
-	const TiXmlNode* pNode = pRootNode->FirstChild(strTag );
-	if (!pNode || !pNode->FirstChild()) return false;
-	return g_SkinInfo.ResolveConstant(pNode->FirstChild()->Value(), value);
-	
-	return false;
+  char* end = NULL;
+  float value = pos ? (float)strtod(pos, &end) : 0;
+  if (end)
+  {
+    if (*end == 'r')
+      value = parentSize - value;
+    else if (*end == '%')
+      value = value * parentSize / 100.0f;
+  }
+  return value;
 }
 
-bool CGUIControlFactory::GetDimension(const TiXmlNode *pRootNode, const char* strTag, float &value, float &min)
+bool CGUIControlFactory::GetPosition(const TiXmlNode* node,
+                                     const char* strTag,
+                                     const float parentSize,
+                                     float& value)
 {
-	const TiXmlElement* pNode = pRootNode->FirstChildElement(strTag);
-	if (!pNode || !pNode->FirstChild()) return false;
-	
-	if (0 == strnicmp("auto", pNode->FirstChild()->Value(), 4))
-	{
-		// Auto-width - At least min must be set
-		g_SkinInfo.ResolveConstant(pNode->Attribute("max"), value);
-		g_SkinInfo.ResolveConstant(pNode->Attribute("min"), min);
-		if (!min) min = 1;
-			return true;
-	}
-	return g_SkinInfo.ResolveConstant(pNode->FirstChild()->Value(), value);
+  const TiXmlElement* pNode = node->FirstChildElement(strTag);
+  if (!pNode || !pNode->FirstChild())
+    return false;
+
+  value = ParsePosition(pNode->FirstChild()->Value(), parentSize);
+  return true;
 }
 
-bool CGUIControlFactory::GetPath(const TiXmlNode* pRootNode, const char* strTag, CStdString& strStringPath)
+bool CGUIControlFactory::GetDimension(const TiXmlNode* pRootNode,
+                                      const char* strTag,
+                                      const float parentSize,
+                                      float& value,
+                                      float& min)
 {
-	const TiXmlNode* pNode = pRootNode->FirstChild(strTag );
-	if (!pNode) return false;
-	strStringPath = pNode->FirstChild() ? pNode->FirstChild()->Value() : "";
-	strStringPath.Replace('/', '\\');
-
-	return true;
+  const TiXmlElement* pNode = pRootNode->FirstChildElement(strTag);
+  if (!pNode || !pNode->FirstChild())
+    return false;
+  if (0 == StringUtils::CompareNoCase("auto", pNode->FirstChild()->Value(), 4))
+  { // auto-width - at least min must be set
+    value = ParsePosition(pNode->Attribute("max"), parentSize);
+    min = ParsePosition(pNode->Attribute("min"), parentSize);
+    if (!min)
+      min = 1;
+    return true;
+  }
+  value = ParsePosition(pNode->FirstChild()->Value(), parentSize);
+  return true;
 }
 
-bool CGUIControlFactory::GetAspectRatio(const TiXmlNode* pRootNode, const char* strTag, CAspectRatio &aspect)
+bool CGUIControlFactory::GetDimensions(const TiXmlNode* node,
+                                       const char* leftTag,
+                                       const char* rightTag,
+                                       const char* centerLeftTag,
+                                       const char* centerRightTag,
+                                       const char* widthTag,
+                                       const float parentSize,
+                                       float& left,
+                                       float& width,
+                                       float& min_width)
 {
-	CStdString ratio;
-	const TiXmlElement *node = pRootNode->FirstChildElement(strTag);
-	if (!node || !node->FirstChild())
-		return false;
+  float center = 0, right = 0;
 
-	ratio = node->FirstChild()->Value();
-	if (ratio.CompareNoCase("keep") == 0) aspect.ratio = CAspectRatio::AR_KEEP;
-	else if (ratio.CompareNoCase("scale") == 0) aspect.ratio = CAspectRatio::AR_SCALE;
-	else if (ratio.CompareNoCase("center") == 0) aspect.ratio = CAspectRatio::AR_CENTER;
-	else if (ratio.CompareNoCase("stretch") == 0) aspect.ratio = CAspectRatio::AR_STRETCH;
+  // read from the XML
+  bool hasLeft = GetPosition(node, leftTag, parentSize, left);
+  bool hasCenter = GetPosition(node, centerLeftTag, parentSize, center);
+  if (!hasCenter && GetPosition(node, centerRightTag, parentSize, center))
+  {
+    center = parentSize - center;
+    hasCenter = true;
+  }
+  bool hasRight = false;
+  if (GetPosition(node, rightTag, parentSize, right))
+  {
+    right = parentSize - right;
+    hasRight = true;
+  }
+  bool hasWidth = GetDimension(node, widthTag, parentSize, width, min_width);
 
-	const char *attribute = node->Attribute("align");
-	if (attribute)
-	{
-		CStdString align(attribute);
-		if (align.CompareNoCase("center") == 0) aspect.align = ASPECT_ALIGN_CENTER | (aspect.align & ASPECT_ALIGNY_MASK);
-		else if (align.CompareNoCase("right") == 0) aspect.align = ASPECT_ALIGN_RIGHT | (aspect.align & ASPECT_ALIGNY_MASK);
-		else if (align.CompareNoCase("left") == 0) aspect.align = ASPECT_ALIGN_LEFT | (aspect.align & ASPECT_ALIGNY_MASK);
-	}
-
-	attribute = node->Attribute("aligny");
-	if (attribute)
-	{
-		CStdString align(attribute);
-		if (align.CompareNoCase("center") == 0) aspect.align = ASPECT_ALIGNY_CENTER | (aspect.align & ASPECT_ALIGN_MASK);
-		else if (align.CompareNoCase("bottom") == 0) aspect.align = ASPECT_ALIGNY_BOTTOM | (aspect.align & ASPECT_ALIGN_MASK);
-		else if (align.CompareNoCase("top") == 0) aspect.align = ASPECT_ALIGNY_TOP | (aspect.align & ASPECT_ALIGN_MASK);
-	}
-	
-	attribute = node->Attribute("scalediffuse");
-	if (attribute)
-	{
-		CStdString scale(attribute);
-
-		if (scale.CompareNoCase("true") == 0 || scale.CompareNoCase("yes") == 0)
-			aspect.scaleDiffuse = true;
-		else
-			aspect.scaleDiffuse = false;
-	}
-	return true;
+  if (!hasLeft)
+  { // figure out position
+    if (hasCenter) // no left specified
+    {
+      if (hasWidth)
+      {
+        left = center - width / 2;
+        hasLeft = true;
+      }
+      else
+      {
+        if (hasRight)
+        {
+          width = (right - center) * 2;
+          left = right - width;
+          hasLeft = true;
+        }
+      }
+    }
+    else if (hasRight) // no left or centre
+    {
+      if (hasWidth)
+      {
+        left = right - width;
+        hasLeft = true;
+      }
+    }
+  }
+  if (!hasWidth)
+  {
+    if (hasRight)
+    {
+      width = std::max(0.0f, right - left); // if left=0, this fills to size of parent
+      hasLeft = true;
+      hasWidth = true;
+    }
+    else if (hasCenter)
+    {
+      if (hasLeft)
+      {
+        width = std::max(0.0f, (center - left) * 2);
+        hasWidth = true;
+      }
+      else if (center > 0 && center < parentSize)
+      { // centre given, so fill to edge of parent
+        width = std::max(0.0f, std::min(parentSize - center, center) * 2);
+        left = center - width / 2;
+        hasLeft = true;
+        hasWidth = true;
+      }
+    }
+    else if (hasLeft) // neither right nor center specified
+    {
+      width = std::max(0.0f, parentSize - left); // if left=0, this fills to parent
+      hasWidth = true;
+    }
+  }
+  return hasLeft && hasWidth;
 }
 
-bool CGUIControlFactory::GetInfoTexture(const TiXmlNode* pRootNode, const char* strTag, CTextureInfo &image, CGUIInfoLabel &info, int parentID)
+bool CGUIControlFactory::GetAspectRatio(const TiXmlNode* pRootNode,
+                                        const char* strTag,
+                                        CAspectRatio& aspect)
 {
-	GetTexture(pRootNode, strTag, image);
-	image.filename = "";
-	GetInfoLabel(pRootNode, strTag, info, parentID);
+  std::string ratio;
+  const TiXmlElement* node = pRootNode->FirstChildElement(strTag);
+  if (!node || !node->FirstChild())
+    return false;
 
-	return true;
+  ratio = node->FirstChild()->Value();
+  if (StringUtils::EqualsNoCase(ratio, "keep"))
+    aspect.ratio = CAspectRatio::AR_KEEP;
+  else if (StringUtils::EqualsNoCase(ratio, "scale"))
+    aspect.ratio = CAspectRatio::AR_SCALE;
+  else if (StringUtils::EqualsNoCase(ratio, "center"))
+    aspect.ratio = CAspectRatio::AR_CENTER;
+  else if (StringUtils::EqualsNoCase(ratio, "stretch"))
+    aspect.ratio = CAspectRatio::AR_STRETCH;
+
+  const char* attribute = node->Attribute("align");
+  if (attribute)
+  {
+    std::string align(attribute);
+    if (StringUtils::EqualsNoCase(align, "center"))
+      aspect.align = ASPECT_ALIGN_CENTER | (aspect.align & ASPECT_ALIGNY_MASK);
+    else if (StringUtils::EqualsNoCase(align, "right"))
+      aspect.align = ASPECT_ALIGN_RIGHT | (aspect.align & ASPECT_ALIGNY_MASK);
+    else if (StringUtils::EqualsNoCase(align, "left"))
+      aspect.align = ASPECT_ALIGN_LEFT | (aspect.align & ASPECT_ALIGNY_MASK);
+  }
+  attribute = node->Attribute("aligny");
+  if (attribute)
+  {
+    std::string align(attribute);
+    if (StringUtils::EqualsNoCase(align, "center"))
+      aspect.align = ASPECT_ALIGNY_CENTER | (aspect.align & ASPECT_ALIGN_MASK);
+    else if (StringUtils::EqualsNoCase(align, "bottom"))
+      aspect.align = ASPECT_ALIGNY_BOTTOM | (aspect.align & ASPECT_ALIGN_MASK);
+    else if (StringUtils::EqualsNoCase(align, "top"))
+      aspect.align = ASPECT_ALIGNY_TOP | (aspect.align & ASPECT_ALIGN_MASK);
+  }
+  attribute = node->Attribute("scalediffuse");
+  if (attribute)
+  {
+    std::string scale(attribute);
+    if (StringUtils::EqualsNoCase(scale, "true") || StringUtils::EqualsNoCase(scale, "yes"))
+      aspect.scaleDiffuse = true;
+    else
+      aspect.scaleDiffuse = false;
+  }
+  return true;
 }
 
-bool CGUIControlFactory::GetTexture(const TiXmlNode* pRootNode, const char* strTag, CTextureInfo &image)
+bool CGUIControlFactory::GetInfoTexture(const TiXmlNode* pRootNode,
+                                        const char* strTag,
+                                        CTextureInfo& image,
+                                        GUIINFO::CGUIInfoLabel& info,
+                                        int parentID)
 {
-	const TiXmlElement* pNode = pRootNode->FirstChildElement(strTag);
-	if (!pNode) return false;
-
-	const char *border = pNode->Attribute("border");
-	if (border)
-		GetRectFromString(border, image.border);
-	
-	image.orientation = 0;
-	const char *flipX = pNode->Attribute("flipx");
-	if (flipX && strcmpi(flipX, "true") == 0) image.orientation = 1;
-
-	const char *flipY = pNode->Attribute("flipy");
-	if (flipY && strcmpi(flipY, "true") == 0) image.orientation = 3 - image.orientation; // Either 3 or 2
-
-	image.diffuse = pNode->Attribute("diffuse");
-	const char *background = pNode->Attribute("background");
-	if (background && strnicmp(background, "true", 4) == 0)
-		image.useLarge = true;
-
-	image.filename = (pNode->FirstChild() && pNode->FirstChild()->ValueStr() != "-") ? pNode->FirstChild()->Value() : "";
-
-	return true;
+  GetTexture(pRootNode, strTag, image);
+  image.filename = "";
+  GetInfoLabel(pRootNode, strTag, info, parentID);
+  return true;
 }
 
-void CGUIControlFactory::GetRectFromString(const CStdString &string, FRECT &rect)
+bool CGUIControlFactory::GetTexture(const TiXmlNode* pRootNode,
+                                    const char* strTag,
+                                    CTextureInfo& image)
 {
-	// Format is rect="left,right,top,bottom"
-	CStdStringArray strRect;
-	CStringUtils::SplitString(string, ",", strRect);
-
-	if (strRect.size() == 1)
-	{
-		g_SkinInfo.ResolveConstant(strRect[0], rect.left);
-		rect.top = rect.left;
-		rect.right = rect.left;
-		rect.bottom = rect.left;
-	}
-	else if (strRect.size() == 4)
-	{
-		g_SkinInfo.ResolveConstant(strRect[0], rect.left);
-		g_SkinInfo.ResolveConstant(strRect[1], rect.top);
-		g_SkinInfo.ResolveConstant(strRect[2], rect.right);
-		g_SkinInfo.ResolveConstant(strRect[3], rect.bottom);
-	}
+  const TiXmlElement* pNode = pRootNode->FirstChildElement(strTag);
+  if (!pNode)
+    return false;
+  const char* border = pNode->Attribute("border");
+  if (border)
+  {
+    GetRectFromString(border, image.border);
+    const char* borderinfill = pNode->Attribute("infill");
+    image.m_infill = (!borderinfill || !StringUtils::EqualsNoCase(borderinfill, "false"));
+  }
+  image.orientation = 0;
+  const char* flipX = pNode->Attribute("flipx");
+  if (flipX && StringUtils::CompareNoCase(flipX, "true") == 0)
+    image.orientation = 1;
+  const char* flipY = pNode->Attribute("flipy");
+  if (flipY && StringUtils::CompareNoCase(flipY, "true") == 0)
+    image.orientation = 3 - image.orientation; // either 3 or 2
+  image.diffuse = XMLUtils::GetAttribute(pNode, "diffuse");
+  image.diffuseColor.Parse(XMLUtils::GetAttribute(pNode, "colordiffuse"), 0);
+  const char* background = pNode->Attribute("background");
+  if (background && StringUtils::CompareNoCase(background, "true", 4) == 0)
+    image.useLarge = true;
+  image.filename = pNode->FirstChild() ? pNode->FirstChild()->Value() : "";
+  return true;
 }
 
-bool CGUIControlFactory::GetAlignment(const TiXmlNode* pRootNode, const char* strTag, uint32_t& alignment)
+void CGUIControlFactory::GetRectFromString(const std::string& string, CRect& rect)
 {
-	const TiXmlNode* pNode = pRootNode->FirstChild(strTag);
-	if (!pNode || !pNode->FirstChild()) return false;
-
-	CStdString strAlign = pNode->FirstChild()->Value();
-	if (strAlign == "right" || strAlign == "bottom") alignment = XBFONT_RIGHT;
-	else if (strAlign == "center") alignment = XBFONT_CENTER_X;
-	else if (strAlign == "justify") alignment = XBFONT_JUSTIFIED;
-	else alignment = XBFONT_LEFT;
-
-	return true;
+  // format is rect="left[,top,right,bottom]"
+  std::vector<std::string> strRect = StringUtils::Split(string, ',');
+  if (strRect.size() == 1)
+  {
+    rect.x1 = (float)atof(strRect[0].c_str());
+    rect.y1 = rect.x1;
+    rect.x2 = rect.x1;
+    rect.y2 = rect.x1;
+  }
+  else if (strRect.size() == 4)
+  {
+    rect.x1 = (float)atof(strRect[0].c_str());
+    rect.y1 = (float)atof(strRect[1].c_str());
+    rect.x2 = (float)atof(strRect[2].c_str());
+    rect.y2 = (float)atof(strRect[3].c_str());
+  }
 }
 
-bool CGUIControlFactory::GetAlignmentY(const TiXmlNode* pRootNode, const char* strTag, uint32_t& alignment)
+bool CGUIControlFactory::GetAlignment(const TiXmlNode* pRootNode,
+                                      const char* strTag,
+                                      uint32_t& alignment)
 {
-	const TiXmlNode* pNode = pRootNode->FirstChild(strTag );
-	if (!pNode || !pNode->FirstChild())
-	{
-		return false;
-	}
+  const TiXmlNode* pNode = pRootNode->FirstChild(strTag);
+  if (!pNode || !pNode->FirstChild())
+    return false;
 
-	CStdString strAlign = pNode->FirstChild()->Value();
-
-	alignment = 0;
-	if (strAlign == "center")
-	{
-		alignment = XBFONT_CENTER_Y;
-	}
-
-	return true;
+  std::string strAlign = pNode->FirstChild()->Value();
+  if (strAlign == "right" || strAlign == "bottom")
+    alignment = XBFONT_RIGHT;
+  else if (strAlign == "center")
+    alignment = XBFONT_CENTER_X;
+  else if (strAlign == "justify")
+    alignment = XBFONT_JUSTIFIED;
+  else
+    alignment = XBFONT_LEFT;
+  return true;
 }
 
-bool CGUIControlFactory::GetConditionalVisibility(const TiXmlNode* control, int &condition, CGUIInfoBool &allowHiddenFocus)
+bool CGUIControlFactory::GetAlignmentY(const TiXmlNode* pRootNode,
+                                       const char* strTag,
+                                       uint32_t& alignment)
 {
-	const TiXmlElement* node = control->FirstChildElement("visible");
-	if (!node) return false;
-	vector<CStdString> conditions;
+  const TiXmlNode* pNode = pRootNode->FirstChild(strTag);
+  if (!pNode || !pNode->FirstChild())
+  {
+    return false;
+  }
 
-	while (node)
-	{
-		const char *hidden = node->Attribute("allowhiddenfocus");
-		if (hidden)
-			allowHiddenFocus.Parse(hidden);
-		
-		// Add to our condition string
-		if (!node->NoChildren())
-			conditions.push_back(node->FirstChild()->Value());
+  std::string strAlign = pNode->FirstChild()->Value();
 
-		node = node->NextSiblingElement("visible");
-	}
+  alignment = 0;
+  if (strAlign == "center")
+  {
+    alignment = XBFONT_CENTER_Y;
+  }
 
-	if (!conditions.size())
-		return false;
-	
-	if (conditions.size() == 1)
-		condition = g_infoManager.TranslateString(conditions[0]);
-	else
-	{
-		// Multiple conditions should be anded together
-		CStdString conditionString = "[";
-
-		for (unsigned int i = 0; i < conditions.size() - 1; i++)
-			conditionString += conditions[i] + "] + [";
-
-		conditionString += conditions[conditions.size() - 1] + "]";
-		condition = g_infoManager.TranslateString(conditionString);
-	}
-	return (condition != 0);
+  return true;
 }
 
-bool CGUIControlFactory::GetCondition(const TiXmlNode *control, const char *tag, int &condition)
+bool CGUIControlFactory::GetConditionalVisibility(const TiXmlNode* control,
+                                                  std::string& condition,
+                                                  std::string& allowHiddenFocus)
 {
-	CStdString condString;
-	if (XMLUtils::GetString(control, tag, condString))
-	{
-		condition = g_infoManager.TranslateString(condString);
-		return true;
-	}
-	return false;
+  const TiXmlElement* node = control->FirstChildElement("visible");
+  if (!node)
+    return false;
+  std::vector<std::string> conditions;
+  while (node)
+  {
+    const char* hidden = node->Attribute("allowhiddenfocus");
+    if (hidden)
+      allowHiddenFocus = hidden;
+    // add to our condition string
+    if (!node->NoChildren())
+      conditions.push_back(node->FirstChild()->Value());
+    node = node->NextSiblingElement("visible");
+  }
+  if (!conditions.size())
+    return false;
+  if (conditions.size() == 1)
+    condition = conditions[0];
+  else
+  { // multiple conditions should be anded together
+    condition = "[";
+    for (unsigned int i = 0; i < conditions.size() - 1; i++)
+      condition += conditions[i] + "] + [";
+    condition += conditions[conditions.size() - 1] + "]";
+  }
+  return true;
 }
 
-bool CGUIControlFactory::GetConditionalVisibility(const TiXmlNode *control, int &condition)
+bool CGUIControlFactory::GetConditionalVisibility(const TiXmlNode* control, std::string& condition)
 {
-	CGUIInfoBool allowHiddenFocus;
-	return GetConditionalVisibility(control, condition, allowHiddenFocus);
+  std::string allowHiddenFocus;
+  return GetConditionalVisibility(control, condition, allowHiddenFocus);
 }
 
-bool CGUIControlFactory::GetAnimations(const TiXmlNode *control, const FRECT &rect, vector<CAnimation> &animations)
+bool CGUIControlFactory::GetAnimations(TiXmlNode* control,
+                                       const CRect& rect,
+                                       int context,
+                                       std::vector<CAnimation>& animations)
 {
-	const TiXmlElement* node = control->FirstChildElement("animation");
-	bool ret = false;
-
-	if (node)
-		animations.clear();
-	
-	while (node)
-	{
-		ret = true;
-		if (node->FirstChild())
-		{
-			CAnimation anim;
-			anim.Create(node, rect);
-			animations.push_back(anim);
-
-			if (strcmpi(node->FirstChild()->Value(), "VisibleChange") == 0)
-			{
-				// Add the hidden one as well
-				TiXmlElement hidden(*node);
-				hidden.FirstChild()->SetValue("hidden");
-				const char *start = hidden.Attribute("start");
-				const char *end = hidden.Attribute("end");
-
-				if (start && end)
-				{
-					CStdString temp = end;
-					hidden.SetAttribute("end", start);
-					hidden.SetAttribute("start", temp.c_str());
-				}
-				else if (start)
-					hidden.SetAttribute("end", start);
-				else if (end)
-					hidden.SetAttribute("start", end);
-				
-				CAnimation anim2;
-				anim2.Create(&hidden, rect);
-				animations.push_back(anim2);
-			}
-		}
-		node = node->NextSiblingElement("animation");
-	}
-	return ret;
+  TiXmlElement* node = control->FirstChildElement("animation");
+  bool ret = false;
+  if (node)
+    animations.clear();
+  while (node)
+  {
+    ret = true;
+    if (node->FirstChild())
+    {
+      CAnimation anim;
+      anim.Create(node, rect, context);
+      animations.push_back(anim);
+      if (StringUtils::CompareNoCase(node->FirstChild()->Value(), "VisibleChange") == 0)
+      { // add the hidden one as well
+        TiXmlElement hidden(*node);
+        hidden.FirstChild()->SetValue("hidden");
+        const char* start = hidden.Attribute("start");
+        const char* end = hidden.Attribute("end");
+        if (start && end)
+        {
+          std::string temp = end;
+          hidden.SetAttribute("end", start);
+          hidden.SetAttribute("start", temp.c_str());
+        }
+        else if (start)
+          hidden.SetAttribute("end", start);
+        else if (end)
+          hidden.SetAttribute("start", end);
+        CAnimation anim2;
+        anim2.Create(&hidden, rect, context);
+        animations.push_back(anim2);
+      }
+    }
+    node = node->NextSiblingElement("animation");
+  }
+  return ret;
 }
 
-bool CGUIControlFactory::GetActions(const TiXmlNode* pRootNode, const char* strTag, CGUIAction& action)
+bool CGUIControlFactory::GetActions(const TiXmlNode* pRootNode,
+                                    const char* strTag,
+                                    CGUIAction& actions)
 {
-	action.m_actions.clear();
-	const TiXmlElement* pElement = pRootNode->FirstChildElement(strTag);
-
-	while (pElement)
-	{
-		if (pElement->FirstChild())
-		{
-			CGUIAction::cond_action_pair pair;
-			pair.condition = pElement->Attribute("condition");
-			pair.action = pElement->FirstChild()->Value();
-			action.m_actions.push_back(pair);
-		}
-		pElement = pElement->NextSiblingElement(strTag);
-	}
-	return action.m_actions.size() > 0;
+  actions.Reset();
+  const TiXmlElement* pElement = pRootNode->FirstChildElement(strTag);
+  while (pElement)
+  {
+    if (pElement->FirstChild())
+    {
+      actions.Append(
+        CGUIAction::CExecutableAction(XMLUtils::GetAttribute(pElement, "condition"), pElement->FirstChild()->Value()));
+    }
+    pElement = pElement->NextSiblingElement(strTag);
+  }
+  return actions.HasAnyActions();
 }
 
-bool CGUIControlFactory::GetHitRect(const TiXmlNode *control, CRect &rect)
+bool CGUIControlFactory::GetHitRect(const TiXmlNode* control, CRect& rect, const CRect& parentRect)
 {
-	const TiXmlElement* node = control->FirstChildElement("hitrect");
-	if (node)
-	{
-		if (node->Attribute("x")) g_SkinInfo.ResolveConstant(node->Attribute("x"), rect.x1);
-		if (node->Attribute("y")) g_SkinInfo.ResolveConstant(node->Attribute("y"), rect.y1);
-		
-		if (node->Attribute("w"))
-		{
-			g_SkinInfo.ResolveConstant(node->Attribute("w"), rect.x2);
-			rect.x2 += rect.x1;
-		}
-
-		if (node->Attribute("h"))
-		{
-			g_SkinInfo.ResolveConstant(node->Attribute("h"), rect.y2);
-			rect.y2 += rect.y1;
-		}
-		return true;
-	}
-	return false;
+  const TiXmlElement* node = control->FirstChildElement("hitrect");
+  if (node)
+  {
+    rect.x1 = ParsePosition(node->Attribute("x"), parentRect.Width());
+    rect.y1 = ParsePosition(node->Attribute("y"), parentRect.Height());
+    if (node->Attribute("w"))
+      rect.x2 = (float)atof(node->Attribute("w")) + rect.x1;
+    else if (node->Attribute("right"))
+      rect.x2 = std::min(ParsePosition(node->Attribute("right"), parentRect.Width()), rect.x1);
+    if (node->Attribute("h"))
+      rect.y2 = (float)atof(node->Attribute("h")) + rect.y1;
+    else if (node->Attribute("bottom"))
+      rect.y2 = std::min(ParsePosition(node->Attribute("bottom"), parentRect.Height()), rect.y1);
+    return true;
+  }
+  return false;
 }
 
-bool CGUIControlFactory::GetColor(const TiXmlNode *control, const char *strTag, color_t &value)
+bool CGUIControlFactory::GetScroller(const TiXmlNode* control,
+                                     const std::string& scrollerTag,
+                                     CScroller& scroller)
 {
-	const TiXmlElement* node = control->FirstChildElement(strTag);
-	if (node && node->FirstChild())
-	{
-		value = g_colorManager.GetColor(node->FirstChild()->Value());
-		return true;
-	}
-	return false;
+  const TiXmlElement* node = control->FirstChildElement(scrollerTag);
+  if (node)
+  {
+    unsigned int scrollTime;
+    if (XMLUtils::GetUInt(control, scrollerTag.c_str(), scrollTime))
+    {
+      scroller = CScroller(scrollTime, CAnimEffect::GetTweener(node));
+      return true;
+    }
+  }
+  return false;
 }
 
-bool CGUIControlFactory::GetInfoColor(const TiXmlNode *control, const char *strTag, CGUIInfoColor &value,int parentID)
+bool CGUIControlFactory::GetColor(const TiXmlNode* control,
+                                  const char* strTag,
+                                  UTILS::COLOR::Color& value)
 {
-	const TiXmlElement* node = control->FirstChildElement(strTag);
-	if (node && node->FirstChild())
-	{
-		value.Parse(node->FirstChild()->Value(), parentID);
-		return true;
-	}
-	return false;
+  const TiXmlElement* node = control->FirstChildElement(strTag);
+  if (node && node->FirstChild())
+  {
+    value = CServiceBroker::GetGUI()->GetColorManager().GetColor(node->FirstChild()->Value());
+    return true;
+  }
+  return false;
 }
 
-void CGUIControlFactory::GetInfoLabel(const TiXmlNode *pControlNode, const CStdString &labelTag, CGUIInfoLabel &infoLabel, int parentID)
+bool CGUIControlFactory::GetInfoColor(const TiXmlNode* control,
+                                      const char* strTag,
+                                      GUIINFO::CGUIInfoColor& value,
+                                      int parentID)
 {
-	vector<CGUIInfoLabel> labels;
-	GetInfoLabels(pControlNode, labelTag, labels, parentID);
-
-	if (labels.size())
-		infoLabel = labels[0];
+  const TiXmlElement* node = control->FirstChildElement(strTag);
+  if (node && node->FirstChild())
+  {
+    value.Parse(node->FirstChild()->ValueStr(), parentID);
+    return true;
+  }
+  return false;
 }
 
-bool CGUIControlFactory::GetInfoLabelFromElement(const TiXmlElement *element, CGUIInfoLabel &infoLabel, int parentID)
+void CGUIControlFactory::GetInfoLabel(const TiXmlNode* pControlNode,
+                                      const std::string& labelTag,
+                                      GUIINFO::CGUIInfoLabel& infoLabel,
+                                      int parentID)
 {
-	if (!element || !element->FirstChild())
-		return false;
-
-	CStdString label = element->FirstChild()->Value();
-	if (label.IsEmpty() || label == "-")
-		return false;
-
-	CStdString fallback = element->Attribute("fallback");
-
-	if (CStringUtils::IsNaturalNumber(label))
-		label = g_localizeStrings.Get(atoi(label));
-	else // We assume the skin xml's aren't encoded as UTF-8
-		g_charsetConverter.unknownToUTF8(label);
-
-	if (CStringUtils::IsNaturalNumber(fallback))
-		fallback = g_localizeStrings.Get(atoi(fallback));
-	else
-		g_charsetConverter.unknownToUTF8(fallback);
-
-	infoLabel.SetLabel(label, fallback, parentID);
-	return true;
+  std::vector<GUIINFO::CGUIInfoLabel> labels;
+  GetInfoLabels(pControlNode, labelTag, labels, parentID);
+  if (labels.size())
+    infoLabel = labels[0];
 }
 
-void CGUIControlFactory::GetInfoLabels(const TiXmlNode *pControlNode, const CStdString &labelTag, vector<CGUIInfoLabel> &infoLabels, int parentID)
+bool CGUIControlFactory::GetInfoLabelFromElement(const TiXmlElement* element,
+                                                 GUIINFO::CGUIInfoLabel& infoLabel,
+                                                 int parentID)
 {
-	// We can have the following infolabels:
-	// 1.  <number>1234</number> -> direct number
-	// 2.  <label>number</label> -> lookup in localizestrings
-	// 3.  <label fallback="blah">$LOCALIZE(blah) $INFO(blah)</label> -> infolabel with given fallback
-	// 4.  <info>ListItem.Album</info> (uses <label> as fallback)
-	int labelNumber = 0;
-	if (XMLUtils::GetInt(pControlNode, "number", labelNumber))
-	{
-		 CStdString label;
-		label.Format("%i", labelNumber);
-		infoLabels.push_back(CGUIInfoLabel(label));
-		return; // Done
-	}
-	
-	const TiXmlElement *labelNode = pControlNode->FirstChildElement(labelTag);
-	while (labelNode)
-	{
-		CGUIInfoLabel label;
-		if (GetInfoLabelFromElement(labelNode, label, parentID))
-			infoLabels.push_back(label);
-		
-		labelNode = labelNode->NextSiblingElement(labelTag);
-	}
+  if (!element || !element->FirstChild())
+    return false;
 
-	const TiXmlNode *infoNode = pControlNode->FirstChild("info");
-	if (infoNode)
-	{
-		// <info> nodes override <label>'s (backward compatibility)
-		CStdString fallback;
-		if (infoLabels.size())
-			fallback = infoLabels[0].GetLabel(0);
+  std::string label = element->FirstChild()->Value();
+  if (label.empty())
+    return false;
 
-		infoLabels.clear();
-		while (infoNode)
-		{
-			if (infoNode->FirstChild())
-			{
-				CStdString info;
-				info.Format("$INFO[%s]", infoNode->FirstChild()->Value());
-				infoLabels.push_back(CGUIInfoLabel(info, fallback, parentID));
-			}
-			infoNode = infoNode->NextSibling("info");
-		}
-	}
+  std::string fallback = XMLUtils::GetAttribute(element, "fallback");
+  if (StringUtils::IsNaturalNumber(label))
+    label = g_localizeStrings.Get(atoi(label.c_str()));
+  if (StringUtils::IsNaturalNumber(fallback))
+    fallback = g_localizeStrings.Get(atoi(fallback.c_str()));
+  else
+    g_charsetConverter.unknownToUTF8(fallback);
+  infoLabel.SetLabel(label, fallback, parentID);
+  return true;
+}
+
+void CGUIControlFactory::GetInfoLabels(const TiXmlNode* pControlNode,
+                                       const std::string& labelTag,
+                                       std::vector<GUIINFO::CGUIInfoLabel>& infoLabels,
+                                       int parentID)
+{
+  // we can have the following infolabels:
+  // 1.  <number>1234</number> -> direct number
+  // 2.  <label>number</label> -> lookup in localizestrings
+  // 3.  <label fallback="blah">$LOCALIZE(blah) $INFO(blah)</label> -> infolabel with given fallback
+  // 4.  <info>ListItem.Album</info> (uses <label> as fallback)
+  int labelNumber = 0;
+  if (XMLUtils::GetInt(pControlNode, "number", labelNumber))
+  {
+    std::string label = std::to_string(labelNumber);
+    infoLabels.push_back(label);
+    return; // done
+  }
+  const TiXmlElement* labelNode = pControlNode->FirstChildElement(labelTag);
+  while (labelNode)
+  {
+    GUIINFO::CGUIInfoLabel label;
+    if (GetInfoLabelFromElement(labelNode, label, parentID))
+      infoLabels.push_back(label);
+    labelNode = labelNode->NextSiblingElement(labelTag);
+  }
+  const TiXmlNode* infoNode = pControlNode->FirstChild("info");
+  if (infoNode)
+  { // <info> nodes override <label>'s (backward compatibility)
+    std::string fallback;
+    if (infoLabels.size())
+      fallback = infoLabels[0].GetLabel(0);
+    infoLabels.clear();
+    while (infoNode)
+    {
+      if (infoNode->FirstChild())
+      {
+        std::string info = StringUtils::Format("$INFO[%s]", infoNode->FirstChild()->Value());
+        infoLabels.push_back(GUIINFO::CGUIInfoLabel(info, fallback, parentID));
+      }
+      infoNode = infoNode->NextSibling("info");
+    }
+  }
 }
 
 // Convert a string to a GUI label, by translating/parsing the label for localisable strings
-CStdString CGUIControlFactory::FilterLabel(const CStdString &label)
+std::string CGUIControlFactory::FilterLabel(const std::string& label)
 {
-	CStdString viewLabel = label;
-
-	if (CStringUtils::IsNaturalNumber(viewLabel))
-		viewLabel = g_localizeStrings.Get(atoi(label));
-	else
-		g_charsetConverter.unknownToUTF8(viewLabel);
-
-	return viewLabel;
+  std::string viewLabel = label;
+  if (StringUtils::IsNaturalNumber(viewLabel))
+    viewLabel = g_localizeStrings.Get(atoi(label.c_str()));
+  else
+    g_charsetConverter.unknownToUTF8(viewLabel);
+  return viewLabel;
 }
 
-bool CGUIControlFactory::GetString(const TiXmlNode* pRootNode, const char *strTag, CStdString &text)
+bool CGUIControlFactory::GetString(const TiXmlNode* pRootNode,
+                                   const char* strTag,
+                                   std::string& text)
 {
-	if (!XMLUtils::GetString(pRootNode, strTag, text))
-		return false;
-
-	if (text == "-")
-		text.Empty();
-
-	if (CStringUtils::IsNaturalNumber(text))
-		text = g_localizeStrings.Get(atoi(text.c_str()));
-	else
-		g_charsetConverter.unknownToUTF8(text);
-
-	return true;
+  if (!XMLUtils::GetString(pRootNode, strTag, text))
+    return false;
+  if (StringUtils::IsNaturalNumber(text))
+    text = g_localizeStrings.Get(atoi(text.c_str()));
+  return true;
 }
 
-CStdString CGUIControlFactory::GetType(const TiXmlElement *pControlNode)
+std::string CGUIControlFactory::GetType(const TiXmlElement* pControlNode)
 {
-	CStdString type;
-	const char *szType = pControlNode->Attribute("type");
-	
-	if (szType)
-		type = szType;
-	else // Backward compatibility - Not desired
-		XMLUtils::GetString(pControlNode, "type", type);
-
-	return type;
+  std::string type = XMLUtils::GetAttribute(pControlNode, "type");
+  if (type.empty()) // backward compatibility - not desired
+    XMLUtils::GetString(pControlNode, "type", type);
+  return type;
 }
 
-CGUIControl* CGUIControlFactory::Create(int parentID, const FRECT &rect, TiXmlElement* pControlNode, bool insideContainer)
+CGUIControl* CGUIControlFactory::Create(int parentID,
+                                        const CRect& rect,
+                                        TiXmlElement* pControlNode,
+                                        bool insideContainer)
 {
-	// Resolve any <include> tag's in this control
-	g_SkinInfo.ResolveIncludes(pControlNode);
-
-	// Get the control type
-	CStdString strType = GetType(pControlNode);
-	CGUIControl::GUICONTROLTYPES type = TranslateControlType(strType);
-
-	// Resolve again with strType set so that <default> tags are added
-	g_SkinInfo.ResolveIncludes(pControlNode, strType);
-
-	int id = 0;
-	float posX = 0, posY = 0;
-	float width = 0, height = 0;
-	float minWidth = 0;
-
-	CGUIAction leftActions, rightActions, upActions, downActions, backActions, nextActions, prevActions;
-
-	int pageControl = 0;
-	CGUIInfoColor colorDiffuse(0xFFFFFFFF);
-	int defaultControl = 0;
-	bool  defaultAlways = false;
-	CStdString strTmp;
-	int singleInfo = 0;
-	CStdString strLabel;
-	int iUrlSet=0;
-	int iToggleSelect;
-
-	float spinWidth = 16;
-	float spinHeight = 16;
-	float spinPosX = 0, spinPosY = 0;
-	float checkWidth = 0, checkHeight = 0;
-	CStdString strSubType;
-	int iType = SPIN_CONTROL_TYPE_TEXT;
-	int iMin = 0;
-	int iMax = 100;
-	int iInterval = 1;
-	float fMin = 0.0f;
-	float fMax = 1.0f;
-	float fInterval = 0.1f;
-	bool bReverse = true;
-	bool bReveal = false;
-	CTextureInfo textureBackground, textureLeft, textureRight, textureMid, textureOverlay;
-	CTextureInfo textureNib, textureNibFocus, textureBar, textureBarFocus;
-	CTextureInfo textureLeftFocus, textureRightFocus;
-	CTextureInfo textureUp, textureDown;
-	CTextureInfo textureUpFocus, textureDownFocus;
-	CTextureInfo texture, borderTexture;
-	CGUIInfoLabel textureFile;
-	CTextureInfo textureCheckMark, textureCheckMarkNF;
-	CTextureInfo textureFocus, textureNoFocus;
-	CTextureInfo textureAltFocus, textureAltNoFocus;
-	CTextureInfo textureRadioOn, textureRadioOff;
-	CTextureInfo imageNoFocus, imageFocus;
-	CGUIInfoLabel texturePath;
-	FRECT borderSize = { 0, 0, 0, 0};
-
-	float sliderWidth = 150, sliderHeight = 16;
-	CPoint offset;
-
-	bool bHasPath = false;
-	CGUIAction clickActions;
-	CGUIAction altclickActions;
-	CGUIAction focusActions;
-	CGUIAction unfocusActions;
-	CGUIAction textChangeActions;
-	CStdString strTitle = "";
-	CStdString strRSSTags = "";
-
-	DWORD dwBuddyControlID = 0;
-	int iNumSlots = 7;
-	float buttonGap = 5;
-	int iDefaultSlot = 2;
-	int iMovementRange = 0;
-	bool bHorizontal = false;
-	int iAlpha = 0;
-	bool bWrapAround = true;
-	bool bSmoothScrolling = true;
-	CAspectRatio aspect;
-#ifdef PRE_SKIN_VERSION_9_10_COMPATIBILITY
-	if (insideContainer) // Default for inside containers is keep
-		aspect.ratio = CAspectRatio::AR_KEEP;
-#endif
-
-	int iVisibleCondition = 0;
-	CGUIInfoBool allowHiddenFocus(false);
-	int enableCondition = 0;
-
-	vector<CAnimation> animations;
-
-	bool bScrollLabel = false;
-	bool bPulse = true;
-	unsigned int timePerImage = 0;
-	unsigned int fadeTime = 0;
-	unsigned int timeToPauseAtEnd = 0;
-	bool randomized = false;
-	bool loop = true;
-	bool wrapMultiLine = false;
-	ORIENTATION orientation = VERTICAL;
-	bool showOnePage = true;
-	bool scrollOut = true;
-	int preloadItems = 0;
-
-	CLabelInfo labelInfo;
-	CLabelInfo spinInfo;
-
-	CGUIInfoColor textColor3;
-	CGUIInfoColor headlineColor;
-
-	float radioWidth = 0;
-	float radioHeight = 0;
-	float radioPosX = 0;
-	float radioPosY = 0;
-
-	CStdString altLabel;
-	CStdString strLabel2;
-
-	int focusPosition = 0;
-	int scrollTime = 200;
-	bool useControlCoords = false;
-	bool renderFocusedLast = false;
-
-	CRect hitRect;
-	CPoint camera;
-	bool   hasCamera = false;
-	bool resetOnLabelChange = true;
-	bool bPassword = false;
-
-	/////////////////////////////////////////////////////////////////////////////
-	// Read control properties from XML
-	//
-
-	if (!pControlNode->Attribute("id", (int*) &id))
-		XMLUtils::GetInt(pControlNode, "id", (int&) id); // Backward compatibility - Not desired
-
-	// TODO: Perhaps we should check here whether id is valid for focusable controls
-	// such as buttons etc.  For labels/fadelabels/images it does not matter
-
-	GetFloat(pControlNode, "posx", posX);
-	GetFloat(pControlNode, "posy", posY);
-	
-	// Convert these from relative coords
-	CStdString pos;
-	XMLUtils::GetString(pControlNode, "posx", pos);
-	
-	if (pos.Right(1) == "r")
-		posX = (rect.right - rect.left) - posX;
-	
-	XMLUtils::GetString(pControlNode, "posy", pos);
-	if (pos.Right(1) == "r")
-		posY = (rect.bottom - rect.top) - posY;
-
-	GetDimension(pControlNode, "width", width, minWidth);
-	GetFloat(pControlNode, "height", height);
-	GetFloat(pControlNode, "offsetx", offset.x);
-	GetFloat(pControlNode, "offsety", offset.y);
-
-	// Adjust width and height accordingly for groups.  Groups should
-	// take the width/height of the parent (adjusted for positioning)
-	// if none is defined
-	if (type == CGUIControl::GUICONTROL_GROUP || type == CGUIControl::GUICONTROL_GROUPLIST)
-	{
-		if (!width)
-			width = max(rect.right - posX, 0.0f);
-		
-		if (!height)
-			height = max(rect.bottom - posY, 0.0f);
-	}
-
-	hitRect.SetRect(posX, posY, posX + width, posY + height);
-	GetHitRect(pControlNode, hitRect);
-
-	if (!GetActions(pControlNode, "onup",    upActions))    upActions.SetNavigation(id);
-	if (!GetActions(pControlNode, "ondown",  downActions))  downActions.SetNavigation(id);
-	if (!GetActions(pControlNode, "onleft",  leftActions))  leftActions.SetNavigation(id);
-	if (!GetActions(pControlNode, "onright", rightActions)) rightActions.SetNavigation(id);
-	if (!GetActions(pControlNode, "onnext",  nextActions))  nextActions.SetNavigation(id);
-	if (!GetActions(pControlNode, "onprev",  prevActions))  prevActions.SetNavigation(id);
-	GetActions(pControlNode, "onback",  backActions);
-
-	if (XMLUtils::GetInt(pControlNode, "defaultcontrol", defaultControl))
-	{
-		const char *always = pControlNode->FirstChildElement("defaultcontrol")->Attribute("always");
-		if (always && strnicmp(always, "true", 4) == 0)
-			defaultAlways = true;
-	}
-
-	XMLUtils::GetInt(pControlNode, "pagecontrol", pageControl);
-
-	GetInfoColor(pControlNode, "colordiffuse", colorDiffuse, parentID);
-
-	GetConditionalVisibility(pControlNode, iVisibleCondition, allowHiddenFocus);
-	GetCondition(pControlNode, "enable", enableCondition);
-
-	// Note: animrect here uses .right and .bottom as width and height respectively (nonstandard)
-	FRECT animRect = { posX, posY, width, height };
-	GetAnimations(pControlNode, animRect, animations);
-
-	GetInfoColor(pControlNode, "textcolor", labelInfo.textColor, parentID);
-	GetInfoColor(pControlNode, "focusedcolor", labelInfo.focusedColor, parentID);
-	GetInfoColor(pControlNode, "disabledcolor", labelInfo.disabledColor, parentID);
-	GetInfoColor(pControlNode, "shadowcolor", labelInfo.shadowColor, parentID);
-	GetInfoColor(pControlNode, "selectedcolor", labelInfo.selectedColor, parentID);
-	GetFloat(pControlNode, "textoffsetx", labelInfo.offsetX);
-	GetFloat(pControlNode, "textoffsety", labelInfo.offsetY);
-	int angle = 0; // Use the negative angle to compensate for our vertically flipped cartesian plane
-	
-	if (XMLUtils::GetInt(pControlNode, "angle", angle)) labelInfo.angle = (float)-angle;
-
-	CStdString strFont;
-	if (XMLUtils::GetString(pControlNode, "font", strFont))
-		labelInfo.font = g_fontManager.GetFont(strFont);
-
-	GetAlignment(pControlNode, "align", labelInfo.align);
-	uint32_t alignY = 0;
-
-	if (GetAlignmentY(pControlNode, "aligny", alignY))
-		labelInfo.align |= alignY;
-
-	if (GetFloat(pControlNode, "textwidth", labelInfo.width))
-		labelInfo.align |= XBFONT_TRUNCATED;
-
-	GetActions(pControlNode, "onclick", clickActions);
-	GetActions(pControlNode, "ontextchange", textChangeActions);
-	GetActions(pControlNode, "onfocus", focusActions);
-	GetActions(pControlNode, "onunfocus", unfocusActions);
-	focusActions.m_sendThreadMessages = unfocusActions.m_sendThreadMessages = true;
-	GetActions(pControlNode, "altclick", altclickActions);
-
-	CStdString infoString;
-	if (XMLUtils::GetString(pControlNode, "info", infoString))
-		singleInfo = g_infoManager.TranslateString(infoString);
-
-	GetTexture(pControlNode, "texturefocus", textureFocus);
-	GetTexture(pControlNode, "texturenofocus", textureNoFocus);
-	GetTexture(pControlNode, "alttexturefocus", textureAltFocus);
-	GetTexture(pControlNode, "alttexturenofocus", textureAltNoFocus);
-	CStdString strToggleSelect;
-	XMLUtils::GetString(pControlNode, "usealttexture", strToggleSelect);
-	XMLUtils::GetString(pControlNode, "selected", strToggleSelect);
-	iToggleSelect = g_infoManager.TranslateString(strToggleSelect);
-
-	XMLUtils::GetBoolean(pControlNode, "haspath", bHasPath);
-
-	GetTexture(pControlNode, "textureup", textureUp);
-	GetTexture(pControlNode, "texturedown", textureDown);
-	GetTexture(pControlNode, "textureupfocus", textureUpFocus);
-	GetTexture(pControlNode, "texturedownfocus", textureDownFocus);
-
-	GetTexture(pControlNode, "textureleft", textureLeft);
-	GetTexture(pControlNode, "textureright", textureRight);
-	GetTexture(pControlNode, "textureleftfocus", textureLeftFocus);
-	GetTexture(pControlNode, "texturerightfocus", textureRightFocus);
-
-	GetInfoColor(pControlNode, "spincolor", spinInfo.textColor, parentID);
-	if (XMLUtils::GetString(pControlNode, "spinfont", strFont))
-		spinInfo.font = g_fontManager.GetFont(strFont);
-	if (!spinInfo.font)
-		spinInfo.font = labelInfo.font;
-
-	GetFloat(pControlNode, "spinwidth", spinWidth);
-	GetFloat(pControlNode, "spinheight", spinHeight);
-	GetFloat(pControlNode, "spinposx", spinPosX);
-	GetFloat(pControlNode, "spinposy", spinPosY);
-
-	GetFloat(pControlNode, "markwidth", checkWidth);
-	GetFloat(pControlNode, "markheight", checkHeight);
-	GetFloat(pControlNode, "sliderwidth", sliderWidth);
-	GetFloat(pControlNode, "sliderheight", sliderHeight);
-	GetTexture(pControlNode, "texturecheckmark", textureCheckMark);
-	GetTexture(pControlNode, "texturecheckmarknofocus", textureCheckMarkNF);
-	GetTexture(pControlNode, "textureradiofocus", textureRadioOn);    // backward compatibility
-	GetTexture(pControlNode, "textureradionofocus", textureRadioOff);
-	GetTexture(pControlNode, "textureradioon", textureRadioOn);
-	GetTexture(pControlNode, "textureradiooff", textureRadioOff);
-
-	GetTexture(pControlNode, "texturesliderbackground", textureBackground);
-	GetTexture(pControlNode, "texturesliderbar", textureBar);
-	GetTexture(pControlNode, "texturesliderbarfocus", textureBarFocus);
-	GetTexture(pControlNode, "textureslidernib", textureNib);
-	GetTexture(pControlNode, "textureslidernibfocus", textureNibFocus);
-
-	XMLUtils::GetString(pControlNode, "title", strTitle);
-	XMLUtils::GetString(pControlNode, "tagset", strRSSTags);
-	GetInfoColor(pControlNode, "headlinecolor", headlineColor, parentID);
-	GetInfoColor(pControlNode, "titlecolor", textColor3, parentID);
-
-	if (XMLUtils::GetString(pControlNode, "subtype", strSubType))
-	{
-		strSubType.ToLower();
-
-		if ( strSubType == "int")
-			iType = SPIN_CONTROL_TYPE_INT;
-		else if ( strSubType == "page")
-			iType = SPIN_CONTROL_TYPE_PAGE;
-		else if ( strSubType == "float")
-			iType = SPIN_CONTROL_TYPE_FLOAT;
-		else
-			iType = SPIN_CONTROL_TYPE_TEXT;
-	}
-
-	if (!GetIntRange(pControlNode, "range", iMin, iMax, iInterval))
-	{
-		GetFloatRange(pControlNode, "range", fMin, fMax, fInterval);
-	}
-
-	XMLUtils::GetBoolean(pControlNode, "reverse", bReverse);
-	XMLUtils::GetBoolean(pControlNode, "reveal", bReveal);
-
-	GetTexture(pControlNode, "texturebg", textureBackground);
-	GetTexture(pControlNode, "lefttexture", textureLeft);
-	GetTexture(pControlNode, "midtexture", textureMid);
-	GetTexture(pControlNode, "righttexture", textureRight);
-	GetTexture(pControlNode, "overlaytexture", textureOverlay);
-
-	// The <texture> tag can be overridden by the <info> tag
-	GetInfoTexture(pControlNode, "texture", texture, textureFile, parentID);
-
-	GetTexture(pControlNode, "bordertexture", borderTexture);
-
-	GetTexture(pControlNode, "imagefolder", imageNoFocus);
-	GetTexture(pControlNode, "imagefolderfocus", imageFocus);
-
-	// Fade label can have a whole bunch, but most just have one
-	vector<CGUIInfoLabel> infoLabels;
-	GetInfoLabels(pControlNode, "label", infoLabels, parentID);
-
-	GetString(pControlNode, "label", strLabel);
-	GetString(pControlNode, "altlabel", altLabel);
-	GetString(pControlNode, "label2", strLabel2);
-
-	XMLUtils::GetBoolean(pControlNode, "wrapmultiline", wrapMultiLine);
-	XMLUtils::GetInt(pControlNode,"urlset",iUrlSet);
-
-	// Stuff for button scroller
-	if ( XMLUtils::GetString(pControlNode, "orientation", strTmp) )
-	{
-		if (strTmp.ToLower() == "horizontal")
-		{
-			bHorizontal = true;
-			orientation = HORIZONTAL;
-		}
-	}
-
-	GetFloat(pControlNode, "buttongap", buttonGap);
-	GetFloat(pControlNode, "itemgap", buttonGap);
-	XMLUtils::GetInt(pControlNode, "numbuttons", iNumSlots);
-	XMLUtils::GetInt(pControlNode, "movement", iMovementRange);
-	XMLUtils::GetInt(pControlNode, "defaultbutton", iDefaultSlot);
-	XMLUtils::GetInt(pControlNode, "alpha", iAlpha);
-	XMLUtils::GetBoolean(pControlNode, "wraparound", bWrapAround);
-	XMLUtils::GetBoolean(pControlNode, "smoothscrolling", bSmoothScrolling);
-	GetAspectRatio(pControlNode, "aspectratio", aspect);
-	XMLUtils::GetBoolean(pControlNode, "scroll", bScrollLabel);
-	XMLUtils::GetBoolean(pControlNode,"pulseonselect", bPulse);
-
-	GetInfoTexture(pControlNode, "imagepath", texture, texturePath, parentID);
-
-	GetUnsigned(pControlNode,"timeperimage", timePerImage);
-	GetUnsigned(pControlNode,"fadetime", fadeTime);
-	GetUnsigned(pControlNode,"pauseatend", timeToPauseAtEnd);
-	XMLUtils::GetBoolean(pControlNode, "randomize", randomized);
-	XMLUtils::GetBoolean(pControlNode, "loop", loop);
-	XMLUtils::GetBoolean(pControlNode, "scrollout", scrollOut);
-
-	GetFloat(pControlNode, "radiowidth", radioWidth);
-	GetFloat(pControlNode, "radioheight", radioHeight);
-	GetFloat(pControlNode, "radioposx", radioPosX);
-	GetFloat(pControlNode, "radioposy", radioPosY);
-	CStdString borderStr;
-
-	if (XMLUtils::GetString(pControlNode, "bordersize", borderStr))
-		GetRectFromString(borderStr, borderSize);
-
-	XMLUtils::GetBoolean(pControlNode, "showonepage", showOnePage);
-	XMLUtils::GetInt(pControlNode, "focusposition", focusPosition);
-	XMLUtils::GetInt(pControlNode, "scrolltime", scrollTime);
-	XMLUtils::GetInt(pControlNode, "preloaditems", preloadItems, 0, 2);
-
-	XMLUtils::GetBoolean(pControlNode, "usecontrolcoords", useControlCoords);
-	XMLUtils::GetBoolean(pControlNode, "renderfocusedlast", renderFocusedLast);
-	XMLUtils::GetBoolean(pControlNode, "resetonlabelchange", resetOnLabelChange);
-
-	XMLUtils::GetBoolean(pControlNode, "password", bPassword);
-
-	// View type
-	VIEW_TYPE viewType = VIEW_TYPE_NONE;
-	CStdString viewLabel;
-	if (type == CGUIControl::GUICONTAINER_PANEL)
-	{
-		viewType = VIEW_TYPE_ICON;
-		viewLabel = g_localizeStrings.Get(536);
-	}
-	else if (type == CGUIControl::GUICONTAINER_LIST)
-	{
-		viewType = VIEW_TYPE_LIST;
-		viewLabel = g_localizeStrings.Get(535);
-	}
-	else
-	{
-		viewType = VIEW_TYPE_WRAP;
-		viewLabel = g_localizeStrings.Get(541);
-	}
-
-	TiXmlElement *itemElement = pControlNode->FirstChildElement("viewtype");
-	if (itemElement && itemElement->FirstChild())
-	{
-		CStdString type = itemElement->FirstChild()->Value();
-
-		if (type == "list")
-			viewType = VIEW_TYPE_LIST;
-		else if (type == "icon")
-			viewType = VIEW_TYPE_ICON;
-		else if (type == "biglist")
-			viewType = VIEW_TYPE_BIG_LIST;
-		else if (type == "bigicon")
-			viewType = VIEW_TYPE_BIG_ICON;
-		else if (type == "wide")
-			viewType = VIEW_TYPE_WIDE;
-		else if (type == "bigwide")
-			viewType = VIEW_TYPE_BIG_WIDE;
-		else if (type == "wrap")
-			viewType = VIEW_TYPE_WRAP;
-		else if (type == "bigwrap")
-			viewType = VIEW_TYPE_BIG_WRAP;
-
-		const char *label = itemElement->Attribute("label");
-		if (label)
-			viewLabel = CGUIInfoLabel::GetLabel(FilterLabel(label));
-	}
-
-	TiXmlElement *cam = pControlNode->FirstChildElement("camera");
-	if (cam)
-	{
-		hasCamera = true;
-		g_SkinInfo.ResolveConstant(cam->Attribute("x"), camera.x);
-		g_SkinInfo.ResolveConstant(cam->Attribute("y"), camera.y);
-	}
-
-	XMLUtils::GetInt(pControlNode, "scrollspeed", labelInfo.scrollSpeed);
-	spinInfo.scrollSpeed = labelInfo.scrollSpeed;
-
-	GetString(pControlNode, "scrollsuffix", labelInfo.scrollSuffix);
-	spinInfo.scrollSuffix = labelInfo.scrollSuffix;
-
-	/////////////////////////////////////////////////////////////////////////////
-	// Instantiate a new control using the properties gathered above
-	//
-
-	CGUIControl *control = NULL;
-	if (type == CGUIControl::GUICONTROL_GROUP)
-	{
-		if (insideContainer)
-		{
-			control = new CGUIListGroup(parentID, id, posX, posY, width, height);
-		}
-		else
-		{
-			control = new CGUIControlGroup(parentID, id, posX, posY, width, height);
-
-			((CGUIControlGroup *)control)->SetDefaultControl(defaultControl, defaultAlways);
-			((CGUIControlGroup *)control)->SetRenderFocusedLast(renderFocusedLast);
-		}
-	}
-	else if (type == CGUIControl::GUICONTROL_GROUPLIST)
-	{
-		control = new CGUIControlGroupList(
-					parentID, id, posX, posY, width, height, buttonGap, pageControl, orientation, useControlCoords, labelInfo.align, scrollTime);
-
-		((CGUIControlGroup *)control)->SetRenderFocusedLast(renderFocusedLast);
-	}
-	else if (type == CGUIControl::GUICONTROL_LABEL)
-	{
-		const CGUIInfoLabel &content = (infoLabels.size()) ? infoLabels[0] : CGUIInfoLabel("");
-		if (insideContainer)
-		{
-			// Inside lists we use CGUIListLabel
-			control = new CGUIListLabel(parentID, id, posX, posY, width, height, labelInfo, content, bScrollLabel);
-		}
-		else
-		{
-			control = new CGUILabelControl(
-							parentID, id, posX, posY, width, height,
-							labelInfo, wrapMultiLine, bHasPath);
-			
-			((CGUILabelControl *)control)->SetInfo(content);
-			((CGUILabelControl *)control)->SetWidthControl(minWidth, bScrollLabel);
-		}
-	}
-	else if (type == CGUIControl::GUICONTROL_EDIT)
-	{
-		control = new CGUIEditControl(
-					parentID, id, posX, posY, width, height, textureFocus, textureNoFocus,
-					labelInfo, strLabel);
-
-		CGUIInfoLabel hint_text;
-		GetInfoLabel(pControlNode, "hinttext", hint_text, parentID);
-		((CGUIEditControl *) control)->SetHint(hint_text);
-
-		if (bPassword)
-			((CGUIEditControl *) control)->SetInputType(CGUIEditControl::INPUT_TYPE_PASSWORD, 0);
-
-		((CGUIEditControl *) control)->SetTextChangeActions(textChangeActions);
-	}
-	else if (type == CGUIControl::GUICONTROL_VIDEO)
-	{
-		control = new CGUIVideoControl(
-						parentID, id, posX, posY, width, height);
-	}
-	else if (type == CGUIControl::GUICONTROL_FADELABEL)
-	{
-		control = new CGUIFadeLabelControl(
-					parentID, id, posX, posY, width, height,
-					labelInfo, scrollOut, timeToPauseAtEnd, resetOnLabelChange);
-
-		((CGUIFadeLabelControl *)control)->SetInfo(infoLabels);
-	}
-	else if (type == CGUIControl::GUICONTROL_RSS)
-	{
-		control = new CGUIRSSControl(
-					parentID, id, posX, posY, width, height,
-					labelInfo, textColor3, headlineColor, strRSSTags);
-
-		std::map<int,CSettings::RssSet>::iterator iter=g_settings.m_mapRssUrls.find(iUrlSet);
-		if (iter != g_settings.m_mapRssUrls.end())
-		{
-			((CGUIRSSControl *)control)->SetUrls(iter->second.url,iter->second.rtl);
-			((CGUIRSSControl *)control)->SetIntervals(iter->second.interval);
-		}
-		else
-			CLog::Log(LOGERROR,"invalid rss url set referenced in skin");
-	}
-	else if (type == CGUIControl::GUICONTROL_BUTTON)
-	{
-		control = new CGUIButtonControl(
-				parentID, id, posX, posY, width, height,
-				textureFocus, textureNoFocus,
-				labelInfo);
-
-		((CGUIButtonControl *)control)->SetLabel(strLabel);
-		((CGUIButtonControl *)control)->SetLabel2(strLabel2);
-		((CGUIButtonControl *)control)->SetClickActions(clickActions);
-		((CGUIButtonControl *)control)->SetFocusActions(focusActions);
-		((CGUIButtonControl *)control)->SetUnFocusActions(unfocusActions);
-	}
-	else if (type == CGUIControl::GUICONTROL_TOGGLEBUTTON)
-	{
-		control = new CGUIToggleButtonControl(
-		parentID, id, posX, posY, width, height,
-		textureFocus, textureNoFocus,
-		textureAltFocus, textureAltNoFocus, labelInfo);
-
-		((CGUIToggleButtonControl *)control)->SetLabel(strLabel);
-		((CGUIToggleButtonControl *)control)->SetAltLabel(altLabel);
-		((CGUIToggleButtonControl *)control)->SetClickActions(clickActions);
-		((CGUIToggleButtonControl *)control)->SetAltClickActions(altclickActions);
-		((CGUIToggleButtonControl *)control)->SetFocusActions(focusActions);
-		((CGUIToggleButtonControl *)control)->SetUnFocusActions(unfocusActions);
-		((CGUIToggleButtonControl *)control)->SetToggleSelect(iToggleSelect);
-	}
-	else if (type == CGUIControl::GUICONTROL_CHECKMARK)
-	{
-		control = new CGUICheckMarkControl(
-			parentID, id, posX, posY, width, height,
-			textureCheckMark, textureCheckMarkNF,
-			checkWidth, checkHeight, labelInfo);
-
-		((CGUICheckMarkControl *)control)->SetLabel(strLabel);
-	}
-	else if (type == CGUIControl::GUICONTROL_RADIO)
-	{
-		control = new CGUIRadioButtonControl(
-		parentID, id, posX, posY, width, height,
-		textureFocus, textureNoFocus,
-		labelInfo,
-		textureRadioOn, textureRadioOff);
-
-		((CGUIRadioButtonControl *)control)->SetLabel(strLabel);
-		((CGUIRadioButtonControl *)control)->SetRadioDimensions(radioPosX, radioPosY, radioWidth, radioHeight);
-		((CGUIRadioButtonControl *)control)->SetToggleSelect(iToggleSelect);
-		((CGUIRadioButtonControl *)control)->SetClickActions(clickActions);
-		((CGUIRadioButtonControl *)control)->SetFocusActions(focusActions);
-		((CGUIRadioButtonControl *)control)->SetUnFocusActions(unfocusActions);
-	}
-	else if (type == CGUIControl::GUICONTROL_MULTISELECT)
-	{
-		CGUIInfoLabel label;
-		
-		if (infoLabels.size())
-			label = infoLabels[0];
-		
-		control = new CGUIMultiSelectTextControl(
-					parentID, id, posX, posY, width, height,
-					textureFocus, textureNoFocus, labelInfo, label);
-	}
-	else if (type == CGUIControl::GUICONTROL_SPIN)
-	{
-		control = new CGUISpinControl(
-			parentID, id, posX, posY, width, height,
-			textureUp, textureDown, textureUpFocus, textureDownFocus,
-			labelInfo, iType);
-
-		((CGUISpinControl *)control)->SetReverse(bReverse);
-
-		if (iType == SPIN_CONTROL_TYPE_INT)
-		{
-			((CGUISpinControl *)control)->SetRange(iMin, iMax);
-		}
-		else if (iType == SPIN_CONTROL_TYPE_PAGE)
-		{
-			((CGUISpinControl *)control)->SetRange(iMin, iMax);
-			((CGUISpinControl *)control)->SetShowRange(true);
-			((CGUISpinControl *)control)->SetReverse(false);
-			((CGUISpinControl *)control)->SetShowOnePage(showOnePage);
-		}
-		else if (iType == SPIN_CONTROL_TYPE_FLOAT)
-		{
-			((CGUISpinControl *)control)->SetFloatRange(fMin, fMax);
-			((CGUISpinControl *)control)->SetFloatInterval(fInterval);
-		}
-	}
-	else if (type == CGUIControl::GUICONTROL_SLIDER)
-	{
-		control = new CGUISliderControl(
-			parentID, id, posX, posY, width, height,
-			textureBar, textureNib, textureNibFocus, SPIN_CONTROL_TYPE_TEXT);
-
-		((CGUISliderControl *)control)->SetInfo(singleInfo);
-	}
-	else if (type == CGUIControl::GUICONTROL_SETTINGS_SLIDER)
-	{
-		labelInfo.align |= XBFONT_CENTER_Y; // Always center text vertically
-
-		control = new CGUISettingsSliderControl(
-				parentID, id, posX, posY, width, height, sliderWidth, sliderHeight, textureFocus, textureNoFocus,
-				textureBar, textureNib, textureNibFocus, labelInfo, SPIN_CONTROL_TYPE_TEXT);
-
-		((CGUISettingsSliderControl *)control)->SetText(strLabel);
-		((CGUISettingsSliderControl *)control)->SetInfo(singleInfo);
-	}
-	else if (type == CGUIControl::GUICONTROL_SCROLLBAR)
-	{
-		control = new CGUIScrollBar(
-				parentID, id, posX, posY, width, height,
-				textureBackground, textureBar, textureBarFocus, textureNib, textureNibFocus, orientation, showOnePage);
-	}
-	else if (type == CGUIControl::GUICONTROL_PROGRESS)
-	{
-		control = new CGUIProgressControl(
-			parentID, id, posX, posY, width, height,
-			textureBackground, textureLeft, textureMid, textureRight,
-			textureOverlay, bReveal);
-
-		((CGUIProgressControl *)control)->SetInfo(singleInfo);
-	}
-	else if (type == CGUIControl::GUICONTROL_IMAGE)
-	{
-		if (strType == "largeimage")
-			texture.useLarge = true;
-
-		// Use a bordered texture if we have <bordersize> or <bordertexture> specified
-		if (borderTexture.filename.IsEmpty() && borderStr.IsEmpty())
-			control = new CGUIImage(parentID, id, posX, posY, width, height, texture);
-		else
-			control = new CGUIBorderedImage(parentID, id, posX, posY, width, height, texture, borderTexture, borderSize);
-
-#ifdef PRE_SKIN_VERSION_9_10_COMPATIBILITY
-		if (insideContainer && textureFile.IsConstant())
-			aspect.ratio = CAspectRatio::AR_STRETCH;
-#endif
-		((CGUIImage *)control)->SetInfo(textureFile);
-		((CGUIImage *)control)->SetAspectRatio(aspect);
-		((CGUIImage *)control)->SetCrossFade(fadeTime);
-	}
-	else if (type == CGUIControl::GUICONTROL_MULTI_IMAGE)
-	{
-		control = new CGUIMultiImage(
-			parentID, id, posX, posY, width, height, texture, timePerImage, fadeTime, randomized, loop, timeToPauseAtEnd);
-		
-		((CGUIMultiImage *)control)->SetInfo(texturePath);
-		((CGUIMultiImage *)control)->SetAspectRatio(aspect);
-	}
-	else if (type == CGUIControl::GUICONTAINER_LIST)
-	{
-		control = new CGUIListContainer(parentID, id, posX, posY, width, height, orientation, scrollTime, preloadItems);
-
-		((CGUIListContainer *)control)->LoadLayout(pControlNode);
-		((CGUIListContainer *)control)->LoadContent(pControlNode);
-		((CGUIListContainer *)control)->SetType(viewType, viewLabel);
-		((CGUIListContainer *)control)->SetPageControl(pageControl);
-		((CGUIListContainer *)control)->SetRenderOffset(offset);
-	}
-	else if (type == CGUIControl::GUICONTAINER_WRAPLIST)
-	{
-		control = new CGUIWrappingListContainer(parentID, id, posX, posY, width, height, orientation, scrollTime, preloadItems, focusPosition);
-		
-		((CGUIWrappingListContainer *)control)->LoadLayout(pControlNode);
-		((CGUIWrappingListContainer *)control)->LoadContent(pControlNode);
-		((CGUIWrappingListContainer *)control)->SetType(viewType, viewLabel);
-		((CGUIWrappingListContainer *)control)->SetPageControl(pageControl);
-		((CGUIWrappingListContainer *)control)->SetRenderOffset(offset);
-	}
-	else if (type == CGUIControl::GUICONTAINER_FIXEDLIST)
-	{
-		control = new CGUIFixedListContainer(parentID, id, posX, posY, width, height, orientation, scrollTime, preloadItems, focusPosition, iMovementRange);
-	
-		((CGUIFixedListContainer *)control)->LoadLayout(pControlNode);
-		((CGUIFixedListContainer *)control)->LoadContent(pControlNode);
-		((CGUIFixedListContainer *)control)->SetType(viewType, viewLabel);
-		((CGUIFixedListContainer *)control)->SetPageControl(pageControl);
-		((CGUIFixedListContainer *)control)->SetRenderOffset(offset);
-	}
-	else if (type == CGUIControl::GUICONTAINER_PANEL)
-	{
-		control = new CGUIPanelContainer(parentID, id, posX, posY, width, height, orientation, scrollTime, preloadItems);
-		
-		((CGUIPanelContainer *)control)->LoadLayout(pControlNode);
-		((CGUIPanelContainer *)control)->LoadContent(pControlNode);
-		((CGUIPanelContainer *)control)->SetType(viewType, viewLabel);
-		((CGUIPanelContainer *)control)->SetPageControl(pageControl);
-		((CGUIPanelContainer *)control)->SetRenderOffset(offset);
-	}
-	else if (type == CGUIControl::GUICONTROL_TEXTBOX)
-	{
-		control = new CGUITextBox(
-			parentID, id, posX, posY, width, height,
-			labelInfo, scrollTime);
-
-		((CGUITextBox *)control)->SetPageControl(pageControl);
-
-		if (infoLabels.size())
-			((CGUITextBox *)control)->SetInfo(infoLabels[0]);
-
-		((CGUITextBox *)control)->SetAutoScrolling(pControlNode);
-	}
-	else if (type == CGUIControl::GUICONTROL_SELECTBUTTON)
-	{
-		control = new CGUISelectButtonControl(
-			parentID, id, posX, posY,
-			width, height, textureFocus, textureNoFocus,
-			labelInfo,
-			textureBackground, textureLeft, textureLeftFocus, textureRight, textureRightFocus);
-
-		((CGUISelectButtonControl *)control)->SetLabel(strLabel);
-	}
-	else if (type == CGUIControl::GUICONTROL_MOVER)
-	{
-		control = new CGUIMoverControl(
-			parentID, id, posX, posY, width, height,
-			textureFocus, textureNoFocus);
-	}
-	else if (type == CGUIControl::GUICONTROL_RESIZE)
-	{
-		control = new CGUIResizeControl(
-			parentID, id, posX, posY, width, height,
-			textureFocus, textureNoFocus);
-	}
-	else if (type == CGUIControl::GUICONTROL_BUTTONBAR)
-	{
-		control = new CGUIButtonScroller(
-			parentID, id, posX, posY, width, height, buttonGap, iNumSlots, iDefaultSlot,
-			iMovementRange, bHorizontal, iAlpha, bWrapAround, bSmoothScrolling,
-			textureFocus, textureNoFocus, labelInfo);
-
-		((CGUIButtonScroller *)control)->LoadButtons(pControlNode);
-	}
-	else if (type == CGUIControl::GUICONTROL_SPINEX)
-	{
-		control = new CGUISpinControlEx(
-			parentID, id, posX, posY, width, height, spinWidth, spinHeight,
-			labelInfo, textureFocus, textureNoFocus, textureUp, textureDown, textureUpFocus, textureDownFocus,
-			labelInfo, iType);
-
-		((CGUISpinControlEx *)control)->SetSpinPosition(spinPosX);
-		((CGUISpinControlEx *)control)->SetText(strLabel);
-		((CGUISpinControlEx *)control)->SetReverse(bReverse);
-	}
-	else if (type == CGUIControl::GUICONTROL_VISUALISATION)
-	{
-		control = new CGUIVisualisationControl(parentID, id, posX, posY, width, height);
-	}
-
-	// Things that apply to all controls
-	if (control)
-	{
-		control->SetHitRect(hitRect);
-		control->SetVisibleCondition(iVisibleCondition, allowHiddenFocus);
-		control->SetEnableCondition(enableCondition);
-		control->SetAnimations(animations);
-		control->SetColorDiffuse(colorDiffuse);
-		control->SetNavigationActions(upActions, downActions, leftActions, rightActions, backActions);
-		control->SetPulseOnSelect(bPulse);
-		
-		if (hasCamera)
-			control->SetCamera(camera);
-	}
-	return control;
-}
-
-void CGUIControlFactory::ScaleElement(TiXmlElement *element, RESOLUTION fileRes, RESOLUTION destRes)
-{
-	if (element->FirstChild())
-	{
-		const char *value = element->FirstChild()->Value();
-		if (value)
-		{
-			float v = (float)atof(value);
-			
-			CStdString name = element->Value();
-			if (name == "posx" ||
-				name == "width" ||
-				name == "textoffsetx" ||
-				name == "textwidth" ||
-				name == "spinwidth" ||
-				name == "spinposx" ||
-				name == "markwidth" ||
-				name == "sliderwidth" ||
-				name == "radiowidth" ||
-				name == "radioposx")
-			{
-				// Scale
-				v *= (float)g_settings.m_ResInfo[destRes].iWidth / g_settings.m_ResInfo[fileRes].iWidth;
-				CStdString floatValue;
-				floatValue.Format("%f", v);
-				element->FirstChild()->SetValue(floatValue);
-			}
-			else if (name == "posy" ||
-					name == "height" ||
-					name == "textoffsety" ||
-					name == "spinheight" ||
-					name == "spinposy" ||
-					name == "markheight" ||
-					name == "sliderheight" ||
-					name == "buttongap" ||  // Should really depend on orientation
-					name == "radioheight" ||
-					name == "radioposy")
-			{
-				// Scale
-				v *= (float)g_settings.m_ResInfo[destRes].iHeight / g_settings.m_ResInfo[fileRes].iHeight;
-				CStdString floatValue;
-				floatValue.Format("%f", v);
-				element->FirstChild()->SetValue(floatValue);
-			}
-		}
-	}
+  // get the control type
+  std::string strType = GetType(pControlNode);
+  CGUIControl::GUICONTROLTYPES type = TranslateControlType(strType);
+
+  int id = 0;
+  float posX = 0, posY = 0;
+  float width = 0, height = 0;
+  float minHeight = 0, minWidth = 0;
+
+  CGUIControl::ActionMap actions;
+
+  int pageControl = 0;
+  GUIINFO::CGUIInfoColor colorDiffuse(0xFFFFFFFF);
+  GUIINFO::CGUIInfoColor colorBox(0xFF000000);
+  int defaultControl = 0;
+  bool defaultAlways = false;
+  std::string strTmp;
+  int singleInfo = 0;
+  int singleInfo2 = 0;
+  std::string strLabel;
+  int iUrlSet = 0;
+  std::string toggleSelect;
+
+  float spinWidth = 16;
+  float spinHeight = 16;
+  float spinPosX = 0, spinPosY = 0;
+  std::string strSubType;
+  int iType = SPIN_CONTROL_TYPE_TEXT;
+  int iMin = 0;
+  int iMax = 100;
+  int iInterval = 1;
+  float fMin = 0.0f;
+  float fMax = 1.0f;
+  float fInterval = 0.1f;
+  bool bReverse = true;
+  bool bReveal = false;
+  CTextureInfo textureBackground, textureLeft, textureRight, textureMid, textureOverlay;
+  CTextureInfo textureNib, textureNibFocus, textureNibDisabled, textureBar, textureBarFocus,
+      textureBarDisabled;
+  CTextureInfo textureUp, textureDown;
+  CTextureInfo textureUpFocus, textureDownFocus;
+  CTextureInfo textureUpDisabled, textureDownDisabled;
+  CTextureInfo texture, borderTexture;
+  GUIINFO::CGUIInfoLabel textureFile;
+  CTextureInfo textureFocus, textureNoFocus;
+  CTextureInfo textureAltFocus, textureAltNoFocus;
+  CTextureInfo textureRadioOnFocus, textureRadioOnNoFocus;
+  CTextureInfo textureRadioOffFocus, textureRadioOffNoFocus;
+  CTextureInfo textureRadioOnDisabled, textureRadioOffDisabled;
+  CTextureInfo textureProgressIndicator;
+  CTextureInfo textureColorMask, textureColorDisabledMask;
+
+  GUIINFO::CGUIInfoLabel texturePath;
+  CRect borderSize;
+
+  float sliderWidth = 150, sliderHeight = 16;
+  CPoint offset;
+
+  bool bHasPath = false;
+  CGUIAction clickActions;
+  CGUIAction altclickActions;
+  CGUIAction focusActions;
+  CGUIAction unfocusActions;
+  CGUIAction textChangeActions;
+  std::string strTitle = "";
+  std::string strRSSTags = "";
+
+  float buttonGap = 5;
+  int iMovementRange = 0;
+  CAspectRatio aspect;
+  std::string allowHiddenFocus;
+  std::string enableCondition;
+
+  std::vector<CAnimation> animations;
+
+  CGUIControl::GUISCROLLVALUE scrollValue = CGUIControl::FOCUS;
+  bool bPulse = true;
+  unsigned int timePerImage = 0;
+  unsigned int fadeTime = 0;
+  unsigned int timeToPauseAtEnd = 0;
+  bool randomized = false;
+  bool loop = true;
+  bool wrapMultiLine = false;
+  ORIENTATION orientation = VERTICAL;
+  bool showOnePage = true;
+  bool scrollOut = true;
+  int preloadItems = 0;
+
+  CLabelInfo labelInfo, labelInfoMono;
+
+  GUIINFO::CGUIInfoColor hitColor(0xFFFFFFFF);
+  GUIINFO::CGUIInfoColor textColor3;
+  GUIINFO::CGUIInfoColor headlineColor;
+
+  float radioWidth = 0;
+  float radioHeight = 0;
+  float radioPosX = 0;
+  float radioPosY = 0;
+
+  float colorWidth = 0;
+  float colorHeight = 0;
+  float colorPosX = 0;
+  float colorPosY = 0;
+
+  std::string altLabel;
+  std::string strLabel2;
+  std::string action;
+
+  int focusPosition = 0;
+  int scrollTime = 200;
+  int timeBlocks = 36;
+  int rulerUnit = 12;
+  bool useControlCoords = false;
+  bool renderFocusedLast = false;
+
+  CRect hitRect;
+  CPoint camera;
+  bool hasCamera = false;
+  bool resetOnLabelChange = true;
+  bool bPassword = false;
+  std::string visibleCondition;
+
+  /////////////////////////////////////////////////////////////////////////////
+  // Read control properties from XML
+  //
+
+  if (!pControlNode->Attribute("id", &id))
+    XMLUtils::GetInt(pControlNode, "id", id); // backward compatibility - not desired
+  //! @todo Perhaps we should check here whether id is valid for focusable controls
+  //! such as buttons etc.  For labels/fadelabels/images it does not matter
+
+  GetAlignment(pControlNode, "align", labelInfo.align);
+  if (!GetDimensions(pControlNode, "left", "right", "centerleft", "centerright", "width",
+                     rect.Width(), posX, width, minWidth))
+  { // didn't get 2 dimensions, so test for old <posx> as well
+    if (GetPosition(pControlNode, "posx", rect.Width(), posX))
+    { // <posx> available, so use it along with any hacks we used to support
+      if (!insideContainer && type == CGUIControl::GUICONTROL_LABEL &&
+          (labelInfo.align & XBFONT_RIGHT))
+        posX -= width;
+    }
+    if (!width) // no width specified, so compute from parent
+      width = std::max(rect.Width() - posX, 0.0f);
+  }
+  if (!GetDimensions(pControlNode, "top", "bottom", "centertop", "centerbottom", "height",
+                     rect.Height(), posY, height, minHeight))
+  {
+    GetPosition(pControlNode, "posy", rect.Height(), posY);
+    if (!height)
+      height = std::max(rect.Height() - posY, 0.0f);
+  }
+
+  XMLUtils::GetFloat(pControlNode, "offsetx", offset.x);
+  XMLUtils::GetFloat(pControlNode, "offsety", offset.y);
+
+  hitRect.SetRect(posX, posY, posX + width, posY + height);
+  GetHitRect(pControlNode, hitRect, rect);
+
+  GetInfoColor(pControlNode, "hitrectcolor", hitColor, parentID);
+
+  GetActions(pControlNode, "onup", actions[ACTION_MOVE_UP]);
+  GetActions(pControlNode, "ondown", actions[ACTION_MOVE_DOWN]);
+  GetActions(pControlNode, "onleft", actions[ACTION_MOVE_LEFT]);
+  GetActions(pControlNode, "onright", actions[ACTION_MOVE_RIGHT]);
+  GetActions(pControlNode, "onnext", actions[ACTION_NEXT_CONTROL]);
+  GetActions(pControlNode, "onprev", actions[ACTION_PREV_CONTROL]);
+  GetActions(pControlNode, "onback", actions[ACTION_NAV_BACK]);
+  GetActions(pControlNode, "oninfo", actions[ACTION_SHOW_INFO]);
+
+  if (XMLUtils::GetInt(pControlNode, "defaultcontrol", defaultControl))
+  {
+    const char* always = pControlNode->FirstChildElement("defaultcontrol")->Attribute("always");
+    if (always && StringUtils::CompareNoCase(always, "true", 4) == 0)
+      defaultAlways = true;
+  }
+  XMLUtils::GetInt(pControlNode, "pagecontrol", pageControl);
+
+  GetInfoColor(pControlNode, "colordiffuse", colorDiffuse, parentID);
+  GetInfoColor(pControlNode, "colorbox", colorBox, parentID);
+
+  GetConditionalVisibility(pControlNode, visibleCondition, allowHiddenFocus);
+  XMLUtils::GetString(pControlNode, "enable", enableCondition);
+
+  CRect animRect(posX, posY, posX + width, posY + height);
+  GetAnimations(pControlNode, animRect, parentID, animations);
+
+  GetInfoColor(pControlNode, "textcolor", labelInfo.textColor, parentID);
+  GetInfoColor(pControlNode, "focusedcolor", labelInfo.focusedColor, parentID);
+  GetInfoColor(pControlNode, "disabledcolor", labelInfo.disabledColor, parentID);
+  GetInfoColor(pControlNode, "shadowcolor", labelInfo.shadowColor, parentID);
+  GetInfoColor(pControlNode, "selectedcolor", labelInfo.selectedColor, parentID);
+  GetInfoColor(pControlNode, "invalidcolor", labelInfo.invalidColor, parentID);
+  XMLUtils::GetFloat(pControlNode, "textoffsetx", labelInfo.offsetX);
+  XMLUtils::GetFloat(pControlNode, "textoffsety", labelInfo.offsetY);
+  int angle = 0; // use the negative angle to compensate for our vertically flipped cartesian plane
+  if (XMLUtils::GetInt(pControlNode, "angle", angle))
+    labelInfo.angle = (float)-angle;
+  std::string strFont, strMonoFont;
+  if (XMLUtils::GetString(pControlNode, "font", strFont))
+    labelInfo.font = g_fontManager.GetFont(strFont);
+  XMLUtils::GetString(pControlNode, "monofont", strMonoFont);
+  uint32_t alignY = 0;
+  if (GetAlignmentY(pControlNode, "aligny", alignY))
+    labelInfo.align |= alignY;
+  if (XMLUtils::GetFloat(pControlNode, "textwidth", labelInfo.width))
+    labelInfo.align |= XBFONT_TRUNCATED;
+
+  GetActions(pControlNode, "onclick", clickActions);
+  GetActions(pControlNode, "ontextchange", textChangeActions);
+  GetActions(pControlNode, "onfocus", focusActions);
+  GetActions(pControlNode, "onunfocus", unfocusActions);
+  focusActions.EnableSendThreadMessageMode();
+  unfocusActions.EnableSendThreadMessageMode();
+  GetActions(pControlNode, "altclick", altclickActions);
+
+  std::string infoString;
+  if (XMLUtils::GetString(pControlNode, "info", infoString))
+    singleInfo = CServiceBroker::GetGUI()->GetInfoManager().TranslateString(infoString);
+  if (XMLUtils::GetString(pControlNode, "info2", infoString))
+    singleInfo2 = CServiceBroker::GetGUI()->GetInfoManager().TranslateString(infoString);
+
+  GetTexture(pControlNode, "texturefocus", textureFocus);
+  GetTexture(pControlNode, "texturenofocus", textureNoFocus);
+  GetTexture(pControlNode, "alttexturefocus", textureAltFocus);
+  GetTexture(pControlNode, "alttexturenofocus", textureAltNoFocus);
+
+  XMLUtils::GetString(pControlNode, "usealttexture", toggleSelect);
+  XMLUtils::GetString(pControlNode, "selected", toggleSelect);
+
+  XMLUtils::GetBoolean(pControlNode, "haspath", bHasPath);
+
+  GetTexture(pControlNode, "textureup", textureUp);
+  GetTexture(pControlNode, "texturedown", textureDown);
+  GetTexture(pControlNode, "textureupfocus", textureUpFocus);
+  GetTexture(pControlNode, "texturedownfocus", textureDownFocus);
+  GetTexture(pControlNode, "textureupdisabled", textureUpDisabled);
+  GetTexture(pControlNode, "texturedowndisabled", textureDownDisabled);
+
+  XMLUtils::GetFloat(pControlNode, "spinwidth", spinWidth);
+  XMLUtils::GetFloat(pControlNode, "spinheight", spinHeight);
+  XMLUtils::GetFloat(pControlNode, "spinposx", spinPosX);
+  XMLUtils::GetFloat(pControlNode, "spinposy", spinPosY);
+
+  XMLUtils::GetFloat(pControlNode, "sliderwidth", sliderWidth);
+  XMLUtils::GetFloat(pControlNode, "sliderheight", sliderHeight);
+  if (!GetTexture(pControlNode, "textureradioonfocus", textureRadioOnFocus) ||
+      !GetTexture(pControlNode, "textureradioonnofocus", textureRadioOnNoFocus))
+  {
+    GetTexture(pControlNode, "textureradiofocus", textureRadioOnFocus); // backward compatibility
+    GetTexture(pControlNode, "textureradioon", textureRadioOnFocus);
+    textureRadioOnNoFocus = textureRadioOnFocus;
+  }
+  if (!GetTexture(pControlNode, "textureradioofffocus", textureRadioOffFocus) ||
+      !GetTexture(pControlNode, "textureradiooffnofocus", textureRadioOffNoFocus))
+  {
+    GetTexture(pControlNode, "textureradionofocus", textureRadioOffFocus); // backward compatibility
+    GetTexture(pControlNode, "textureradiooff", textureRadioOffFocus);
+    textureRadioOffNoFocus = textureRadioOffFocus;
+  }
+  GetTexture(pControlNode, "textureradioondisabled", textureRadioOnDisabled);
+  GetTexture(pControlNode, "textureradiooffdisabled", textureRadioOffDisabled);
+  GetTexture(pControlNode, "texturesliderbackground", textureBackground);
+  GetTexture(pControlNode, "texturesliderbar", textureBar);
+  GetTexture(pControlNode, "texturesliderbarfocus", textureBarFocus);
+  if (!GetTexture(pControlNode, "texturesliderbardisabled", textureBarDisabled))
+    GetTexture(pControlNode, "texturesliderbar", textureBarDisabled); // backward compatibility
+  GetTexture(pControlNode, "textureslidernib", textureNib);
+  GetTexture(pControlNode, "textureslidernibfocus", textureNibFocus);
+  if (!GetTexture(pControlNode, "textureslidernibdisabled", textureNibDisabled))
+    GetTexture(pControlNode, "textureslidernib", textureNibDisabled); // backward compatibility
+
+  GetTexture(pControlNode, "texturecolormask", textureColorMask);
+  GetTexture(pControlNode, "texturecolordisabledmask", textureColorDisabledMask);
+
+  XMLUtils::GetString(pControlNode, "title", strTitle);
+  XMLUtils::GetString(pControlNode, "tagset", strRSSTags);
+  GetInfoColor(pControlNode, "headlinecolor", headlineColor, parentID);
+  GetInfoColor(pControlNode, "titlecolor", textColor3, parentID);
+
+  if (XMLUtils::GetString(pControlNode, "subtype", strSubType))
+  {
+    StringUtils::ToLower(strSubType);
+
+    if (strSubType == "int")
+      iType = SPIN_CONTROL_TYPE_INT;
+    else if (strSubType == "page")
+      iType = SPIN_CONTROL_TYPE_PAGE;
+    else if (strSubType == "float")
+      iType = SPIN_CONTROL_TYPE_FLOAT;
+    else
+      iType = SPIN_CONTROL_TYPE_TEXT;
+  }
+
+  if (!GetIntRange(pControlNode, "range", iMin, iMax, iInterval))
+  {
+    GetFloatRange(pControlNode, "range", fMin, fMax, fInterval);
+  }
+
+  XMLUtils::GetBoolean(pControlNode, "reverse", bReverse);
+  XMLUtils::GetBoolean(pControlNode, "reveal", bReveal);
+
+  GetTexture(pControlNode, "texturebg", textureBackground);
+  GetTexture(pControlNode, "lefttexture", textureLeft);
+  GetTexture(pControlNode, "midtexture", textureMid);
+  GetTexture(pControlNode, "righttexture", textureRight);
+  GetTexture(pControlNode, "overlaytexture", textureOverlay);
+
+  // the <texture> tag can be overridden by the <info> tag
+  GetInfoTexture(pControlNode, "texture", texture, textureFile, parentID);
+
+  GetTexture(pControlNode, "bordertexture", borderTexture);
+
+  // fade label can have a whole bunch, but most just have one
+  std::vector<GUIINFO::CGUIInfoLabel> infoLabels;
+  GetInfoLabels(pControlNode, "label", infoLabels, parentID);
+
+  GetString(pControlNode, "label", strLabel);
+  GetString(pControlNode, "altlabel", altLabel);
+  GetString(pControlNode, "label2", strLabel2);
+
+  XMLUtils::GetBoolean(pControlNode, "wrapmultiline", wrapMultiLine);
+  XMLUtils::GetInt(pControlNode, "urlset", iUrlSet);
+
+  if (XMLUtils::GetString(pControlNode, "orientation", strTmp))
+  {
+    StringUtils::ToLower(strTmp);
+    if (strTmp == "horizontal")
+      orientation = HORIZONTAL;
+  }
+  XMLUtils::GetFloat(pControlNode, "itemgap", buttonGap);
+  XMLUtils::GetInt(pControlNode, "movement", iMovementRange);
+  GetAspectRatio(pControlNode, "aspectratio", aspect);
+
+  bool alwaysScroll;
+  if (XMLUtils::GetBoolean(pControlNode, "scroll", alwaysScroll))
+    scrollValue = alwaysScroll ? CGUIControl::ALWAYS : CGUIControl::NEVER;
+
+  XMLUtils::GetBoolean(pControlNode, "pulseonselect", bPulse);
+  XMLUtils::GetInt(pControlNode, "timeblocks", timeBlocks);
+  XMLUtils::GetInt(pControlNode, "rulerunit", rulerUnit);
+  GetTexture(pControlNode, "progresstexture", textureProgressIndicator);
+
+  GetInfoTexture(pControlNode, "imagepath", texture, texturePath, parentID);
+
+  XMLUtils::GetUInt(pControlNode, "timeperimage", timePerImage);
+  XMLUtils::GetUInt(pControlNode, "fadetime", fadeTime);
+  XMLUtils::GetUInt(pControlNode, "pauseatend", timeToPauseAtEnd);
+  XMLUtils::GetBoolean(pControlNode, "randomize", randomized);
+  XMLUtils::GetBoolean(pControlNode, "loop", loop);
+  XMLUtils::GetBoolean(pControlNode, "scrollout", scrollOut);
+
+  XMLUtils::GetFloat(pControlNode, "radiowidth", radioWidth);
+  XMLUtils::GetFloat(pControlNode, "radioheight", radioHeight);
+  XMLUtils::GetFloat(pControlNode, "radioposx", radioPosX);
+  XMLUtils::GetFloat(pControlNode, "radioposy", radioPosY);
+
+  XMLUtils::GetFloat(pControlNode, "colorwidth", colorWidth);
+  XMLUtils::GetFloat(pControlNode, "colorheight", colorHeight);
+  XMLUtils::GetFloat(pControlNode, "colorposx", colorPosX);
+  XMLUtils::GetFloat(pControlNode, "colorposy", colorPosY);
+
+  std::string borderStr;
+  if (XMLUtils::GetString(pControlNode, "bordersize", borderStr))
+    GetRectFromString(borderStr, borderSize);
+
+  XMLUtils::GetBoolean(pControlNode, "showonepage", showOnePage);
+  XMLUtils::GetInt(pControlNode, "focusposition", focusPosition);
+  XMLUtils::GetInt(pControlNode, "scrolltime", scrollTime);
+  XMLUtils::GetInt(pControlNode, "preloaditems", preloadItems, 0, 2);
+
+  XMLUtils::GetBoolean(pControlNode, "usecontrolcoords", useControlCoords);
+  XMLUtils::GetBoolean(pControlNode, "renderfocusedlast", renderFocusedLast);
+  XMLUtils::GetBoolean(pControlNode, "resetonlabelchange", resetOnLabelChange);
+
+  XMLUtils::GetBoolean(pControlNode, "password", bPassword);
+
+  // view type
+  VIEW_TYPE viewType = VIEW_TYPE_NONE;
+  std::string viewLabel;
+  if (type == CGUIControl::GUICONTAINER_PANEL)
+  {
+    viewType = VIEW_TYPE_ICON;
+    viewLabel = g_localizeStrings.Get(536);
+  }
+  else if (type == CGUIControl::GUICONTAINER_LIST)
+  {
+    viewType = VIEW_TYPE_LIST;
+    viewLabel = g_localizeStrings.Get(535);
+  }
+  else
+  {
+    viewType = VIEW_TYPE_WRAP;
+    viewLabel = g_localizeStrings.Get(541);
+  }
+  TiXmlElement* itemElement = pControlNode->FirstChildElement("viewtype");
+  if (itemElement && itemElement->FirstChild())
+  {
+    std::string type = itemElement->FirstChild()->Value();
+    if (type == "list")
+      viewType = VIEW_TYPE_LIST;
+    else if (type == "icon")
+      viewType = VIEW_TYPE_ICON;
+    else if (type == "biglist")
+      viewType = VIEW_TYPE_BIG_LIST;
+    else if (type == "bigicon")
+      viewType = VIEW_TYPE_BIG_ICON;
+    else if (type == "wide")
+      viewType = VIEW_TYPE_WIDE;
+    else if (type == "bigwide")
+      viewType = VIEW_TYPE_BIG_WIDE;
+    else if (type == "wrap")
+      viewType = VIEW_TYPE_WRAP;
+    else if (type == "bigwrap")
+      viewType = VIEW_TYPE_BIG_WRAP;
+    else if (type == "info")
+      viewType = VIEW_TYPE_INFO;
+    else if (type == "biginfo")
+      viewType = VIEW_TYPE_BIG_INFO;
+    const char* label = itemElement->Attribute("label");
+    if (label)
+      viewLabel = GUIINFO::CGUIInfoLabel::GetLabel(FilterLabel(label), INFO::DEFAULT_CONTEXT);
+  }
+
+  TiXmlElement* cam = pControlNode->FirstChildElement("camera");
+  if (cam)
+  {
+    hasCamera = true;
+    camera.x = ParsePosition(cam->Attribute("x"), width);
+    camera.y = ParsePosition(cam->Attribute("y"), height);
+  }
+
+  XMLUtils::GetInt(pControlNode, "scrollspeed", labelInfo.scrollSpeed);
+
+  GetString(pControlNode, "scrollsuffix", labelInfo.scrollSuffix);
+
+  XMLUtils::GetString(pControlNode, "action", action);
+
+  /////////////////////////////////////////////////////////////////////////////
+  // Instantiate a new control using the properties gathered above
+  //
+
+  CGUIControl* control = NULL;
+  switch (type)
+  {
+    case CGUIControl::GUICONTROL_GROUP:
+    {
+      if (insideContainer)
+      {
+        control = new CGUIListGroup(parentID, id, posX, posY, width, height);
+      }
+      else
+      {
+        control = new CGUIControlGroup(parentID, id, posX, posY, width, height);
+        static_cast<CGUIControlGroup*>(control)->SetDefaultControl(defaultControl, defaultAlways);
+        static_cast<CGUIControlGroup*>(control)->SetRenderFocusedLast(renderFocusedLast);
+      }
+      break;
+    }
+    case CGUIControl::GUICONTROL_GROUPLIST:
+    {
+      CScroller scroller;
+      GetScroller(pControlNode, "scrolltime", scroller);
+
+      control =
+          new CGUIControlGroupList(parentID, id, posX, posY, width, height, buttonGap, pageControl,
+                                   orientation, useControlCoords, labelInfo.align, scroller);
+      static_cast<CGUIControlGroup*>(control)->SetDefaultControl(defaultControl, defaultAlways);
+      static_cast<CGUIControlGroup*>(control)->SetRenderFocusedLast(renderFocusedLast);
+      static_cast<CGUIControlGroupList*>(control)->SetMinSize(minWidth, minHeight);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_LABEL:
+    {
+      static const GUIINFO::CGUIInfoLabel empty;
+      const GUIINFO::CGUIInfoLabel& content = !infoLabels.empty() ? infoLabels[0] : empty;
+      if (insideContainer)
+      { // inside lists we use CGUIListLabel
+        control = new CGUIListLabel(parentID, id, posX, posY, width, height, labelInfo, content,
+                                    scrollValue);
+      }
+      else
+      {
+        control = new CGUILabelControl(parentID, id, posX, posY, width, height, labelInfo,
+                                       wrapMultiLine, bHasPath);
+        static_cast<CGUILabelControl*>(control)->SetInfo(content);
+        static_cast<CGUILabelControl*>(control)->SetWidthControl(
+            minWidth, (scrollValue == CGUIControl::ALWAYS));
+      }
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_EDIT:
+    {
+      control = new CGUIEditControl(parentID, id, posX, posY, width, height, textureFocus,
+                                    textureNoFocus, labelInfo, strLabel);
+
+      GUIINFO::CGUIInfoLabel hint_text;
+      GetInfoLabel(pControlNode, "hinttext", hint_text, parentID);
+      static_cast<CGUIEditControl*>(control)->SetHint(hint_text);
+
+      if (bPassword)
+        static_cast<CGUIEditControl*>(control)->SetInputType(CGUIEditControl::INPUT_TYPE_PASSWORD,
+                                                             0);
+      static_cast<CGUIEditControl*>(control)->SetTextChangeActions(textChangeActions);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_VIDEO:
+    {
+      control = new CGUIVideoControl(parentID, id, posX, posY, width, height);
+      break;
+    }
+    case CGUIControl::GUICONTROL_FADELABEL:
+    {
+      control =
+          new CGUIFadeLabelControl(parentID, id, posX, posY, width, height, labelInfo, scrollOut,
+                                   timeToPauseAtEnd, resetOnLabelChange, randomized);
+
+      static_cast<CGUIFadeLabelControl*>(control)->SetInfo(infoLabels);
+
+      // check whether or not a scroll tag was specified.
+      if (scrollValue != CGUIControl::FOCUS)
+        static_cast<CGUIFadeLabelControl*>(control)->SetScrolling(scrollValue ==
+                                                                  CGUIControl::ALWAYS);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_RSS:
+    {
+      break;
+    }
+    case CGUIControl::GUICONTROL_BUTTON:
+    {
+      control = new CGUIButtonControl(parentID, id, posX, posY, width, height, textureFocus,
+                                      textureNoFocus, labelInfo, wrapMultiLine);
+
+      CGUIButtonControl* bcontrol = static_cast<CGUIButtonControl*>(control);
+      bcontrol->SetLabel(strLabel);
+      bcontrol->SetLabel2(strLabel2);
+      bcontrol->SetMinWidth(minWidth);
+      bcontrol->SetClickActions(clickActions);
+      bcontrol->SetFocusActions(focusActions);
+      bcontrol->SetUnFocusActions(unfocusActions);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_TOGGLEBUTTON:
+    {
+      control = new CGUIToggleButtonControl(parentID, id, posX, posY, width, height, textureFocus,
+                                            textureNoFocus, textureAltFocus, textureAltNoFocus,
+                                            labelInfo, wrapMultiLine);
+
+      CGUIToggleButtonControl* tcontrol = static_cast<CGUIToggleButtonControl*>(control);
+      tcontrol->SetLabel(strLabel);
+      tcontrol->SetAltLabel(altLabel);
+      tcontrol->SetMinWidth(minWidth);
+      tcontrol->SetClickActions(clickActions);
+      tcontrol->SetAltClickActions(altclickActions);
+      tcontrol->SetFocusActions(focusActions);
+      tcontrol->SetUnFocusActions(unfocusActions);
+      tcontrol->SetToggleSelect(toggleSelect);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_RADIO:
+    {
+      control = new CGUIRadioButtonControl(
+          parentID, id, posX, posY, width, height, textureFocus, textureNoFocus, labelInfo,
+          textureRadioOnFocus, textureRadioOnNoFocus, textureRadioOffFocus, textureRadioOffNoFocus,
+          textureRadioOnDisabled, textureRadioOffDisabled);
+
+      CGUIRadioButtonControl* rcontrol = static_cast<CGUIRadioButtonControl*>(control);
+      rcontrol->SetLabel(strLabel);
+      rcontrol->SetLabel2(strLabel2);
+      rcontrol->SetRadioDimensions(radioPosX, radioPosY, radioWidth, radioHeight);
+      rcontrol->SetToggleSelect(toggleSelect);
+      rcontrol->SetClickActions(clickActions);
+      rcontrol->SetFocusActions(focusActions);
+      rcontrol->SetUnFocusActions(unfocusActions);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_SPIN:
+    {
+      control = new CGUISpinControl(parentID, id, posX, posY, width, height, textureUp, textureDown,
+                                    textureUpFocus, textureDownFocus, textureUpDisabled,
+                                    textureDownDisabled, labelInfo, iType);
+
+      CGUISpinControl* scontrol = static_cast<CGUISpinControl*>(control);
+      scontrol->SetReverse(bReverse);
+
+      if (iType == SPIN_CONTROL_TYPE_INT)
+      {
+        scontrol->SetRange(iMin, iMax);
+      }
+      else if (iType == SPIN_CONTROL_TYPE_PAGE)
+      {
+        scontrol->SetRange(iMin, iMax);
+        scontrol->SetShowRange(true);
+        scontrol->SetReverse(false);
+        scontrol->SetShowOnePage(showOnePage);
+      }
+      else if (iType == SPIN_CONTROL_TYPE_FLOAT)
+      {
+        scontrol->SetFloatRange(fMin, fMax);
+        scontrol->SetFloatInterval(fInterval);
+      }
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_SLIDER:
+    {
+      control = new CGUISliderControl(
+          parentID, id, posX, posY, width, height, textureBar, textureBarDisabled, textureNib,
+          textureNibFocus, textureNibDisabled, SLIDER_CONTROL_TYPE_PERCENTAGE, orientation);
+
+      static_cast<CGUISliderControl*>(control)->SetInfo(singleInfo);
+      static_cast<CGUISliderControl*>(control)->SetAction(action);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_SETTINGS_SLIDER:
+    {
+      control = new CGUISettingsSliderControl(
+          parentID, id, posX, posY, width, height, sliderWidth, sliderHeight, textureFocus,
+          textureNoFocus, textureBar, textureBarDisabled, textureNib, textureNibFocus,
+          textureNibDisabled, labelInfo, SLIDER_CONTROL_TYPE_PERCENTAGE);
+
+      static_cast<CGUISettingsSliderControl*>(control)->SetText(strLabel);
+      static_cast<CGUISettingsSliderControl*>(control)->SetInfo(singleInfo);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_SCROLLBAR:
+    {
+      control = new GUIScrollBarControl(parentID, id, posX, posY, width, height, textureBackground,
+                                        textureBar, textureBarFocus, textureNib, textureNibFocus,
+                                        orientation, showOnePage);
+      break;
+    }
+    case CGUIControl::GUICONTROL_PROGRESS:
+    {
+      control =
+          new CGUIProgressControl(parentID, id, posX, posY, width, height, textureBackground,
+                                  textureLeft, textureMid, textureRight, textureOverlay, bReveal);
+
+      static_cast<CGUIProgressControl*>(control)->SetInfo(singleInfo, singleInfo2);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_IMAGE:
+    {
+      // use a bordered texture if we have <bordersize> or <bordertexture> specified.
+      if (borderTexture.filename.empty() && borderStr.empty())
+        control = new CGUIImage(parentID, id, posX, posY, width, height, texture);
+      else
+        control = new CGUIBorderedImage(parentID, id, posX, posY, width, height, texture,
+                                        borderTexture, borderSize);
+      CGUIImage* icontrol = static_cast<CGUIImage*>(control);
+      icontrol->SetInfo(textureFile);
+      icontrol->SetAspectRatio(aspect);
+      icontrol->SetCrossFade(fadeTime);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_MULTI_IMAGE:
+    {
+      control = new CGUIMultiImage(parentID, id, posX, posY, width, height, texture, timePerImage,
+                                   fadeTime, randomized, loop, timeToPauseAtEnd);
+      static_cast<CGUIMultiImage*>(control)->SetInfo(texturePath);
+      static_cast<CGUIMultiImage*>(control)->SetAspectRatio(aspect);
+
+      break;
+    }
+    case CGUIControl::GUICONTAINER_LIST:
+    {
+      CScroller scroller;
+      GetScroller(pControlNode, "scrolltime", scroller);
+
+      control = new CGUIListContainer(parentID, id, posX, posY, width, height, orientation,
+                                      scroller, preloadItems);
+      CGUIListContainer* lcontrol = static_cast<CGUIListContainer*>(control);
+      lcontrol->LoadLayout(pControlNode);
+      lcontrol->LoadListProvider(pControlNode, defaultControl, defaultAlways);
+      lcontrol->SetType(viewType, viewLabel);
+      lcontrol->SetPageControl(pageControl);
+      lcontrol->SetRenderOffset(offset);
+      lcontrol->SetAutoScrolling(pControlNode);
+      lcontrol->SetClickActions(clickActions);
+      lcontrol->SetFocusActions(focusActions);
+      lcontrol->SetUnFocusActions(unfocusActions);
+
+      break;
+    }
+    case CGUIControl::GUICONTAINER_WRAPLIST:
+    {
+      CScroller scroller;
+      GetScroller(pControlNode, "scrolltime", scroller);
+
+      control = new CGUIWrappingListContainer(parentID, id, posX, posY, width, height, orientation,
+                                              scroller, preloadItems, focusPosition);
+      CGUIWrappingListContainer* wcontrol = static_cast<CGUIWrappingListContainer*>(control);
+      wcontrol->LoadLayout(pControlNode);
+      wcontrol->LoadListProvider(pControlNode, defaultControl, defaultAlways);
+      wcontrol->SetType(viewType, viewLabel);
+      wcontrol->SetPageControl(pageControl);
+      wcontrol->SetRenderOffset(offset);
+      wcontrol->SetAutoScrolling(pControlNode);
+      wcontrol->SetClickActions(clickActions);
+      wcontrol->SetFocusActions(focusActions);
+      wcontrol->SetUnFocusActions(unfocusActions);
+
+      break;
+    }
+    case CGUIControl::GUICONTAINER_FIXEDLIST:
+    {
+      CScroller scroller;
+      GetScroller(pControlNode, "scrolltime", scroller);
+
+      control = new CGUIFixedListContainer(parentID, id, posX, posY, width, height, orientation,
+                                           scroller, preloadItems, focusPosition, iMovementRange);
+      CGUIFixedListContainer* fcontrol = static_cast<CGUIFixedListContainer*>(control);
+      fcontrol->LoadLayout(pControlNode);
+      fcontrol->LoadListProvider(pControlNode, defaultControl, defaultAlways);
+      fcontrol->SetType(viewType, viewLabel);
+      fcontrol->SetPageControl(pageControl);
+      fcontrol->SetRenderOffset(offset);
+      fcontrol->SetAutoScrolling(pControlNode);
+      fcontrol->SetClickActions(clickActions);
+      fcontrol->SetFocusActions(focusActions);
+      fcontrol->SetUnFocusActions(unfocusActions);
+
+      break;
+    }
+    case CGUIControl::GUICONTAINER_PANEL:
+    {
+      CScroller scroller;
+      GetScroller(pControlNode, "scrolltime", scroller);
+
+      control = new CGUIPanelContainer(parentID, id, posX, posY, width, height, orientation,
+                                       scroller, preloadItems);
+      CGUIPanelContainer* pcontrol = static_cast<CGUIPanelContainer*>(control);
+      pcontrol->LoadLayout(pControlNode);
+      pcontrol->LoadListProvider(pControlNode, defaultControl, defaultAlways);
+      pcontrol->SetType(viewType, viewLabel);
+      pcontrol->SetPageControl(pageControl);
+      pcontrol->SetRenderOffset(offset);
+      pcontrol->SetAutoScrolling(pControlNode);
+      pcontrol->SetClickActions(clickActions);
+      pcontrol->SetFocusActions(focusActions);
+      pcontrol->SetUnFocusActions(unfocusActions);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_TEXTBOX:
+    {
+      if (!strMonoFont.empty())
+      {
+        labelInfoMono = labelInfo;
+        labelInfoMono.font = g_fontManager.GetFont(strMonoFont);
+      }
+      control = new CGUITextBox(parentID, id, posX, posY, width, height, labelInfo, scrollTime,
+                                strMonoFont.empty() ? nullptr : &labelInfoMono);
+
+      CGUITextBox* tcontrol = static_cast<CGUITextBox*>(control);
+
+      tcontrol->SetPageControl(pageControl);
+      if (infoLabels.size())
+        tcontrol->SetInfo(infoLabels[0]);
+      tcontrol->SetAutoScrolling(pControlNode);
+      tcontrol->SetMinHeight(minHeight);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_MOVER:
+    {
+      control = new CGUIMoverControl(parentID, id, posX, posY, width, height, textureFocus,
+                                     textureNoFocus);
+      break;
+    }
+    case CGUIControl::GUICONTROL_RESIZE:
+    {
+      control = new CGUIResizeControl(parentID, id, posX, posY, width, height, textureFocus,
+                                      textureNoFocus);
+      break;
+    }
+    case CGUIControl::GUICONTROL_SPINEX:
+    {
+      control = new CGUISpinControlEx(parentID, id, posX, posY, width, height, spinWidth,
+                                      spinHeight, labelInfo, textureFocus, textureNoFocus,
+                                      textureUp, textureDown, textureUpFocus, textureDownFocus,
+                                      textureUpDisabled, textureDownDisabled, labelInfo, iType);
+
+      CGUISpinControlEx* scontrol = static_cast<CGUISpinControlEx*>(control);
+      scontrol->SetSpinPosition(spinPosX);
+      scontrol->SetText(strLabel);
+      scontrol->SetReverse(bReverse);
+
+      break;
+    }
+    case CGUIControl::GUICONTROL_VISUALISATION:
+    {
+      control = new CGUIVisualisationControl(parentID, id, posX, posY, width, height);
+      break;
+    }
+    case CGUIControl::GUICONTROL_RENDERADDON:
+    {
+      control = new CGUIRenderingControl(parentID, id, posX, posY, width, height);
+      break;
+    }
+    case CGUIControl::GUICONTROL_COLORBUTTON:
+    {
+      control = new CGUIColorButtonControl(parentID, id, posX, posY, width, height, textureFocus,
+                                           textureNoFocus, labelInfo, textureColorMask,
+                                           textureColorDisabledMask);
+
+      CGUIColorButtonControl* rcontrol = static_cast<CGUIColorButtonControl*>(control);
+      rcontrol->SetLabel(strLabel);
+      rcontrol->SetImageBoxColor(colorBox);
+      rcontrol->SetColorDimensions(colorPosX, colorPosY, colorWidth, colorHeight);
+      rcontrol->SetClickActions(clickActions);
+      rcontrol->SetFocusActions(focusActions);
+      rcontrol->SetUnFocusActions(unfocusActions);
+
+      break;
+    }
+    default:
+      break;
+  }
+
+  // things that apply to all controls
+  if (control)
+  {
+    control->SetHitRect(hitRect, hitColor);
+    control->SetVisibleCondition(visibleCondition, allowHiddenFocus);
+    control->SetEnableCondition(enableCondition);
+    control->SetAnimations(animations);
+    control->SetColorDiffuse(colorDiffuse);
+    control->SetActions(actions);
+    control->SetPulseOnSelect(bPulse);
+    if (hasCamera)
+      control->SetCamera(camera);
+  }
+  return control;
 }

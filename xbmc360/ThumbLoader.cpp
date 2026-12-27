@@ -1,244 +1,135 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-// =============================================================================
-// Structure mirrored 1:1 from xbmc4xbox xbmc/ThumbLoader.cpp so picture /
-// DLNA / remote thumbs get the same caching behaviour (cached .tbn is reused
-// across list redraws / playback transitions instead of being re-fetched
-// every time).
-//
-// Things the Xbox 360 port does NOT do yet (stubbed in their matching source
-// positions so this file can be diffed against xbmc4xbox cleanly):
-//   - CVideoThumbLoader::SetWatchedOverlay hits the video database
-//   - CFileItem::SetUserVideoThumb / SetUserMusicThumb / SetUserProgramThumb
-//   - CFileItem::CacheLocalFanart / GetCachedFanart (returns empty)
-//   - CPictureThumbLoader::DownloadVideoThumb (needs video info tags)
-// =============================================================================
-
 #include "ThumbLoader.h"
+
 #include "FileItem.h"
-#include "pictures\Picture.h"
-#include "filesystem\File.h"
-#include "guilib\TextureManager.h"
-#include "utils\Log.h"
-#include "utils\URIUtils.h"
+#include "ServiceBroker.h"
+#include "TextureCache.h"
+#include "utils/FileUtils.h"
+#include "utils/URIUtils.h"
 
-using namespace XFILE;
-
-CThumbLoader::CThumbLoader(int nThreads) :
-	CBackgroundInfoLoader(nThreads)
+CThumbLoader::CThumbLoader() :
+  CBackgroundInfoLoader()
 {
-	m_regenerateThumbs = false;
+  m_textureDatabase = new CTextureDatabase();
 }
 
 CThumbLoader::~CThumbLoader()
 {
+  delete m_textureDatabase;
 }
 
-bool CThumbLoader::LoadRemoteThumb(CFileItem *pItem)
+void CThumbLoader::OnLoaderStart()
 {
-	// look for remote thumbs
-	CStdString thumb(pItem->GetThumbnailImage());
-	if (!g_TextureManager.CanLoad(thumb))
-	{
-		CStdString cachedThumb(pItem->GetCachedVideoThumb());
-		if (CFile::Exists(cachedThumb))
-			pItem->SetThumbnailImage(cachedThumb);
-		else
-		{
-			CPicture pic;
-			if (pic.CreateThumbnail(thumb, cachedThumb))
-				pItem->SetThumbnailImage(cachedThumb);
-			else
-				pItem->SetThumbnailImage("");
-		}
-	}
-	return pItem->HasThumbnail();
+  m_textureDatabase->Open();
 }
 
-//=============================================================================
-
-CVideoThumbLoader::CVideoThumbLoader() :
-	CThumbLoader()
+void CThumbLoader::OnLoaderFinish()
 {
+  m_textureDatabase->Close();
 }
 
-CVideoThumbLoader::~CVideoThumbLoader()
+std::string CThumbLoader::GetCachedImage(const CFileItem &item, const std::string &type)
 {
-	StopThread();
+  if (!item.GetPath().empty() && m_textureDatabase->Open())
+  {
+    std::string image = m_textureDatabase->GetTextureForPath(item.GetPath(), type);
+    m_textureDatabase->Close();
+    return image;
+  }
+  return "";
 }
 
-void CVideoThumbLoader::OnLoaderStart()
+void CThumbLoader::SetCachedImage(const CFileItem &item, const std::string &type, const std::string &image)
 {
+  if (!item.GetPath().empty() && m_textureDatabase->Open())
+  {
+    m_textureDatabase->SetTextureForPath(item.GetPath(), type, image);
+    m_textureDatabase->Close();
+  }
 }
 
-void CVideoThumbLoader::OnLoaderFinish()
-{
-}
+CProgramThumbLoader::CProgramThumbLoader() {}
 
-void CVideoThumbLoader::SetWatchedOverlay(CFileItem * /*item*/)
-{
-	// TODO: port CVideoDatabase::GetPlayCount and set ICON_OVERLAY_UNWATCHED/_WATCHED
-}
-
-bool CVideoThumbLoader::LoadItem(CFileItem* pItem)
-{
-	if (pItem->m_bIsShareOrDrive
-	||  pItem->IsParentFolder())
-		return false;
-
-	SetWatchedOverlay(pItem);
-
-	CFileItem item(*pItem);
-	CStdString cachedThumb(item.GetCachedVideoThumb());
-
-	if (!pItem->HasThumbnail())
-	{
-		item.SetUserVideoThumb();
-		if (CFile::Exists(cachedThumb))
-			pItem->SetThumbnailImage(cachedThumb);
-		else
-		{
-			// create unique thumb for auto generated thumbs
-			CStdString strPath, strFileName;
-			URIUtils::GetDirectory(cachedThumb, strPath);
-			strFileName = URIUtils::GetFileName(cachedThumb);
-			cachedThumb = URIUtils::AddFileToFolder(strPath, "auto-" + strFileName);
-
-			if (CFile::Exists(cachedThumb))
-			{
-				struct __stat64 stat;
-				if (CFile::Stat(cachedThumb, &stat) == 0 && stat.st_size > 0)
-				{
-					pItem->SetProperty("HasAutoThumb", "1");
-					pItem->SetProperty("AutoThumbImage", cachedThumb);
-					pItem->SetThumbnailImage(cachedThumb);
-				}
-			}
-		}
-	}
-	else if (!pItem->GetThumbnailImage().Left(10).Equals("special://"))
-		LoadRemoteThumb(pItem);
-
-	if (!pItem->HasProperty("fanart_image"))
-	{
-		if (pItem->CacheLocalFanart())
-			pItem->SetProperty("fanart_image", pItem->GetCachedFanart());
-	}
-
-	return true;
-}
-
-//=============================================================================
-
-CProgramThumbLoader::CProgramThumbLoader()
-{
-}
-
-CProgramThumbLoader::~CProgramThumbLoader()
-{
-}
+CProgramThumbLoader::~CProgramThumbLoader() {}
 
 bool CProgramThumbLoader::LoadItem(CFileItem *pItem)
 {
-	if (pItem->m_bIsShareOrDrive) return true;
+  bool result  = LoadItemCached(pItem);
+       result |= LoadItemLookup(pItem);
 
-	if (!pItem->HasThumbnail())
-		pItem->SetUserProgramThumb();
-	else
-		LoadRemoteThumb(pItem);
-	return true;
+  return result;
 }
 
-//=============================================================================
-
-CMusicThumbLoader::CMusicThumbLoader()
+bool CProgramThumbLoader::LoadItemCached(CFileItem *pItem)
 {
+  if (pItem->IsParentFolder())
+    return false;
+
+  return FillThumb(*pItem);
 }
 
-CMusicThumbLoader::~CMusicThumbLoader()
+bool CProgramThumbLoader::LoadItemLookup(CFileItem *pItem)
 {
+  return false;
 }
 
-bool CMusicThumbLoader::LoadItem(CFileItem* pItem)
+bool CProgramThumbLoader::FillThumb(CFileItem &item)
 {
-	if (pItem->m_bIsShareOrDrive) return true;
+  // no need to do anything if we already have a thumb set
+  std::string thumb = item.GetArt("thumb");
 
-	if (!pItem->HasThumbnail())
-		pItem->SetUserMusicThumb();
-	else
-		LoadRemoteThumb(pItem);
-	return true;
+  if (thumb.empty())
+  { // see whether we have a cached image for this item
+    thumb = GetCachedImage(item, "thumb");
+    if (thumb.empty())
+    {
+      thumb = GetLocalThumb(item);
+      if (!thumb.empty())
+        SetCachedImage(item, "thumb", thumb);
+    }
+  }
+
+  if (!thumb.empty())
+  {
+    CServiceBroker::GetTextureCache()->BackgroundCacheImage(thumb);
+    item.SetArt("thumb", thumb);
+  }
+  return true;
 }
 
-//=============================================================================
-
-CPictureThumbLoader::CPictureThumbLoader()
+std::string CProgramThumbLoader::GetLocalThumb(const CFileItem &item)
 {
-	m_regenerateThumbs = false;
-}
+  if (item.IsAddonsPath())
+    return "";
 
-CPictureThumbLoader::~CPictureThumbLoader()
-{
-}
-
-bool CPictureThumbLoader::LoadItem(CFileItem* pItem)
-{
-	if (pItem->m_bIsShareOrDrive) return true;
-
-	if (pItem->HasThumbnail())
-	{
-		CStdString thumb(pItem->GetThumbnailImage());
-
-		// look for remote thumbs
-		if (!g_TextureManager.CanLoad(thumb))
-		{
-			CStdString cachedThumb(pItem->GetCachedPictureThumb());
-			if (CFile::Exists(cachedThumb))
-				pItem->SetThumbnailImage(cachedThumb);
-			else
-			{
-				// TODO: DownloadVideoThumb (video info tag) not ported yet
-				CPicture pic;
-				if (pic.CreateThumbnail(thumb, cachedThumb))
-					pItem->SetThumbnailImage(cachedThumb);
-				else
-					pItem->SetThumbnailImage("");
-			}
-		}
-		else if (m_regenerateThumbs)
-		{
-			CFile::Delete(thumb);
-			pItem->SetThumbnailImage("");
-		}
-	}
-
-	if ((pItem->IsPicture() && !pItem->IsZIP() && !pItem->IsRAR() && !pItem->IsCBZ() && !pItem->IsCBR() && !pItem->IsPlayList()) && !pItem->HasThumbnail())
-	{
-		// Load the thumb from the image file
-		CPicture pic;
-		pic.CreateThumbnail(pItem->GetPath(), pItem->GetCachedPictureThumb());
-	}
-	
-	// Refill in the thumb to get it to update
-	pItem->SetCachedPictureThumb();
-	pItem->FillInDefaultIcon();
-	return true;
+#ifdef _XBOX
+  if (URIUtils::IsProtocol(item.GetPath(), "gamesaves"))
+  {
+    std::string gamesaveThumb = item.GetGameSaveThumb();
+    if (CFileUtils::Exists(gamesaveThumb))
+      return gamesaveThumb;
+  }
+  else
+#endif
+  // look for the thumb
+  if (item.m_bIsFolder)
+  {
+    std::string folderThumb = item.GetFolderThumb();
+    if (CFileUtils::Exists(folderThumb))
+      return folderThumb;
+  }
+  else
+  {
+    std::string fileThumb(item.GetTBNFile());
+    if (CFileUtils::Exists(fileThumb))
+      return fileThumb;
+  }
+  return "";
 }

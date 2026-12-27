@@ -2,10 +2,10 @@
 #define H_CDVDMESSAGEQUEUE
 
 #include "DVDMessage.h"
-#include "utils\SingleLock.h"
+#include "threads/SingleLock.h"
 #include <string>
 #include <list>
-#include "utils\CriticalSection.h"
+#include "threads/CriticalSection.h"
 
 struct DVDMessageListItem
 {

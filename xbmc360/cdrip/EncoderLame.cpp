@@ -1,0 +1,195 @@
+/*
+ *      Copyright (C) 2005-2013 Team XBMC
+ *      http://xbmc.org
+ *
+ *  This Program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2, or (at your option)
+ *  any later version.
+ *
+ *  This Program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with XBMC; see the file COPYING.  If not, see
+ *  <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "system.h"
+#include "utils/log.h"
+#include "EncoderLame.h"
+#include "ServiceBroker.h"
+#include "music/tags/Id3Tag.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+
+#ifdef _WIN32PC
+extern "C" FILE *fopen_utf8(const char *_Filename, const char *_Mode);
+#else
+#define fopen_utf8 fopen
+#endif
+
+using namespace MUSIC_INFO;
+using namespace KODI::CDRIP;
+
+// taken from Lame from main.c
+int CEncoderLame::parse_args_from_string(lame_global_flags * const gfp, const char *p,
+                            char *inPath, char *outPath)
+{                       /* Quick & very Dirty */
+  char *q;
+  char *f;
+  char *r[128];
+  int c = 0;
+  int ret;
+
+  CLog::Log(LOGINFO, "Encoder: Encoding with %s", p);
+  if (p == NULL || *p == '\0')
+    return 0;
+
+  f = q = (char*)malloc(strlen(p) + 1);
+  strcpy(q, p);
+
+  r[c++] = (char*)"lhama";
+  while (1)
+  {
+    r[c++] = q;
+    while (*q != ' ' && *q != '\0')
+      q++;
+    if (*q == '\0')
+      break;
+    *q++ = '\0';
+  }
+  r[c] = NULL;
+
+  ret = m_dll.parse_args(gfp, c, r, inPath, outPath, NULL, NULL);
+  free(f);
+  return ret;
+}
+
+CEncoderLame::CEncoderLame()
+{
+  memset(m_inPath, 0, XBMC_MAX_PATH + 1);
+  memset(m_outPath, 0, XBMC_MAX_PATH + 1);
+}
+
+bool CEncoderLame::Init()
+{
+  // we only accept 2 / 44100 / 16 atm
+  if (m_iInChannels != 2 || m_iInSampleRate != 44100 || m_iInBitsPerSample != 16) return false;
+
+  // load the lame dll
+  if (!m_dll.Load())
+    return false;
+
+  m_pGlobalFlags = m_dll.lame_init();
+  if (!m_pGlobalFlags)
+  {
+    CLog::Log(LOGERROR, "Error: lame_init() failed");
+    return false;
+  }
+
+  // setup parmaters, see lame.h for possibilities
+  if (CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("audiocds.quality") == CDDARIP_QUALITY_CBR)
+  {
+    // use cbr and specified bitrate from settings
+    std::string strSettings;
+    strSettings = StringUtils::Format("%s%i", "--preset cbr ", CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("audiocds.bitrate"));
+    parse_args_from_string(m_pGlobalFlags, strSettings.c_str(), m_inPath, m_outPath);
+    //lame_set_mode(pGlobalFlags, JOINT_STEREO);
+    //lame_set_brate(pGlobalFlags, g_settings.m_iRipBitRate);
+  }
+  else
+  {
+    // use presets (VBR)
+    std::string strSettings;
+    switch (CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("audiocds.quality"))
+    {
+    case CDDARIP_QUALITY_MEDIUM: { strSettings = "--preset fast medium"; break;}  // 150-180kbps
+    case CDDARIP_QUALITY_STANDARD: { strSettings = "--preset fast standard"; break;}  // 170-210kbps
+    case CDDARIP_QUALITY_EXTREME: { strSettings = "--preset fast extreme"; break;} // 200-240kbps
+    }
+    parse_args_from_string(m_pGlobalFlags, strSettings.c_str(), m_inPath, m_outPath);
+  }
+
+  m_dll.lame_set_asm_optimizations(m_pGlobalFlags, MMX, 1);
+  m_dll.lame_set_asm_optimizations(m_pGlobalFlags, SSE, 1);
+  m_dll.lame_set_in_samplerate(m_pGlobalFlags, 44100);
+
+  // Now that all the options are set, lame needs to analyze them and
+  // set some more internal options and check for problems
+  if (m_dll.lame_init_params(m_pGlobalFlags) < 0)
+  {
+    CLog::Log(LOGERROR, "Error: Cannot init Lame params");
+    return false;
+  }
+
+  return true;
+}
+
+ssize_t CEncoderLame::Encode(uint8_t* pbtStream, size_t nNumBytesRead)
+{
+  int iBytes = m_dll.lame_encode_buffer_interleaved(m_pGlobalFlags, (short*)pbtStream, nNumBytesRead / 4, m_buffer, sizeof(m_buffer));
+
+  if (iBytes < 0)
+  {
+    CLog::Log(LOGERROR, "Internal Lame error: %i", iBytes);
+    return 0;
+  }
+
+  if (CEncoder::Write(m_buffer, iBytes) != iBytes)
+  {
+    CLog::Log(LOGERROR, "Error writing Lame buffer to file");
+    return 0;
+  }
+
+  return 1;
+}
+
+bool CEncoderLame::Close()
+{
+  // may return one more mp3 frames
+  int iBytes = m_dll.lame_encode_flush(m_pGlobalFlags, m_buffer, sizeof(m_buffer));
+
+  if (iBytes < 0)
+  {
+    CLog::Log(LOGERROR, "Internal Lame error: %i", iBytes);
+    return false;
+  }
+
+  CEncoder::Write(m_buffer, iBytes);
+  CEncoder::CloseFile();
+
+  // open again, but now the old way, lame only accepts FILE pointers
+  FILE* file = fopen_utf8(m_strFile.c_str(), "rb+");
+  if (!file)
+  {
+    CLog::Log(LOGERROR, "Error: Cannot open file for writing tags: %s", m_strFile.c_str());
+    return false;
+  }
+
+  m_dll.lame_mp3_tags_fid(m_pGlobalFlags, file); /* add VBR tags to mp3 file */
+  fclose(file);
+
+  m_dll.lame_close(m_pGlobalFlags);
+
+  // unload the lame dll
+  m_dll.Unload();
+
+  // Store a id3 tag in the ripped file
+  CID3Tag id3tag;
+  CMusicInfoTag tag;
+  tag.SetAlbum(m_strAlbum);
+  tag.SetAlbumArtist(m_strAlbumArtist);
+  tag.SetArtist(m_strArtist);
+  tag.SetGenre(m_strGenre);
+  tag.SetTitle(m_strTitle);
+  tag.SetTrackNumber(atoi(m_strTrack.c_str()));
+  tag.SetYear(atoi(m_strYear.c_str()));
+  id3tag.SetMusicInfoTag(tag);
+  id3tag.Write(m_strFile);
+
+  return true;
+}

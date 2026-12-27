@@ -1,48 +1,66 @@
-#ifndef CVIRTUALDIRECTORY_H
-#define CVIRTUALDIRECTORY_H
-#include "filesystem\IDirectory.h"
-#include "Settings.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#pragma once
+
+#include "system.h" // <xtl.h>
+#include "IDirectory.h"
+#include "MediaSource.h"
+
+#include <boost/shared_ptr.hpp>
+#include <string>
 
 namespace XFILE
 {
-// Get access to shares and it's directories
-class CVirtualDirectory : public IDirectory
-{
-public:
-	CVirtualDirectory(void);
-	virtual ~CVirtualDirectory(void);
-	virtual bool GetDirectory(const CStdString& strPath, CFileItemList &items);
-	virtual bool GetDirectory(const CStdString& strPath, CFileItemList &items, bool bUseFileDirectories); 
-	void SetSources(const VECSOURCES& vecSources);
 
-	inline unsigned int GetNumberOfSources() 
-	{
-		return m_vecSources.size();
-	}
+  /*!
+  \ingroup windows
+  \brief Get access to shares and it's directories.
+  */
+  class CVirtualDirectory : public IDirectory
+  {
+  public:
+    CVirtualDirectory(void);
+    virtual ~CVirtualDirectory(void);
+    virtual bool GetDirectory(const CURL& url, CFileItemList &items);
+    virtual void CancelDirectory();
+    bool GetDirectory(const CURL& url, CFileItemList &items, bool bUseFileDirectories, bool keepImpl);
+    void SetSources(const VECSOURCES& vecSources);
+    inline unsigned int GetNumberOfSources()
+    {
+      return static_cast<uint32_t>(m_vecSources.size());
+    }
 
-	bool IsSource(const CStdString& strPath, VECSOURCES *sources = NULL, CStdString *name = NULL) const;
-	bool IsInSource(const CStdString& strPath) const;
+    bool IsSource(const std::string& strPath, VECSOURCES *sources = NULL, std::string *name = NULL) const;
+    bool IsInSource(const std::string& strPath) const;
 
-	inline const CMediaSource& operator [](const int index) const
-	{
-		return m_vecSources[index];
-	}
+    inline const CMediaSource& operator [](const int index) const
+    {
+      return m_vecSources[index];
+    }
 
-	inline CMediaSource& operator[](const int index)
-	{
-		return m_vecSources[index];
-	}
+    inline CMediaSource& operator[](const int index)
+    {
+      return m_vecSources[index];
+    }
 
-	void GetSources(VECSOURCES &sources) const;
+    void GetSources(VECSOURCES &sources) const;
 
-	void AllowNonLocalSources(bool allow) { m_allowNonLocalSources = allow; };
+    void AllowNonLocalSources(bool allow) { m_allowNonLocalSources = allow; }
 
-protected:
-	void CacheThumbs(CFileItemList &items);
+    boost::shared_ptr<IDirectory> GetDirImpl() { return m_pDir; }
+    void ReleaseDirImpl() { m_pDir.reset(); }
 
-	VECSOURCES m_vecSources;
-	bool       m_allowNonLocalSources;
-};
+  protected:
+    void CacheThumbs(CFileItemList &items);
+
+    VECSOURCES m_vecSources;
+    bool m_allowNonLocalSources;
+    boost::shared_ptr<IDirectory> m_pDir;
+  };
 }
-
-#endif //CVIRTUALDIRECTORY_H

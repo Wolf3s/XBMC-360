@@ -1,0 +1,62 @@
+/*
+ *  Copyright (C) 2013-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "SettingUpdate.h"
+
+#include "ServiceBroker.h"
+#include "SettingDefinitions.h"
+#include "utils/StringUtils.h"
+#include "utils/XBMCTinyXML.h"
+#include "utils/log.h"
+
+CSettingUpdate::CSettingUpdate()
+{
+  m_type = SettingUpdateType::Unknown;
+}
+
+bool CSettingUpdate::Deserialize(const TiXmlNode *node)
+{
+  if (node == NULL)
+    return false;
+
+  const TiXmlElement *elem = node->ToElement();
+  if (elem == NULL)
+    return false;
+
+  const char *strType = elem->Attribute(SETTING_XML_ATTR_TYPE);
+  if (strType == NULL || strlen(strType) <= 0 || !setType(strType))
+  {
+    CLog::Log(LOGWARNING, "missing or unknown update type definition");
+    return false;
+  }
+
+  if (m_type == SettingUpdateType::Rename)
+  {
+    if (node->FirstChild() == NULL || node->FirstChild()->Type() != TiXmlNode::TINYXML_TEXT)
+    {
+      CLog::Log(LOGWARNING, "missing or invalid setting id for rename update definition");
+      return false;
+    }
+
+    m_value = node->FirstChild()->ValueStr();
+  }
+
+  return true;
+}
+
+bool CSettingUpdate::setType(const std::string &type)
+{
+  if (StringUtils::EqualsNoCase(type, "change"))
+    m_type = SettingUpdateType::Change;
+  else if (StringUtils::EqualsNoCase(type, "rename"))
+    m_type = SettingUpdateType::Rename;
+  else
+    return false;
+
+  return true;
+}

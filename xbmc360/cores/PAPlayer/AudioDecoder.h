@@ -1,7 +1,7 @@
 #pragma once
 
-#include "utils\CriticalSection.h"
-#include "utils\Thread.h"
+#include "threads/CriticalSection.h"
+#include "threads/Thread.h"
 #include "ICodec.h"
 #include "utils\RingBuffer.h"
 
@@ -40,9 +40,9 @@ public:
 
 	int ReadSamples(int numsamples);
 
-	bool CanSeek() { if (m_codec) return m_codec->CanSeek(); else return false; };
+	bool CanSeek() const { if (m_codec) return m_codec->CanSeek(); else return false; };
 	__int64 Seek(__int64 time);
-	__int64 TotalTime();
+	__int64 TotalTime() const;
 	void Start() { m_canPlay = true;}; // Cause a pre-buffered stream to start.
 	int GetStatus() { return m_status; };
 	void SetStatus(int status) { m_status = status; };

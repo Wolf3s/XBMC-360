@@ -1,27 +1,80 @@
-#ifndef GUILIB_AUDIOCONTEXT_H
-#define GUILIB_AUDIOCONTEXT_H
+/*
+ *  Copyright (C) 2005-2026 Team Xodi
+ *  This file is part of Xodi - https://xodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
+#pragma once
+
+#include "utils/GlobalsHandling.h"
+
+#ifdef TARGET_X360
+#include "system.h"
 #include <xaudio2.h>
 
 class CAudioContext
 {
 public:
-	CAudioContext();
-	virtual ~CAudioContext();
+  CAudioContext();
+  ~CAudioContext();
+  bool Initialize();
+  void DeInitialize();
+  IXAudio2* GetXAudio2Device() { return m_pXAudio2; }
+  long GetVolumeMilliBels() const;
+  float MilliBelsToVolume(long volume) const;
 
-	bool Initialize();
-	IXAudio2* GetXAudio2Device();
-	void SetVolume(float fLevel);
-	float GetVolume();
-	void DeInitialize();
-	float MilliBelsToVolume(int iMilliBel); // Convert milliBels (-6000 to 0) to XAudio2 volume
+private:
+  IXAudio2* m_pXAudio2;
+  IXAudio2MasteringVoice* m_pMasteringVoice;
+};
+#else
+#define DSMIXBINTYPE_STANDARD 1
+#define DSMIXBINTYPE_DMO 2
+#define DSMIXBINTYPE_AAC 3
+#define DSMIXBINTYPE_OGG 4
+#define DSMIXBINTYPE_CUSTOM 5
+#define DSMIXBINTYPE_STEREOALL 6
+#define DSMIXBINTYPE_STEREOLEFT 7
+#define DSMIXBINTYPE_STEREORIGHT 8
+
+class CAudioContext
+{
+public:
+  enum AUDIO_DEVICE
+  {
+    NONE = 0,
+    DEFAULT_DEVICE,
+    DIRECTSOUND_DEVICE,
+    AC97_DEVICE
+  };
+
+  CAudioContext();
+  virtual ~CAudioContext() {}
+
+  int GetActiveDevice() { return m_iDevice; }
+  bool SetActiveDevice(const AUDIO_DEVICE& iDevice);
+
+  LPDIRECTSOUND8 GetDirectSoundDevice() { return m_pDirectSoundDevice; }
+  LPAC97MEDIAOBJECT GetAc97Device() { return m_pAC97Device; }
+
+  void SetupSpeakerConfig(int iChannels, bool& bAudioOnAllSpeakers, bool bIsMusic = true);
+
+  bool IsAC3EncoderActive() const;
+  bool IsPassthroughActive() const { return m_iDevice == AC97_DEVICE; }
+
+  bool GetMixBin(DSMIXBINVOLUMEPAIR* dsmbvp, int* MixBinCount, DWORD* dwChannelMask, int Type, int Channels);
 
 protected:
-	bool m_bInitialized;
-	IXAudio2* m_pXAudio2;
-	IXAudio2MasteringVoice* m_pMasteringVoice;	
+  void RemoveActiveDevice();
+
+  LPDIRECTSOUND8 m_pDirectSoundDevice;
+  LPAC97MEDIAOBJECT m_pAC97Device;
+
+  AUDIO_DEVICE m_iDevice;
+  bool m_bAC3EncoderActive;
 };
-
-extern CAudioContext g_audioContext;
-
-#endif //GUILIB_AUDIOCONTEXT_H
+#endif
+XBMC_GLOBAL_REF(CAudioContext,g_audioContext);
+#define g_audioContext XBMC_GLOBAL_USE(CAudioContext)

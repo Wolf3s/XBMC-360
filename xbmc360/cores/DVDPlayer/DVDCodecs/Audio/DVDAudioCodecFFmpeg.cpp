@@ -1,6 +1,8 @@
 #include "Utils\Log.h"
 #include "DVDAudioCodecFFmpeg.h"
-#include "GUISettings.h"
+#include "ServiceBroker.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
 #include "utils\stdafx.h"
 #include <malloc.h>
 #include <stdio.h>
@@ -66,7 +68,7 @@ bool CDVDAudioCodecFFmpeg::Open(CDVDStreamInfo &hints, CDVDCodecOptions &options
 		m_pCodecContext->bits_per_coded_sample = 16;
  
 	// If we need to downmix, do it in ffmpeg as codecs are smarter then we can ever be
-	if(g_guiSettings.GetBool("audiooutput.downmixmultichannel"))
+	if(CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool("audiooutput.downmixmultichannel"))
 		m_pCodecContext->request_channel_layout = AV_CH_LAYOUT_STEREO;
 
 	if( hints.extradata && hints.extrasize > 0 )

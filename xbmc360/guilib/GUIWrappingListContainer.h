@@ -1,55 +1,50 @@
-#ifndef GUILIB_CGUIWRAPPINGLISTCONTAINER_H
-#define GUILIB_CGUIWRAPPINGLISTCONTAINER_H
-
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-#include "GUIBaseContainer.h"
+#pragma once
 
+/*!
+\file GUIListContainer.h
+\brief
+*/
+
+#include "GUIBaseContainer.h"
+/*!
+ \ingroup controls
+ \brief
+ */
 class CGUIWrappingListContainer : public CGUIBaseContainer
 {
 public:
-	CGUIWrappingListContainer(int parentID, int controlID, float posX, float posY, float width, float height, ORIENTATION orientation, int scrollTime, int preloadItems, int fixedPosition);
-	virtual ~CGUIWrappingListContainer(void);
-	virtual CGUIWrappingListContainer *Clone() const { return new CGUIWrappingListContainer(*this); };
+  CGUIWrappingListContainer(int parentID, int controlID, float posX, float posY, float width, float height, ORIENTATION orientation, const CScroller& scroller, int preloadItems, int fixedPosition);
+  virtual ~CGUIWrappingListContainer(void);
+  virtual CGUIWrappingListContainer* Clone() const { return new CGUIWrappingListContainer(*this); }
 
-	virtual bool OnAction(const CAction &action);
-	virtual bool OnMessage(CGUIMessage& message);
-	virtual int GetSelectedItem() const;
+  virtual bool OnAction(const CAction &action);
+  virtual bool OnMessage(CGUIMessage& message);
+  virtual int GetSelectedItem() const;
 
 protected:
-	virtual void Scroll(int amount);
-	virtual bool MoveDown(bool wrapAround);
-	virtual bool MoveUp(bool wrapAround);
-	virtual void ValidateOffset();
-	virtual int  CorrectOffset(int offset, int cursor) const;
-	virtual bool SelectItemFromPoint(const CPoint &point);
-	virtual void SelectItem(int item);
-	virtual void Reset();
-	virtual unsigned int GetNumItems() const { return m_items.size() - m_extraItems; };
-	virtual int GetCurrentPage() const;
-	virtual void SetPageControlRange();
-	virtual void UpdatePageControl(int offset);
+  virtual void Scroll(int amount);
+  virtual bool MoveDown(bool wrapAround);
+  virtual bool MoveUp(bool wrapAround);
+  virtual bool GetOffsetRange(int &minOffset, int &maxOffset) const;
+  virtual void ValidateOffset();
+  virtual int  CorrectOffset(int offset, int cursor) const;
+  virtual bool SelectItemFromPoint(const CPoint &point);
+  virtual void SelectItem(int item);
+  virtual void Reset();
+  virtual size_t GetNumItems() const { return m_items.size() - m_extraItems; }
+  virtual int GetCurrentPage() const;
+  virtual void SetPageControlRange();
+  virtual void UpdatePageControl(int offset);
 
-	void ResetExtraItems();
-	unsigned int m_extraItems;
+  void ResetExtraItems();
+  unsigned int m_extraItems;
 };
 
-#endif //GUILIB_CGUIWRAPPINGLISTCONTAINER_H

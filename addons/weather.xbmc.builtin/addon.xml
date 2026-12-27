@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="weather.xbmc.builtin" version="1.0.0" name="Gismeteo (Internal Weather)" provider-name="Nikola Antonic">
+  <requires>
+    <import addon="xbmc.python" version="2.19.0"/>
+  </requires>
+	<extension point="xbmc.python.weather" library="default.py"/>
+  <extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Internal weather provided by Gismeteo API.</summary>
+    <description>This is the default weather source. It provides current weather conditions and a seven day outlook.</description>
+    <platform>all</platform>
+		<website>https://www.gismeteo.ru/</website>
+		<assets>
+			<icon>icon.png</icon>
+		</assets>
+  </extension>
+</addon>

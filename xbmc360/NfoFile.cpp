@@ -1,224 +1,189 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 // NfoFile.cpp: implementation of the CNfoFile class.
 //
 //////////////////////////////////////////////////////////////////////
 
 #include "NfoFile.h"
-#include "video\VideoInfoTag.h"
-#include "filesystem\File.h"
-#include "filesystem\Directory.h"
-#include "utils\URIUtils.h"
+
 #include "FileItem.h"
+#include "ServiceBroker.h"
+#include "addons/AddonManager.h"
+#include "addons/AddonSystemSettings.h"
+#include "filesystem/File.h"
+#include "music/Album.h"
+#include "music/Artist.h"
+#include "video/VideoInfoDownloader.h"
+
+#include <string>
 #include <vector>
-#include "utils\log.h"
 
 using namespace XFILE;
-using namespace std;
-//////////////////////////////////////////////////////////////////////
-// Construction/Destruction
-//////////////////////////////////////////////////////////////////////
+using namespace ADDON;
 
-CNfoFile::CNfoFile()
+CInfoScanner::INFO_TYPE CNfoFile::Create(const std::string& strPath,
+                                         const ScraperPtr& info, int episode)
 {
-	m_doc = NULL;
-	m_headofdoc = NULL;
+  m_info = info; // assume we can use these settings
+  m_type = ScraperTypeFromContent(info->Content());
+  if (Load(strPath) != 0)
+    return CInfoScanner::NO_NFO;
+
+  CFileItemList items;
+  bool bNfo=false;
+
+  if (m_type == ADDON::AddonType::SCRAPER_ALBUMS)
+  {
+    CAlbum album;
+    bNfo = GetDetails(album);
+  }
+  else if (m_type == ADDON::AddonType::SCRAPER_ARTISTS)
+  {
+    CArtist artist;
+    bNfo = GetDetails(artist);
+  }
+  else if (m_type == ADDON::AddonType::SCRAPER_TVSHOWS || m_type == ADDON::AddonType::SCRAPER_MOVIES ||
+           m_type == ADDON::AddonType::SCRAPER_MUSICVIDEOS)
+  {
+    // first check if it's an XML file with the info we need
+    CVideoInfoTag details;
+    bNfo = GetDetails(details);
+    if (episode > -1 && bNfo && m_type == ADDON::AddonType::SCRAPER_TVSHOWS)
+    {
+      int infos=0;
+      while (m_headPos != std::string::npos && details.m_iEpisode != episode)
+      {
+        m_headPos = m_doc.find("<episodedetails", m_headPos + 1);
+        if (m_headPos == std::string::npos)
+          break;
+
+        bNfo  = GetDetails(details);
+        infos++;
+      }
+      if (details.m_iEpisode != episode)
+      {
+        bNfo = false;
+        details.Reset();
+        m_headPos = 0;
+        if (infos == 1) // still allow differing nfo/file numbers for single ep nfo's
+          bNfo = GetDetails(details);
+      }
+    }
+  }
+
+  std::vector<ScraperPtr> vecScrapers = GetScrapers(m_type, m_info);
+
+  // search ..
+  int res = -1;
+  for (unsigned int i=0; i<vecScrapers.size(); ++i)
+    if ((res = Scrape(vecScrapers[i], m_scurl, m_doc)) == 0 || res == 2)
+      break;
+
+  if (res == 2)
+    return CInfoScanner::ERROR_NFO;
+  if (bNfo)
+  {
+    if (!m_scurl.HasUrls())
+    {
+      if (m_doc.find("[scrape url]") != std::string::npos)
+        return CInfoScanner::OVERRIDE_NFO;
+      else
+        return CInfoScanner::FULL_NFO;
+    }
+    else
+      return CInfoScanner::COMBINED_NFO;
+  }
+  return m_scurl.HasUrls() ? CInfoScanner::URL_NFO : CInfoScanner::NO_NFO;
 }
 
-CNfoFile::~CNfoFile()
+// return value: 0 - success; 1 - no result; skip; 2 - error
+int CNfoFile::Scrape(ScraperPtr& scraper, CScraperUrl& url,
+                     const std::string& content)
 {
-	Close();
+  if (scraper->IsNoop())
+  {
+    url = CScraperUrl();
+    return 0;
+  }
+
+  scraper->ClearCache();
+
+  try
+  {
+    url = scraper->NfoUrl(content);
+  }
+  catch (const CScraperError &sce)
+  {
+    CVideoInfoDownloader::ShowErrorDialog(sce);
+    if (!sce.FAborted())
+      return 2;
+  }
+
+  return url.HasUrls() ? 0 : 1;
 }
 
-CNfoFile::NFOResult CNfoFile::Create(const CStdString& strPath, const CStdString& strContent, int episode)
+int CNfoFile::Load(const std::string& strFile)
 {
-	if (FAILED(Load(strPath)))
-		return NO_NFO;
-
-	// first check if it's an XML file with the info we need
-	CVideoInfoTag details;
-	bool bNfo = GetDetails(details);
-
-	if (episode > -1 && bNfo && strContent.Equals("tvshows"))
-	{
-		int infos=0;
-		while (m_headofdoc && details.m_iEpisode != episode)
-		{
-			m_headofdoc = strstr(m_headofdoc+1,"<episodedetails>");
-			bNfo  = GetDetails(details);
-			infos++;
-		}
-		if (details.m_iEpisode != episode)
-		{
-			bNfo = false;
-			details.Reset();
-			m_headofdoc = m_doc;
-			if (infos == 1) // still allow differing nfo/file numbers for single ep nfo's
-				bNfo = GetDetails(details);
-		}
-	}
-
-	if (bNfo)
-		return FULL_NFO;
-
-	return NO_NFO;
-}
-
-int CNfoFile::Load(const CStdString& strFile)
-{
-	Close();
-	XFILE::CFile file;
-	if (file.Open(strFile))
-	{
-		m_size = (int)file.GetLength();
-		try
-		{
-			m_doc = new char[m_size+1];
-			m_headofdoc = m_doc;
-		}
-		catch (...)
-		{
-			CLog::Log(LOGERROR, "%s: Exception while creating file buffer",__FUNCTION__);
-			return 1;
-		}
-		if (!m_doc)
-		{
-			file.Close();
-			return 1;
-		}
-		file.Read(m_doc, m_size);
-		m_doc[m_size] = 0;
-		file.Close();
-		return 0;
-	}
-	return 1;
+  Close();
+  XFILE::CFile file;
+  std::vector<uint8_t> buf;
+  if (file.LoadFile(strFile, buf) > 0)
+  {
+    m_doc.assign(reinterpret_cast<char*>(&buf[0]), buf.size());
+    m_headPos = 0;
+    return 0;
+  }
+  m_doc.clear();
+  return 1;
 }
 
 void CNfoFile::Close()
 {
-	if (m_doc != NULL)
-	{
-		delete m_doc;
-		m_doc = 0;
-	}
-
-	m_strImDbNr = "";
-	m_size = 0;
+  m_doc.clear();
+  m_headPos = 0;
+  m_scurl.Clear();
 }
 
-CStdString CNfoFile::GetnfoFile(CFileItem *item, bool bGrabAny)
+std::vector<ScraperPtr> CNfoFile::GetScrapers(ADDON::AddonType::Type type, const ScraperPtr& selectedScraper)
 {
-	CStdString nfoFile;
-	// Find a matching .nfo file
-	if (!item->m_bIsFolder)
-	{
-		// file
-		CStdString strExtension;
-		URIUtils::GetExtension(item->GetPath(), strExtension);
+  AddonPtr addon;
+  ScraperPtr defaultScraper;
+  if (CAddonSystemSettings::GetInstance().GetActive(type, addon))
+    defaultScraper = boost::dynamic_pointer_cast<CScraper>(addon);
 
-		if (URIUtils::IsInRAR(item->GetPath())) // we have a rarred item - we want to check outside the rars
-		{
-			CFileItem item2(*item);
-			CURL url(item->GetPath());
-			CStdString strPath;
-			URIUtils::GetDirectory(url.GetHostName(), strPath);
-			item2.SetPath(URIUtils::AddFileToFolder(strPath, URIUtils::GetFileName(item->GetPath())));
-			return GetnfoFile(&item2, bGrabAny);
-		}
+  std::vector<ScraperPtr> vecScrapers;
 
-		// grab the folder path
-		CStdString strPath;
-		URIUtils::GetDirectory(item->GetPath(), strPath);
+  // add selected scraper - first priority
+  if (selectedScraper)
+    vecScrapers.push_back(selectedScraper);
 
-		if (bGrabAny)
-		{ // looking up by folder name - movie.nfo and mymovies.xml take priority
-			nfoFile = URIUtils::AddFileToFolder(strPath, "movie.nfo");
-			if (CFile::Exists(nfoFile))
-				return nfoFile;
-			nfoFile = URIUtils::AddFileToFolder(strPath, "mymovies.xml");
-			if (CFile::Exists(nfoFile))
-				return nfoFile;
-		}
+  // Add all scrapers except selected and default
+  VECADDONS addons;
+  CServiceBroker::GetAddonMgr().GetAddons(addons, type);
 
-		// try looking for .nfo file for a stacked item
-		if (item->IsStack())
-		{
-			// TODO: Stack file support not ported
-			// In xbmc4xbox this uses CStackDirectory to get first stacked file
-			// and stacked title path, then recursively calls GetnfoFile
-		}
-		else
-		{
-			// already an .nfo file?
-			if ( strcmpi(strExtension.c_str(), ".nfo") == 0 )
-				nfoFile = item->GetPath();
-			// no, create .nfo file
-			else
-				nfoFile = URIUtils::ReplaceExtension(item->GetPath(), ".nfo");
-		}
+  for (unsigned i = 0; i < addons.size(); ++i)
+  {
+    ScraperPtr scraper = boost::dynamic_pointer_cast<CScraper>(addons[i]);
 
-		// test file existence
-		if (!nfoFile.IsEmpty() && !CFile::Exists(nfoFile))
-			nfoFile.Empty();
+    // skip if scraper requires settings and there's nothing set yet
+    if (scraper->RequiresSettings() && !scraper->HasUserSettings())
+      continue;
 
-		if (nfoFile.IsEmpty()) // final attempt - strip off any cd1 folders
-		{
-			URIUtils::RemoveSlashAtEnd(strPath); // need no slash for the check that follows
-			CFileItem item2;
-			if (strPath.Mid(strPath.size()-3).Equals("cd1"))
-			{
-				strPath = strPath.Mid(0,strPath.size()-3);
-				item2.SetPath(URIUtils::AddFileToFolder(strPath, URIUtils::GetFileName(item->GetPath())));
-				return GetnfoFile(&item2, bGrabAny);
-			}
-		}
-	}
-	// folders can take any nfo file if there's a unique one
-	if (item->m_bIsFolder || (bGrabAny && nfoFile.IsEmpty()))
-	{
-		// see if there is a unique nfo file in this folder, and if so, use that
-		CFileItemList items;
-		CDirectory dir;
-		CStdString strPath = item->GetPath();
-		if (!item->m_bIsFolder)
-			URIUtils::GetDirectory(item->GetPath(), strPath);
-		if (dir.GetDirectory(strPath, items, ".nfo") && items.Size())
-		{
-			int numNFO = -1;
-			for (int i = 0; i < items.Size(); i++)
-			{
-				if (URIUtils::GetExtension(items[i]->GetPath()).Equals(".nfo"))
-				{
-					if (numNFO == -1)
-						numNFO = i;
-					else
-					{
-						numNFO = -1;
-						break;
-					}
-				}
-			}
-			if (numNFO > -1)
-				return items[numNFO]->GetPath();
-		}
-	}
+    if ((!selectedScraper || selectedScraper->ID() != scraper->ID()) &&
+         (!defaultScraper || defaultScraper->ID() != scraper->ID()))
+      vecScrapers.push_back(scraper);
+  }
 
-	return nfoFile;
+  // add default scraper - not user selectable so it's last priority
+  if (defaultScraper && (!selectedScraper ||
+                          selectedScraper->ID() != defaultScraper->ID()) &&
+      (!defaultScraper->RequiresSettings() || defaultScraper->HasUserSettings()))
+    vecScrapers.push_back(defaultScraper);
+
+  return vecScrapers;
 }

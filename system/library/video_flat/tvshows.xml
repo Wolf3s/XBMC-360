@@ -1,0 +1,6 @@
+<node order="2" type="filter" visible="Library.HasContent(TVShows)">
+  <label>20343</label>
+  <icon>DefaultTVShowTitle.png</icon>
+  <content>tvshows</content>
+  <order direction="ascending">sorttitle</order>
+</node>

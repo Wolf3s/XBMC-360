@@ -3,7 +3,7 @@
 #include "DVDInputStreamFile.h"
 #include "DVDInputStreamSMB.h"
 #include "DVDInputStreamNavigator.h"
-#ifdef HAS_FILESYSTEM
+#if defined(HAS_FILESYSTEM) && !defined(TARGET_X360)
 #include "DVDInputStreamHTSP.h"
 #endif
 #ifdef ENABLE_DVDINPUTSTREAM_STACK
@@ -14,7 +14,7 @@
 CDVDInputStream* CDVDFactoryInputStream::CreateInputStream(IDVDPlayer* pPlayer, const std::string& file, const std::string& content)
 {
   CFileItem item(file.c_str(), false);
-  if (item.IsDVDFile(false, true) || item.IsDVDImage() ||
+  if (item.IsDVDFile(false, true) || item.IsDiscImage() ||
       file.compare("\\Device\\Cdrom0") == 0)
   {
     return (new CDVDInputStreamNavigator(pPlayer));
@@ -40,7 +40,7 @@ CDVDInputStream* CDVDFactoryInputStream::CreateInputStream(IDVDPlayer* pPlayer, 
        || file.substr(0, 9) == "rtmpte://"
        || file.substr(0, 8) == "rtmps://")
     return new CDVDInputStreamRTMP();
-#ifdef HAS_FILESYSTEM
+#if defined(HAS_FILESYSTEM) && !defined(TARGET_X360)
   else if(file.substr(0, 7) == "htsp://")
     return new CDVDInputStreamHTSP();
 #endif

@@ -1,7 +1,7 @@
 #ifndef H_CDVDPLAYERAUDIO
 #define H_CDVDPLAYERAUDIO
 
-#include "Utils/Thread.h"
+#include "threads/Thread.h"
 #include "DVDClock.h"
 #include "DVDMessageQueue.h"
 #include "DVDStreamInfo.h"
@@ -73,6 +73,7 @@ public:
 	bool IsInited() const                                 { return m_messageQueue.IsInited(); }
 	void SendMessage(CDVDMsg* pMsg, int priority = 0)     { m_messageQueue.Put(pMsg, priority); }
 
+	void SetMute(bool mute)                               { m_dvdAudio.SetMute(mute); }
 	void SetVolume(long nVolume)                          { m_dvdAudio.SetVolume(nVolume); }
 //	void SetDynamicRangeCompression(long drc)             { m_dvdAudio.SetDynamicRangeCompression(drc); }
 

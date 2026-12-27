@@ -4,8 +4,45 @@
 //   CloseTray: HalWriteSMBusValue(0x20, 0x0C, FALSE, 1);  // close tray
 //   GetTrayState: HalReadSMCTrayState(&dwTrayState, &dwTrayCount)
 
-#include "IoSupport.h"
-#include "..\utils\Log.h"
+#include "platform/xbox/storage/IoSupport.h"
+#include "utils/log.h"
+#include "xbox/XBKernalExports.h"
+
+HRESULT CIoSupport::MapDriveLetter(const char* drive, const char* szDevice)
+{
+  const std::string link = std::string("\\??\\") + drive + ":";
+  STRING source, target;
+  RtlInitAnsiString(&source, link.c_str());
+  RtlInitAnsiString(&target, szDevice);
+  return ObCreateSymbolicLink(&source, &target);
+}
+
+bool CIoSupport::DriveExists(const char* drive)
+{
+  const std::string root = std::string(drive) + ":\\";
+  return GetFileAttributes(root.c_str()) != static_cast<DWORD>(-1);
+}
+
+char CIoSupport::GetExtendedPartitionDriveLetter(int pos)
+{
+  return pos >= 0 && pos < 3 ? 'F' + pos : '\0';
+}
+
+void CIoSupport::GetXbePath(char* szDest)
+{
+  const char* filename = strrchr(GetLoadedImageName(), '\\');
+  sprintf(szDest, "Q:%s", filename);
+}
+
+bool CIoSupport::IsMountRoot(const std::string& path)
+{
+  return path.size() >= 3 && path.compare(path.size() - 2, 2, ":\\") == 0;
+}
+
+std::string CIoSupport::TranslateMountPath(const std::string& path)
+{
+  return path;
+}
 
 // DVD_TRAY_STATE returned by XamLoaderGetDvdTrayState (xkelib xam/_xamext.h)
 #define XBOX360_TRAY_EMPTY		0 // Tray closed, no media

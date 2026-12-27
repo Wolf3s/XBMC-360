@@ -1,10 +1,8 @@
 #define NOMINMAX
 #include "XAudio2.h"
-#include "Application.h"
 #include "utils\Log.h"
 #include "utils\TimeUtils.h"
 #include "guilib\AudioContext.h"
-#include "Settings.h"
 
 #define BUFFER CHUNKLEN * 20
 #define CHUNKLEN 512
@@ -114,10 +112,10 @@ CXAudio2::CXAudio2(int iChannels, unsigned int uiSamplesPerSec, unsigned int uiB
 	else
 		m_wfxex.dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT;  
   
-	if(m_pXAudio2->CreateSourceVoice(&m_pSourceVoice,(WAVEFORMATEX*)&m_wfxex, NULL, 1.0f, this) != S_OK)
+	if(!m_pXAudio2 || m_pXAudio2->CreateSourceVoice(&m_pSourceVoice,(WAVEFORMATEX*)&m_wfxex, NULL, 1.0f, this) != S_OK)
 		return;
 
-	m_nCurrentVolume = g_settings.m_nVolumeLevel;
+	m_nCurrentVolume = g_audioContext.GetVolumeMilliBels();
 
 	m_pSourceVoice->Stop();
 	m_pSourceVoice->SetVolume(g_audioContext.MilliBelsToVolume(m_nCurrentVolume));

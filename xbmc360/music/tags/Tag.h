@@ -19,25 +19,27 @@
  *
  */
 
-#include "cores\PAPlayer\ReplayGain.h"
-#include "music\tags\MusicInfoTag.h"
+#include "cores/paplayer/ReplayGain.h"
+#include "music/tags/MusicInfoTag.h"
 
 namespace MUSIC_INFO
 {
 class CTag
 {
 public:
-	CTag(void) {}
-	virtual ~CTag(void) {}
-	virtual bool Read(const CStdString& strFile) { m_musicInfoTag.SetURL(strFile); return false; }
-	virtual bool Write(const CStdString& strFile) { return false; }
+  CTag(void) { m_art = NULL; }
+  virtual ~CTag(void) {}
+  virtual bool Read(const std::string& strFile) { m_musicInfoTag.SetURL(strFile); return false; }
+  virtual bool Write(const std::string& strFile) { return false; }
 
-	const CReplayGain &GetReplayGain() const { return m_replayGain; }
-	void GetMusicInfoTag(CMusicInfoTag& tag) const { tag = m_musicInfoTag; }
-	void SetMusicInfoTag(CMusicInfoTag& tag) { m_musicInfoTag = tag; }
+  const CReplayGain &GetReplayGain() const { return m_replayGain; }
+  void GetMusicInfoTag(CMusicInfoTag& tag) const { tag=m_musicInfoTag; }
+  void SetMusicInfoTag(CMusicInfoTag& tag) { m_musicInfoTag=tag; }
+  void SetArt(EmbeddedArt *art) { m_art = art; }
 
 protected:
-	CMusicInfoTag m_musicInfoTag;
-	CReplayGain m_replayGain;
+  CMusicInfoTag m_musicInfoTag;
+  EmbeddedArt*  m_art;
+  CReplayGain m_replayGain;
 };
 }

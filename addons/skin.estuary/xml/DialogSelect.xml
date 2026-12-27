@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+	<defaultcontrol always="true">3</defaultcontrol>
+	<include>Animation_DialogPopupOpenClose</include>
+	<controls>
+		<include condition="![Window.IsActive(selectvideoversion) | Window.IsActive(selectvideoextra)]">DefaultDialogSelectLayout</include>
+		<include condition="Window.IsActive(selectvideoversion)">VideoSelectLayout</include>
+		<include condition="Window.IsActive(selectvideoextra)">VideoSelectLayout</include>
+	</controls>
+</window>

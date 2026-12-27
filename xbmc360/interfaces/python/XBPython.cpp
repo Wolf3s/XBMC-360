@@ -1,524 +1,774 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
+// clang-format off
+// python.h should always be included first before any other includes
+#include <Python.h>
+// clang-format on
+
 #include "XBPython.h"
-#include "LibPython.h"
-#include "Application.h"
+
+#include "ServiceBroker.h"
+#include "Util.h"
+#ifndef TARGET_X360
+#include "cores/DllLoader/DllLoaderContainer.h"
+#endif
+#include "filesystem/File.h"
 #include "filesystem/SpecialProtocol.h"
+#include "interfaces/AnnouncementManager.h"
+#include "interfaces/legacy/AddonUtils.h"
+#include "interfaces/legacy/Monitor.h"
+#include "interfaces/python/AddonPythonInvoker.h"
+#include "interfaces/python/PythonInvoker.h"
+#include "settings/AdvancedSettings.h"
+#include "settings/SettingsComponent.h"
+#include "utils/CharsetConverter.h"
+#include "utils/JSONVariantWriter.h"
+#include "utils/Variant.h"
 #include "utils/log.h"
-#include "utils/SingleLock.h"
 
-// Module init functions (Python 3 style)
-extern "C" PyObject* PyInit_xbmc(void);
-extern "C" PyObject* PyInit_xbmcgui(void);
-extern "C" PyObject* PyInit_xbmcplugin(void);
+#ifdef TARGET_WINDOWS
+#include "platform/Environment.h"
+#endif
 
-XBPython g_pythonParser;
+#ifdef HAS_WEB_INTERFACE
+#include "network/httprequesthandler/python/HTTPPythonWsgiInvoker.h"
+#endif
 
-// Python path on Xbox 360 game partition
-#define PYTHON_PATH L"game:\\system\\python\\lib"
+#if defined(_XBOX) && !defined(TARGET_X360)
+#include "libPython/XBPythonDll.h"
+#endif
+
+#include <algorithm>
+
+// Only required for Py3 < 3.7
+PyThreadState* savestate;
+
+bool XBPython::m_bInitialized = false;
 
 XBPython::XBPython()
+  : m_mainThreadState(NULL), m_iDllScriptCounter(0)
 {
-	m_bInitialized = false;
-	m_nextId = 0;
-	m_mainThreadState = NULL;
-	m_iDllScriptCounter = 0;
-	m_finalizeTime = 0;
-	m_bFinalizeScheduled = false;
-	m_globalEvent = NULL;
-	bStartup = false;
-	bLogin = false;
+  CServiceBroker::GetAnnouncementManager()->AddAnnouncer(this);
+#if defined(_XBOX) && !defined(TARGET_X360)
+  m_endtime = 0;
+  m_pDll = NULL;
+#endif
 }
 
 XBPython::~XBPython()
 {
+  XBMC_TRACE;
+  CServiceBroker::GetAnnouncementManager()->RemoveAnnouncer(this);
+
+#ifdef TARGET_X360
+  if (m_bInitialized)
+  {
+    PyEval_RestoreThread(static_cast<PyThreadState*>(m_mainThreadState));
+    Py_Finalize();
+    m_bInitialized = false;
+  }
+#elif PY_VERSION_HEX >= 0x03070000
+  if (Py_IsInitialized())
+  {
+    // Switch to the main interpreter thread before finalizing
+    PyThreadState_Swap(PyInterpreterState_ThreadHead(PyInterpreterState_Main()));
+
+    // Clear all loaded modules to prevent circular references
+    PyObject* modules = PyImport_GetModuleDict();
+    PyDict_Clear(modules);
+
+    Py_Finalize();
+  }
+#endif
 }
 
-bool XBPython::FileExist(const char* strFile)
+#define LOCK_AND_COPY(type, dest, src) \
+  if (!m_bInitialized) \
+    return; \
+  CSingleLock lock(src); \
+  src.hadSomethingRemoved = false; \
+  type dest; \
+  dest = src
+
+#define CHECK_FOR_ENTRY(l, v) \
+  (l.hadSomethingRemoved ? (std::find(l.begin(), l.end(), v) != l.end()) : true)
+
+void XBPython::Announce(ANNOUNCEMENT::AnnouncementFlag flag,
+                        const std::string& sender,
+                        const std::string& message,
+                        const CVariant& data)
 {
-	if (!strFile)
-		return false;
+  if (flag & ANNOUNCEMENT::VideoLibrary)
+  {
+    if (message == "OnScanFinished")
+      OnScanFinished("video");
+    else if (message == "OnScanStarted")
+      OnScanStarted("video");
+    else if (message == "OnCleanStarted")
+      OnCleanStarted("video");
+    else if (message == "OnCleanFinished")
+      OnCleanFinished("video");
+  }
+  else if (flag & ANNOUNCEMENT::AudioLibrary)
+  {
+    if (message == "OnScanFinished")
+      OnScanFinished("music");
+    else if (message == "OnScanStarted")
+      OnScanStarted("music");
+    else if (message == "OnCleanStarted")
+      OnCleanStarted("music");
+    else if (message == "OnCleanFinished")
+      OnCleanFinished("music");
+  }
+  else if (flag & ANNOUNCEMENT::GUI)
+  {
+    if (message == "OnScreensaverDeactivated")
+      OnScreensaverDeactivated();
+    else if (message == "OnScreensaverActivated")
+      OnScreensaverActivated();
+    else if (message == "OnDPMSDeactivated")
+      OnDPMSDeactivated();
+    else if (message == "OnDPMSActivated")
+      OnDPMSActivated();
+  }
 
-	FILE* fp = fopen(strFile, "r");
-	if (!fp)
-	{
-		CLog::Log(LOGERROR, "Python: Cannot find '%s'", strFile);
-		return false;
-	}
-	fclose(fp);
-	return true;
+  std::string jsonData = CJSONVariantWriter::Write(
+          data,
+          CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_jsonOutputCompact);
+  if (!jsonData.empty())
+    OnNotification(sender,
+                   std::string(ANNOUNCEMENT::AnnouncementFlagToString(flag)) + "." +
+                       std::string(message),
+                   jsonData);
 }
 
-void XBPython::Initialize()
+// message all registered callbacks that we started playing
+void XBPython::OnPlayBackStarted(const CFileItem& file)
 {
-	CLog::Log(LOGINFO, "XBPython: Initializing Python engine");
-	CSingleLock lock(m_critSection);
-	m_iDllScriptCounter++;
-
-	if (!m_bInitialized)
-	{
-		// Load the static library wrapper
-		if (!CLibPython::Load())
-		{
-			CLog::Log(LOGERROR, "XBPython: Failed to load CLibPython");
-			Finalize();
-			return;
-		}
-
-		// Register built-in XBMC modules before Py_Initialize()
-		PyImport_AppendInittab("xbmc", PyInit_xbmc);
-		PyImport_AppendInittab("xbmcgui", PyInit_xbmcgui);
-		PyImport_AppendInittab("xbmcplugin", PyInit_xbmcplugin);
-
-		// Initialize Python interpreter (no site module on Xbox 360)
-		Py_NoSiteFlag = 1;
-
-		// The standard library must already be on sys.path while Py_Initialize()
-		// runs: it imports the encodings package to set up builtins.open.
-		Py_SetPath(PYTHON_PATH);
-		Py_Initialize();
-		PyEval_InitThreads();
-
-		// Set up sys.path
-		PySys_SetPath(PYTHON_PATH);
-
-		// Set empty argv
-		wchar_t* python_argv[] = { L"" };
-		PySys_SetArgv(1, python_argv);
-
-		// Redirect stdout/stderr to xbmc.log()
-		if (PyRun_SimpleString(
-			"import xbmc\n"
-			"class XBMCOutput:\n"
-			"    def write(self, data):\n"
-			"        if data and data.strip():\n"
-			"            xbmc.log(data.rstrip(), xbmc.LOGNOTICE)\n"
-			"    def close(self):\n"
-			"        xbmc.log('.', xbmc.LOGNOTICE)\n"
-			"    def flush(self):\n"
-			"        pass\n"
-			"\n"
-			"import sys\n"
-			"sys.stdout = XBMCOutput()\n"
-			"sys.stderr = XBMCOutput()\n"
-			"print('-->Python Initialized<--')\n"
-			"") == -1)
-		{
-			CLog::Log(LOGERROR, "XBPython: Python Initialize Error");
-		}
-
-		m_mainThreadState = PyThreadState_Get();
-		if (!m_mainThreadState)
-			CLog::Log(LOGERROR, "XBPython: threadstate is NULL");
-
-		// Release the GIL so other threads can acquire it
-		PyEval_SaveThread();
-
-		// Used to wake up script threads waiting for an action event (see WaitForEvent)
-		m_globalEvent = CreateEvent(NULL, true, false, NULL);
-
-		m_bInitialized = true;
-		CLog::Log(LOGINFO, "XBPython: Python %s initialized successfully", PY_VERSION);
-	}
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackStarted(file);
+  }
 }
 
-void XBPython::Finalize()
+// message all registered callbacks that we paused playing
+void XBPython::OnPlayBackPaused()
 {
-	CSingleLock lock(m_critSection);
-	m_iDllScriptCounter--;
-
-	if (m_iDllScriptCounter == 0 && m_bInitialized)
-	{
-		// Delay finalization by 10 seconds to avoid costly re-init
-		m_bFinalizeScheduled = true;
-		m_finalizeTime = GetTickCount() + 10000;
-		CLog::Log(LOGDEBUG, "XBPython: Finalize scheduled in 10 seconds");
-	}
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackPaused();
+  }
 }
 
-void XBPython::FinalizeImmediate()
+// message all registered callbacks that we resumed playing
+void XBPython::OnPlayBackResumed()
 {
-	CSingleLock lock(m_critSection);
-	if (m_bInitialized)
-	{
-		m_bInitialized = false;
-		m_bFinalizeScheduled = false;
-		CLog::Log(LOGINFO, "XBPython: Finalizing Python - no scripts running");
-
-		if (m_globalEvent)
-		{
-			CloseHandle(m_globalEvent);
-			m_globalEvent = NULL;
-		}
-
-		PyEval_RestoreThread(m_mainThreadState);
-		Py_Finalize();
-
-		CLibPython::Unload();
-		m_mainThreadState = NULL;
-	}
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackResumed();
+  }
 }
 
-void XBPython::FreeResources()
+// message all registered callbacks that xbmc stopped playing
+void XBPython::OnPlayBackEnded()
 {
-	CSingleLock lock(m_critSection);
-	if (m_bInitialized)
-	{
-		PyList::iterator it = m_vecPyList.begin();
-		while (it != m_vecPyList.end())
-		{
-			lock.Leave();
-			delete it->pyThread;
-			lock.Enter();
-			it = m_vecPyList.erase(it);
-			Finalize();
-		}
-	}
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackEnded();
+  }
 }
 
-void XBPython::Process()
+// message all registered callbacks that user stopped playing
+void XBPython::OnPlayBackStopped()
 {
-	CStdString strAutoExecPy;
-
-	if (bStartup)
-	{
-		bStartup = false;
-
-		// autoexec.py
-		strAutoExecPy = CSpecialProtocol::TranslatePath("special://xbmc/scripts/autoexec.py");
-
-		if (FileExist(strAutoExecPy))
-		{
-			CLog::Log(LOGNOTICE, "XBPython: Running autoexec.py (%s)", strAutoExecPy.c_str());
-
-			// We need to make sure the network is up in case the start scripts require network
-			g_application.getNetwork().WaitForSetup(5000);
-
-			evalFile(strAutoExecPy);
-		}
-		else
-			CLog::Log(LOGDEBUG, "%s - no system autoexec.py (%s) found, skipping", __FUNCTION__, strAutoExecPy.c_str());
-	}
-
-	if (bLogin)
-	{
-		bLogin = false;
-
-		// autoexec.py - profile
-		strAutoExecPy = CSpecialProtocol::TranslatePath("special://profile/scripts/autoexec.py");
-
-		if (FileExist(strAutoExecPy))
-			evalFile(strAutoExecPy);
-		else
-			CLog::Log(LOGDEBUG, "%s - no profile autoexec.py (%s) found, skipping", __FUNCTION__, strAutoExecPy.c_str());
-	}
-
-	CSingleLock lock(m_critSection);
-	if (!m_bInitialized)
-		return;
-
-	// Clean up finished scripts
-	PyList::iterator it = m_vecPyList.begin();
-	while (it != m_vecPyList.end())
-	{
-		if (it->bDone)
-		{
-			delete it->pyThread;
-			it = m_vecPyList.erase(it);
-			Finalize();
-		}
-		else
-		{
-			it++;
-		}
-	}
-
-	// Handle delayed finalization
-	if (m_bFinalizeScheduled && m_iDllScriptCounter == 0)
-	{
-		if (GetTickCount() >= m_finalizeTime)
-		{
-			FinalizeImmediate();
-		}
-	}
-	else if (m_bFinalizeScheduled && m_iDllScriptCounter > 0)
-	{
-		// New script started, cancel scheduled finalize
-		m_bFinalizeScheduled = false;
-	}
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackStopped();
+  }
 }
 
-int XBPython::ScriptsSize()
+// message all registered callbacks that playback stopped due to error
+void XBPython::OnPlayBackError()
 {
-	CSingleLock lock(m_critSection);
-	return (int)m_vecPyList.size();
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackError();
+  }
 }
 
-int XBPython::GetPythonScriptId(int scriptPosition)
+// message all registered callbacks that playback speed changed (FF/RW)
+void XBPython::OnPlayBackSpeedChanged(int iSpeed)
 {
-	CSingleLock lock(m_critSection);
-	if (scriptPosition >= 0 && scriptPosition < (int)m_vecPyList.size())
-		return m_vecPyList[scriptPosition].id;
-	return -1;
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackSpeedChanged(iSpeed);
+  }
 }
 
-int XBPython::evalFile(const char* src)
+// message all registered callbacks that player is seeking
+void XBPython::OnPlayBackSeek(int64_t iTime, int64_t seekOffset)
 {
-	return evalFile(src, 0, NULL);
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackSeek(iTime, seekOffset);
+  }
 }
 
-int XBPython::evalFile(const char* src, unsigned int argc, const char** argv)
+// message all registered callbacks that player chapter seeked
+void XBPython::OnPlayBackSeekChapter(int iChapter)
 {
-	CSingleLock lock(m_critSection);
-	Initialize();
-
-	if (!m_bInitialized)
-		return -1;
-
-	if (!FileExist(src))
-		return -1;
-
-	int id = m_nextId++;
-	XBPyThread* pyThread = new XBPyThread(this, m_mainThreadState, id);
-
-	if (argv && argc > 0)
-		pyThread->setArgv(argc, argv);
-
-	pyThread->evalFile(src);
-
-	PyElem elem;
-	elem.id = id;
-	elem.bDone = false;
-	elem.strFile = src;
-	elem.pyThread = pyThread;
-	m_vecPyList.push_back(elem);
-
-	return id;
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnPlayBackSeekChapter(iChapter);
+  }
 }
 
-int XBPython::evalString(const char* src, unsigned int argc, const char** argv)
+// message all registered callbacks that next item has been queued
+void XBPython::OnQueueNextItem()
 {
-	CSingleLock lock(m_critSection);
-	Initialize();
-
-	if (!m_bInitialized)
-		return -1;
-
-	int id = m_nextId++;
-	XBPyThread* pyThread = new XBPyThread(this, m_mainThreadState, id);
-
-	if (argv && argc > 0)
-		pyThread->setArgv(argc, argv);
-
-	pyThread->evalString(src);
-
-	PyElem elem;
-	elem.id = id;
-	elem.bDone = false;
-	elem.strFile = "";
-	elem.pyThread = pyThread;
-	m_vecPyList.push_back(elem);
-
-	return id;
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<void*>, tmp, m_vecPlayerCallbackList);
+  for (std::vector<void*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    void* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecPlayerCallbackList, it))
+      ((IPlayerCallback*)it)->OnQueueNextItem();
+  }
 }
 
-bool XBPython::isRunning(int scriptId)
-{
-	CSingleLock lock(m_critSection);
-	for (PyList::iterator it = m_vecPyList.begin(); it != m_vecPyList.end(); it++)
-	{
-		if (it->id == scriptId)
-			return !it->bDone;
-	}
-	return false;
-}
-
-bool XBPython::isStopping(int scriptId)
-{
-	CSingleLock lock(m_critSection);
-	for (PyList::iterator it = m_vecPyList.begin(); it != m_vecPyList.end(); it++)
-	{
-		if (it->id == scriptId)
-			return it->pyThread->isStopping();
-	}
-	return false;
-}
-
-void XBPython::setDone(int id)
-{
-	CSingleLock lock(m_critSection);
-	for (PyList::iterator it = m_vecPyList.begin(); it != m_vecPyList.end(); it++)
-	{
-		if (it->id == id)
-		{
-			it->bDone = true;
-			break;
-		}
-	}
-}
-
-void XBPython::stopScript(int scriptId)
-{
-	CSingleLock lock(m_critSection);
-	for (PyList::iterator it = m_vecPyList.begin(); it != m_vecPyList.end(); it++)
-	{
-		if (it->id == scriptId)
-		{
-			it->pyThread->stop();
-			break;
-		}
-	}
-}
-
-const char* XBPython::getFileName(int scriptId)
-{
-	CSingleLock lock(m_critSection);
-	for (PyList::iterator it = m_vecPyList.begin(); it != m_vecPyList.end(); it++)
-	{
-		if (it->id == scriptId)
-		{
-			if (it->strFile.empty())
-				return NULL;
-			return it->strFile.c_str();
-		}
-	}
-	return NULL;
-}
-
-int XBPython::getScriptId(const char* strFile)
-{
-	CSingleLock lock(m_critSection);
-	for (PyList::iterator it = m_vecPyList.begin(); it != m_vecPyList.end(); it++)
-	{
-		if (it->strFile == strFile)
-			return it->id;
-	}
-	return -1;
-}
-
-// =========================================================================
-// Player callback management
-// =========================================================================
 void XBPython::RegisterPythonPlayerCallBack(IPlayerCallback* pCallback)
 {
-	CSingleLock lock(m_critSection);
-	m_vecPlayerCallbackList.push_back(pCallback);
+  XBMC_TRACE;
+  CSingleLock lock(m_vecPlayerCallbackList);
+  m_vecPlayerCallbackList.push_back(pCallback);
 }
 
 void XBPython::UnregisterPythonPlayerCallBack(IPlayerCallback* pCallback)
 {
-	CSingleLock lock(m_critSection);
-	std::vector<IPlayerCallback*>::iterator it = m_vecPlayerCallbackList.begin();
-	while (it != m_vecPlayerCallbackList.end())
-	{
-		if (*it == pCallback)
-		{
-			it = m_vecPlayerCallbackList.erase(it);
-			break;
-		}
-		else
-			++it;
-	}
+  XBMC_TRACE;
+  CSingleLock lock(m_vecPlayerCallbackList);
+  PlayerCallbackList::iterator it = m_vecPlayerCallbackList.begin();
+  while (it != m_vecPlayerCallbackList.end())
+  {
+    if (*it == pCallback)
+    {
+      it = m_vecPlayerCallbackList.erase(it);
+      m_vecPlayerCallbackList.hadSomethingRemoved = true;
+    }
+    else
+      ++it;
+  }
+}
+
+void XBPython::RegisterPythonMonitorCallBack(XBMCAddon::xbmc::Monitor* pCallback)
+{
+  XBMC_TRACE;
+  CSingleLock lock(m_vecMonitorCallbackList);
+  m_vecMonitorCallbackList.push_back(pCallback);
+}
+
+void XBPython::UnregisterPythonMonitorCallBack(XBMCAddon::xbmc::Monitor* pCallback)
+{
+  XBMC_TRACE;
+  CSingleLock lock(m_vecMonitorCallbackList);
+  MonitorCallbackList::iterator it = m_vecMonitorCallbackList.begin();
+  while (it != m_vecMonitorCallbackList.end())
+  {
+    if (*it == pCallback)
+    {
+      it = m_vecMonitorCallbackList.erase(it);
+      m_vecMonitorCallbackList.hadSomethingRemoved = true;
+    }
+    else
+      ++it;
+  }
+}
+
+void XBPython::OnSettingsChanged(const std::string& ID)
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it) && (it->GetId() == ID))
+      it->OnSettingsChanged();
+  }
+}
+
+void XBPython::OnScreensaverActivated()
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnScreensaverActivated();
+  }
+}
+
+void XBPython::OnScreensaverDeactivated()
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnScreensaverDeactivated();
+  }
+}
+
+void XBPython::OnDPMSActivated()
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnDPMSActivated();
+  }
+}
+
+void XBPython::OnDPMSDeactivated()
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnDPMSDeactivated();
+  }
+}
+
+void XBPython::OnScanStarted(const std::string& library)
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnScanStarted(library);
+  }
+}
+
+void XBPython::OnScanFinished(const std::string& library)
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnScanFinished(library);
+  }
+}
+
+void XBPython::OnCleanStarted(const std::string& library)
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnCleanStarted(library);
+  }
+}
+
+void XBPython::OnCleanFinished(const std::string& library)
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnCleanFinished(library);
+  }
+}
+
+void XBPython::OnNotification(const std::string& sender,
+                              const std::string& method,
+                              const std::string& data)
+{
+  XBMC_TRACE;
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+      it->OnNotification(sender, method, data);
+  }
+}
+
+#if defined(_XBOX) && !defined(TARGET_X360)
+bool FileExist(const char* strFile)
+{
+  if (!strFile)
+    return false;
+
+  if (XFILE::CFile::Exists(strFile))
+    return true;
+
+  CLog::Log(LOGERROR, "Python: Cannot find '%s'", strFile);
+  return false;
+}
+
+void XBPython::UnloadExtensionLibs()
+{
+  CLog::Log(LOGDEBUG, "%s, clearing python extension libraries", __FUNCTION__);
+  CSingleLock lock(m_critSection);
+  PythonExtensionLibraries::iterator iter = m_extensions.begin();
+  while (iter != m_extensions.end())
+  {
+      DllLoaderContainer::ReleaseModule(*iter);
+      ++iter;
+  }
+  m_extensions.clear();
+}
+
+// Always called with the lock held on m_critSection
+void XBPython::Finalize()
+{
+  XBMC_TRACE;
+  if (m_bInitialized)
+  {
+    CLog::Log(LOGINFO, "Python, unloading python shared library because no scripts are running anymore");
+
+    // set the m_bInitialized flag before releasing the lock. This will prevent
+    // Other methods that rely on this flag from an incorrect interpretation.
+    m_bInitialized    = false;
+    PyThreadState* curTs = (PyThreadState*)m_mainThreadState;
+    m_mainThreadState = NULL; // clear the main thread state before releasing the lock
+    {
+      CSingleExit exit(m_critSection);
+      PyEval_RestoreThread(curTs);
+      Py_Finalize();
+    }
+
+    UnloadExtensionLibs();
+
+    // first free all dlls loaded by python, after that unload python (this is done by UnloadPythonDlls
+    DllLoaderContainer::UnloadPythonDlls();
+
+    python_clear_dll();
+    m_pDll = NULL;
+  }
+}
+#endif
+
+void XBPython::Uninitialize()
+{
+  // don't handle any more announcements as most scripts are probably already
+  // stopped and executing a callback on one of their already destroyed classes
+  // would lead to a crash
+  CServiceBroker::GetAnnouncementManager()->RemoveAnnouncer(this);
+
+  LOCK_AND_COPY(std::vector<PyElem>, tmpvec, m_vecPyList);
+  m_vecPyList.clear();
+  m_vecPyList.hadSomethingRemoved = true;
+
+  lock.unlock(); //unlock here because the python thread might lock when it exits
+
+  // cleanup threads that are still running
+  tmpvec.clear();
+}
+
+void XBPython::Process()
+{
+  if (m_bInitialized)
+  {
+    PyList tmpvec;
+    CSingleLock lock(m_vecPyList);
+    for (PyList::iterator it = m_vecPyList.begin(); it != m_vecPyList.end();)
+    {
+      if (it->bDone)
+      {
+        tmpvec.push_back(*it);
+        it = m_vecPyList.erase(it);
+        m_vecPyList.hadSomethingRemoved = true;
+      }
+      else
+        ++it;
+    }
+    lock.unlock();
+
+    //delete scripts which are done
+    tmpvec.clear();
+
+#if defined(_XBOX) && !defined(TARGET_X360)
+    CSingleLock l2(m_critSection);
+    if(m_iDllScriptCounter == 0 && (XbmcThreads::SystemClockMillis() - m_endtime) > 10000 )
+    {
+      Finalize();
+    }
+#endif
+  }
+}
+
+bool XBPython::OnScriptInitialized(ILanguageInvoker* invoker)
+{
+  if (invoker == NULL)
+    return false;
+
+  XBMC_TRACE;
+  CLog::Log(LOGDEBUG, "initializing python engine.");
+  CSingleLock lock(m_critSection);
+  m_iDllScriptCounter++;
+  if (!m_bInitialized)
+  {
+#ifdef TARGET_X360
+    Py_SetPath(L"game:\\system\\python\\lib");
+#elif defined(_XBOX)
+    if (!FileExist("special://xbmc/system/python/python315.zlib") ||
+      !FileExist("special://xbmc/system/python/DLLs/_bz2.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/_decimal.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/_elementtree.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/_hashlib.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/_queue.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/_socket.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/_sqlite3.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/_ssl.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/_zoneinfo.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/pyexpat.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/select.pyd") ||
+      !FileExist("special://xbmc/system/python/DLLs/unicodedata.pyd"))
+    {
+      CLog::Log(LOGERROR, "Python: Missing files, unable to execute script");
+      return false;
+    }
+
+    // Finalize releases m_critSection while Python runs its shutdown hooks.
+    if (m_pDll)
+    {
+      CLog::Log(LOGWARNING, "Python: interpreter shutdown in progress");
+      return false;
+    }
+
+    m_pDll = DllLoaderContainer::LoadModule("Q:\\system\\python\\python315.dll", NULL, true);
+    if (!m_pDll || !python_load_dll(*m_pDll))
+    {
+      CLog::Log(LOGFATAL, "Python: error loading python315.dll");
+      DllLoaderContainer::ReleaseModule(m_pDll);
+      m_pDll = NULL;
+      return false;
+    }
+#endif
+    // Darwin packs .pyo files, we need PYTHONOPTIMIZE on in order to load them.
+    // linux built with unified builds only packages the pyo files so need it
+#if defined(TARGET_DARWIN) || defined(TARGET_LINUX)
+    setenv("PYTHONOPTIMIZE", "1", 1);
+#endif
+    // Info about interesting python envvars available
+    // at http://docs.python.org/using/cmdline.html#environment-variables
+
+#ifndef _XBOX
+#if !defined(TARGET_WINDOWS) && !defined(TARGET_ANDROID)
+    // check if we are running as real xbmc.app or just binary
+    if (!CUtil::GetFrameworksPath(true).empty())
+    {
+      // using external python, it's build looking for xxx/lib/python3.8
+      // so point it to frameworks which is where python3.8 is located
+      setenv("PYTHONHOME", CSpecialProtocol::TranslatePath("special://frameworks").c_str(), 1);
+      setenv("PYTHONPATH", CSpecialProtocol::TranslatePath("special://frameworks").c_str(), 1);
+      CLog::Log(LOGDEBUG, "PYTHONHOME -> %s",
+                CSpecialProtocol::TranslatePath("special://frameworks").c_str());
+      CLog::Log(LOGDEBUG, "PYTHONPATH -> %s",
+                CSpecialProtocol::TranslatePath("special://frameworks").c_str());
+    }
+#elif defined(TARGET_WINDOWS)
+
+#ifdef TARGET_WINDOWS_STORE
+#ifdef _DEBUG
+    CEnvironment::putenv("PYTHONCASEOK=1");
+#endif
+    CEnvironment::putenv("OS=win10");
+#else // TARGET_WINDOWS_DESKTOP
+    CEnvironment::putenv("OS=win32");
+#endif
+
+    std::wstring pythonHomeW;
+    CCharsetConverter::utf8ToW(CSpecialProtocol::TranslatePath("special://xbmc/system/python"),
+                           pythonHomeW);
+    Py_SetPythonHome(pythonHomeW.c_str());
+
+    std::string pythonPath = CSpecialProtocol::TranslatePath("special://xbmc/system/python/DLLs");
+    pythonPath += ";";
+    pythonPath += CSpecialProtocol::TranslatePath("special://xbmc/system/python/Lib");
+    pythonPath += ";";
+    pythonPath += CSpecialProtocol::TranslatePath("special://xbmc/system/python/Lib/site-packages");
+    std::wstring pythonPathW;
+    CCharsetConverter::utf8ToW(pythonPath, pythonPathW);
+
+    Py_SetPath(pythonPathW.c_str());
+
+    Py_OptimizeFlag = 1;
+#endif
+#endif
+
+    // *::GlobalInitializeModules() functions call PyImport_ExtendInittab(). PyImport_ExtendInittab() should
+    // be called before Py_Initialize() as required by the Python documentation.
+    CAddonPythonInvoker::GlobalInitializeModules();
+
+#ifdef HAS_WEB_INTERFACE
+    CHTTPPythonWsgiInvoker::GlobalInitializeModules();
+#endif
+
+    Py_Initialize();
+
+#if PY_VERSION_HEX < 0x03070000
+    // Python >= 3.7 Py_Initialize implicitly calls PyEval_InitThreads
+    // Python < 3.7 we have to manually call initthreads.
+    // PyEval_InitThreads is a no-op on subsequent calls, No need to wrap in
+    // PyEval_ThreadsInitialized() check
+    PyEval_InitThreads();
+#endif
+
+    // Acquire GIL if thread doesn't currently hold.
+    if (!PyGILState_Check())
+      PyEval_RestoreThread((PyThreadState*)m_mainThreadState);
+
+    if (!(m_mainThreadState = PyThreadState_Get()))
+      CLog::Log(LOGERROR, "Python threadstate is NULL.");
+    savestate = PyEval_SaveThread();
+
+    m_bInitialized = true;
+  }
+
+  return m_bInitialized;
+}
+
+void XBPython::OnScriptStarted(ILanguageInvoker* invoker)
+{
+  if (invoker == NULL)
+    return;
+
+  if (!m_bInitialized)
+    return;
+
+  PyElem inf;
+  inf.id = invoker->GetId();
+  inf.bDone = false;
+  inf.pyThread = static_cast<CPythonInvoker*>(invoker);
+  CSingleLock lock(m_vecPyList);
+  m_vecPyList.push_back(inf);
+}
+
+void XBPython::NotifyScriptAborting(ILanguageInvoker* invoker)
+{
+  XBMC_TRACE;
+
+  long invokerId(-1);
+  if (invoker != NULL)
+    invokerId = invoker->GetId();
+
+  LOCK_AND_COPY(std::vector<XBMCAddon::xbmc::Monitor*>, tmp, m_vecMonitorCallbackList);
+  for (std::vector<XBMCAddon::xbmc::Monitor*>::iterator iter = tmp.begin(); iter != tmp.end(); ++iter)
+  {
+    XBMCAddon::xbmc::Monitor* it = *iter;
+    if (CHECK_FOR_ENTRY(m_vecMonitorCallbackList, it))
+    {
+      if (invokerId < 0 || it->GetInvokerId() == invokerId)
+        it->AbortNotify();
+    }
+  }
+}
+
+void XBPython::OnExecutionEnded(ILanguageInvoker* invoker)
+{
+  CSingleLock lock(m_vecPyList);
+  PyList::iterator it = m_vecPyList.begin();
+  while (it != m_vecPyList.end())
+  {
+    if (it->id == invoker->GetId())
+    {
+      if (it->pyThread->IsStopping())
+        CLog::Log(LOGDEBUG, "Python interpreter interrupted by user");
+      else
+        CLog::Log(LOGDEBUG, "Python interpreter stopped");
+      it->bDone = true;
+    }
+    ++it;
+  }
+}
+
+void XBPython::OnScriptFinalized(ILanguageInvoker* invoker)
+{
+  XBMC_TRACE;
+  CSingleLock lock(m_critSection);
+  // for linux - we never release the library. its loaded and stays in memory.
+  if (m_iDllScriptCounter)
+    m_iDllScriptCounter--;
+  else
+    CLog::Log(LOGERROR, "Python script counter attempted to become negative");
+#if defined(_XBOX) && !defined(TARGET_X360)
+  m_endtime = XbmcThreads::SystemClockMillis();
+#endif
+}
+
+ILanguageInvoker* XBPython::CreateInvoker()
+{
+  return new CAddonPythonInvoker(this);
 }
 
 void XBPython::PulseGlobalEvent()
 {
-	if (m_globalEvent)
-		SetEvent(m_globalEvent);
+  m_globalEvent.Set();
 }
 
-void XBPython::WaitForEvent(HANDLE hEvent, DWORD timeout)
+bool XBPython::WaitForEvent(CEvent& hEvent, unsigned int milliseconds)
 {
-	// wait for either this event or our global event
-	if (!m_globalEvent)
-	{
-		WaitForSingleObject(hEvent, timeout);
-		return;
-	}
-	HANDLE handles[2] = { hEvent, m_globalEvent };
-	WaitForMultipleObjects(2, handles, FALSE, timeout);
-	ResetEvent(m_globalEvent);
-}
-
-int XBPython::AddPendingCall(int (*func)(void *), void *arg)
-{
-	int ret = -1;
-	if (m_bInitialized)
-	{
-		CSingleLock lock(m_critPendingCalls);
-		PyPendingCall call = { func, arg };
-		ret = (int)m_vecPendingCalls.size();
-		m_vecPendingCalls.push_back(call);
-	}
-	return ret;
-}
-
-int XBPython::MakePendingCalls()
-{
-	int ret = 0;
-	std::vector<PyPendingCall> vec;
-	{
-		// take the whole queue before running anything, the callbacks may
-		// call back into XBPython and must not hold the lock
-		CSingleLock lock(m_critPendingCalls);
-		if (m_vecPendingCalls.empty())
-			return 0;
-		vec.swap(m_vecPendingCalls);
-	}
-	for (size_t i = 0; i < vec.size(); i++)
-		ret = vec[i].func(vec[i].arg);
-	return ret;
-}
-
-void XBPython::OnPlayBackStarted()
-{
-	CSingleLock lock(m_critSection);
-	for (size_t i = 0; i < m_vecPlayerCallbackList.size(); i++)
-		m_vecPlayerCallbackList[i]->OnPlayBackStarted();
-}
-
-void XBPython::OnPlayBackEnded()
-{
-	CSingleLock lock(m_critSection);
-	for (size_t i = 0; i < m_vecPlayerCallbackList.size(); i++)
-		m_vecPlayerCallbackList[i]->OnPlayBackEnded();
-}
-
-void XBPython::OnPlayBackStopped()
-{
-	CSingleLock lock(m_critSection);
-	for (size_t i = 0; i < m_vecPlayerCallbackList.size(); i++)
-		m_vecPlayerCallbackList[i]->OnPlayBackStopped();
-}
-
-void XBPython::OnPlayBackPaused()
-{
-	CSingleLock lock(m_critSection);
-	for (size_t i = 0; i < m_vecPlayerCallbackList.size(); i++)
-		m_vecPlayerCallbackList[i]->OnPlayBackPaused();
-}
-
-void XBPython::OnPlayBackResumed()
-{
-	CSingleLock lock(m_critSection);
-	for (size_t i = 0; i < m_vecPlayerCallbackList.size(); i++)
-		m_vecPlayerCallbackList[i]->OnPlayBackResumed();
+  // wait for either this event our our global event
+  XbmcThreads::CEventGroup eventGroup(2, &hEvent, &m_globalEvent);
+  CEvent* ret = eventGroup.wait(milliseconds);
+  if (ret)
+    m_globalEvent.Reset();
+  return ret != NULL;
 }

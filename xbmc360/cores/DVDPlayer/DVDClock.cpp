@@ -1,6 +1,7 @@
 #include "DVDClock.h"
-#include "utils/SingleLock.h"
+#include "threads/SingleLock.h"
 #include <math.h>
+#include <stdint.h>
 
 LARGE_INTEGER CDVDClock::m_systemFrequency;
 CCriticalSection CDVDClock::m_systemsection;

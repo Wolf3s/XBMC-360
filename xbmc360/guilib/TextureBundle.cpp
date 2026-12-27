@@ -1,604 +1,693 @@
+
+
 #include "TextureBundle.h"
-#include "utils\minilzo.h"
-#include "GraphicContext.h"
-#include "utils\Log.h"
-#include "utils\URIUtils.h"
-#include "utils\SingleLock.h"
-#include "SkinInfo.h"
-#include "GUISettings.h"
-
-// Alignment for sector-aligned I/O
-#define ALIGN 512
-
-// XPR magic base value
+#include "Texture.h"
+#include "windowing/GraphicContext.h"
+#include "utils/CharsetConverter.h"
+#ifdef TARGET_X360
+#include "utils/minilzo.h"
+#ifndef XPR_MAGIC_VALUE
 #define XPR_MAGIC_VALUE (('0' << 24) | ('R' << 16) | ('P' << 8) | 'X')
+#endif
+#else
+#include "liblzo/LZO1X.H"
+#endif
+#include "addons/Skin.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "utils/URIUtils.h"
+#include "utils/StringUtils.h"
+#include "filesystem/SpecialProtocol.h"
 
-// Xbox 360 D3D format for linear A8R8G8B8
-#define X360_D3DFMT_LIN_A8R8G8B8 0x46
+#ifndef TARGET_X360
+#ifdef _XBOX
+#pragma comment(lib,"lib/liblzo/lzo.lib")
+#elif !defined(__GNUC__)
+#pragma comment(lib,"../../lib/liblzo/lzo.lib")
+#endif
+#endif
+
+// alignment of file blocks - should be a multiple of the sector size of the disk and a power of 2
+// HDD sector = 512 bytes, DVD/CD sector = 2048 bytes
+#define ALIGN (512)
+
+enum XPR_FLAGS
+{
+  XPRFLAG_PALETTE = 0x00000001,
+  XPRFLAG_ANIM = 0x00000002
+};
+
+class CAutoBuffer
+{
+  BYTE* p;
+public:
+  CAutoBuffer() { p = 0; }
+  explicit CAutoBuffer(size_t s) { p = (BYTE*)malloc(s); }
+  ~CAutoBuffer() { free(p); }
+operator BYTE*() { return p; }
+  void Set(BYTE* buf) { free(p); p = buf; }
+  bool Resize(size_t s);
+void Release() { p = 0; }
+};
+
+bool CAutoBuffer::Resize(size_t s)
+{
+  if (s == 0)
+  {
+    if (!p)
+      return false;
+    free(p);
+    p = 0;
+    return true;
+  }
+  void* q = realloc(p, s);
+  if (q)
+  {
+    p = (BYTE*)q;
+    return true;
+  }
+  return false;
+}
+
+#ifdef TARGET_X360
+class CAutoTexBuffer : public CAutoBuffer
+{
+public:
+  DWORD size;
+};
+#else
+// as above but for texture allocation (do not change from XPhysicalAlloc!)
+class CAutoTexBuffer
+{
+  BYTE* p;
+public:
+  CAutoTexBuffer() { p = 0; }
+  explicit CAutoTexBuffer(size_t s) { p = (BYTE*)XPhysicalAlloc(s, MAXULONG_PTR, 128, PAGE_READWRITE); }
+  ~CAutoTexBuffer() { if (p) XPhysicalFree(p); }
+operator BYTE*() { return p; }
+  BYTE* Set(BYTE* buf) { if (p) XPhysicalFree(p); return p = buf; }
+void Release() { p = 0; }
+};
+#endif
 
 CTextureBundle::CTextureBundle(void)
 {
-	m_hFile = INVALID_HANDLE_VALUE;
-	m_themeBundle = false;
-	m_lzoInitialized = false;
-	m_PreloadIdx = 0;
-	m_LoadIdx = 0;
-	m_PreLoadBuffer[0] = m_PreLoadBuffer[1] = NULL;
-	memset(&m_Ovl[0], 0, sizeof(OVERLAPPED));
-	memset(&m_Ovl[1], 0, sizeof(OVERLAPPED));
-	memset(&m_TimeStamp, 0, sizeof(m_TimeStamp));
+  m_hFile = INVALID_HANDLE_VALUE;
+#ifdef TARGET_X360
+  memset(m_Ovl, 0, sizeof(m_Ovl));
+#endif
+  m_Ovl[0].hEvent = CreateEvent(0, TRUE, TRUE, 0);
+  m_Ovl[1].hEvent = CreateEvent(0, TRUE, TRUE, 0);
+  m_CurFileHeader[0] = m_FileHeaders.end();
+  m_CurFileHeader[1] = m_FileHeaders.end();
+  m_PreLoadBuffer[0] = 0;
+  m_PreLoadBuffer[1] = 0;
+  m_themeBundle = false;
+  m_LoadIdx = 0;
+  m_PreloadIdx = 0;
 }
 
 CTextureBundle::~CTextureBundle(void)
 {
-	Cleanup();
-}
-
-DWORD CTextureBundle::FromBE32(DWORD v)
-{
-	// Xbox 360 is big-endian, so on 360 this is a no-op.
-	// The data is stored in big-endian by the build tool.
-#ifdef _XBOX
-	return v; // Already native endian on 360
-#else
-	// For testing on PC (little-endian), swap bytes
-	return ((v & 0xFF) << 24) | ((v & 0xFF00) << 8) |
-				 ((v & 0xFF0000) >> 8) | ((v & 0xFF000000) >> 24);
-#endif
-}
-
-CStdString CTextureBundle::Normalize(const CStdString& name)
-{
-	CStdString newName(name);
-	newName.MakeLower();
-	
-	// Resolve special://skin/ references against bundle entries packed from
-	// the skin's media folder (e.g. special://skin/backgrounds/videos.jpg ->
-	// backgrounds\videos.jpg). Strip BEFORE the slash flip below so there are
-	// no backslash-escape pitfalls. Falls through untouched for other
-	// special:// roots so non-media lookups still miss cleanly.
-	if (newName.Left(15) == "special://skin/")
-		newName = newName.Mid(15);
-		
-	newName.Replace('/', '\\');
-	return newName;
+  if (m_hFile != INVALID_HANDLE_VALUE)
+    CloseHandle(m_hFile);
+  if (m_PreLoadBuffer[0])
+    free(m_PreLoadBuffer[0]);
+  if (m_PreLoadBuffer[1])
+    free(m_PreLoadBuffer[1]);
+  CloseHandle(m_Ovl[0].hEvent);
+  CloseHandle(m_Ovl[1].hEvent);
 }
 
 bool CTextureBundle::OpenBundle()
 {
-	if (m_hFile != INVALID_HANDLE_VALUE)
-		Cleanup();
+  if (m_hFile != INVALID_HANDLE_VALUE)
+    Cleanup();
 
-	CStdString strPath;
+  std::string strPath;
 
-	if (m_themeBundle)
-	{
-		CStdString themeXPR = g_guiSettings.GetString("lookandfeel.skintheme");
-		if (!themeXPR.IsEmpty() && themeXPR.CompareNoCase("SKINDEFAULT"))
-		{
-			strPath = URIUtils::AddFileToFolder(g_graphicsContext.GetMediaDir(), "media");
-			strPath = URIUtils::AddFileToFolder(strPath, themeXPR);
-		}
-		else
-			return false;
-	}
-	else
-	{
-		if (g_graphicsContext.GetMediaDir().IsEmpty())
-			return false;
-		strPath = URIUtils::AddFileToFolder(g_graphicsContext.GetMediaDir(), "media\\Textures.xpr");
-	}
+  if (m_themeBundle)
+  {
+    // if we are the theme bundle, we only load if the user has chosen
+    // a valid theme (or the skin has a default one)
+    std::string themeXPR = CServiceBroker::GetSettingsComponent()->GetSettings()->GetString("lookandfeel.skintheme");
+    if (!themeXPR.empty() && StringUtils::CompareNoCase(themeXPR, "SKINDEFAULT"))
+    {
+      strPath = URIUtils::AddFileToFolder(CServiceBroker::GetWinSystem()->GetGfxContext().GetMediaDir(), "media");
+      strPath = URIUtils::AddFileToFolder(strPath, themeXPR);
+    }
+    else
+      return false;
+  }
+  else
+    strPath = URIUtils::AddFileToFolder(CServiceBroker::GetWinSystem()->GetGfxContext().GetMediaDir(), "media/Textures.xpr");
 
-	if (GetFileAttributes(strPath.c_str()) == (DWORD)-1)
-		return false;
+#ifdef TARGET_X360
+  strPath = CSpecialProtocol::TranslatePath(strPath);
+#endif
+  if (GetFileAttributes(strPath.c_str()) == -1)
+    return false;
 
-	m_hFile = CreateFile(strPath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
-											 NULL, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED, NULL);
-	if (m_hFile == INVALID_HANDLE_VALUE)
-	{
-		CLog::Log(LOGERROR, "TextureBundle: Unable to open %s: 0x%x", strPath.c_str(), GetLastError());
-		return false;
-	}
+  m_TimeStamp.dwLowDateTime = m_TimeStamp.dwHighDateTime = 0;
 
-	// Read first sector containing XPR header using overlapped I/O
-	BYTE headerBuf[ALIGN];
-	OVERLAPPED ovl;
-	memset(&ovl, 0, sizeof(ovl));
-	DWORD bytesRead;
-	if (!ReadFile(m_hFile, headerBuf, ALIGN, &bytesRead, &ovl) && GetLastError() != ERROR_IO_PENDING)
-	{
-		CLog::Log(LOGERROR, "TextureBundle: Failed to read header from %s", strPath.c_str());
-		goto LoadError;
-	}
-	if (!GetOverlappedResult(m_hFile, &ovl, &bytesRead, TRUE) || bytesRead < sizeof(XPR_HEADER))
-	{
-		CLog::Log(LOGERROR, "TextureBundle: Failed to read header from %s", strPath.c_str());
-		goto LoadError;
-	}
+#if defined(_XBOX) && !defined(TARGET_X360)
+  if (ALIGN % XGetDiskSectorSize(strPath.substr(0, 3).c_str()))
+  {
+    CLog::Log(LOGWARNING, "Disk sector size is not supported, caching textures.xpr");
 
-	{
-		XPR_HEADER* pHeader = (XPR_HEADER*)headerBuf;
+    WIN32_FIND_DATA FindData[2];
+    FindClose(FindFirstFile(strPath.c_str(), &FindData[0]));
+    HANDLE hFind = FindFirstFile("Z:\\Textures.xpr", &FindData[1]);
+    FindClose(hFind);
 
-		// Headers are big-endian from the build tool
-		DWORD magic = FromBE32(pHeader->dwMagic);
-		DWORD headerSize = FromBE32(pHeader->dwHeaderSize);
+    if (hFind == INVALID_HANDLE_VALUE || FindData[0].nFileSizeLow != FindData[1].nFileSizeLow ||
+        CompareFileTime(&FindData[0].ftLastWriteTime, &FindData[1].ftLastWriteTime))
+    {
+      SetFileAttributes("Z:\\Textures.xpr", FILE_ATTRIBUTE_NORMAL); //must set readable before overwriting
+      if (!CopyFile(strPath.c_str(), "Z:\\Textures.xpr", FALSE))
+      {
+        CLog::Log(LOGERROR, "Unable to open file: %s: %x", strPath.c_str(), GetLastError());
+        return false;
+      }
+      m_hFile = CreateFile(strPath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
+      if (m_hFile != INVALID_HANDLE_VALUE)
+      {
+        GetFileTime(m_hFile, NULL, NULL, &m_TimeStamp);
+        CloseHandle(m_hFile);
+      }
+    }
+    strPath = "Z:\\Textures.xpr";
+  }
+#endif
 
-		int version = (magic >> 24) - '0';
-		magic -= version << 24;
-		version &= 0x0f;
+  CAutoBuffer HeaderBuf(ALIGN);
+  DWORD n;
 
-		if (magic != XPR_MAGIC_VALUE || version < 5)
-		{
-			CLog::Log(LOGERROR, "TextureBundle: Invalid XPR version %d in %s (expected >= 5)", version, strPath.c_str());
-			goto LoadError;
-		}
+  m_hFile = CreateFile(strPath.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED, 0);
+  if (m_hFile == INVALID_HANDLE_VALUE)
+  {
+    CLog::Log(LOGERROR, "Unable to open file: %s: %x", strPath.c_str(), GetLastError());
+    return false;
+  }
 
-		// Read remaining header data if it extends beyond first sector
-		DWORD totalHeaderBytes = headerSize;
-		BYTE* fullHeader = NULL;
+  if (m_TimeStamp.dwLowDateTime || m_TimeStamp.dwHighDateTime)
+    SetFileTime(m_hFile, NULL, NULL, &m_TimeStamp);
 
-		if (totalHeaderBytes > ALIGN)
-		{
-			// Allocate sector-aligned buffer for the full header
-			DWORD alignedHeaderSize = (totalHeaderBytes + (ALIGN - 1)) & ~(ALIGN - 1);
-			fullHeader = (BYTE*)malloc(alignedHeaderSize);
-			if (!fullHeader) goto LoadError;
+  m_Ovl[0].Offset = 0;
+  m_Ovl[0].OffsetHigh = 0;
+  if (!ReadFile(m_hFile, HeaderBuf, ALIGN, &n, &m_Ovl[0]) && GetLastError() != ERROR_IO_PENDING)
+    goto LoadError;
+  if (!GetOverlappedResult(m_hFile, &m_Ovl[0], &n, TRUE) || n < ALIGN)
+    goto LoadError;
 
-			memcpy(fullHeader, headerBuf, ALIGN);
+#ifdef TARGET_X360
+  {
+  struct XPR_HEADER
+  {
+    DWORD dwMagic;
+    DWORD dwTotalSize;
+    DWORD dwHeaderSize;
+  };
+#endif
+  XPR_HEADER* pXPRHeader = (XPR_HEADER*)(BYTE*)HeaderBuf;
+  int Version = (pXPRHeader->dwMagic >> 24) - '0';
+  pXPRHeader->dwMagic -= Version << 24;
+  Version &= 0x0f;
 
-			OVERLAPPED ovl2;
-			memset(&ovl2, 0, sizeof(ovl2));
-			ovl2.Offset = ALIGN;
-			DWORD remaining = alignedHeaderSize - ALIGN;
-			if (!ReadFile(m_hFile, fullHeader + ALIGN, remaining, &bytesRead, &ovl2) && GetLastError() != ERROR_IO_PENDING)
-			{
-				free(fullHeader);
-				goto LoadError;
-			}
-			if (!GetOverlappedResult(m_hFile, &ovl2, &bytesRead, TRUE) || bytesRead < (totalHeaderBytes - ALIGN))
-			{
-				free(fullHeader);
-				goto LoadError;
-			}
-		}
-		else
-		{
-			fullHeader = (BYTE*)malloc(totalHeaderBytes);
-			if (!fullHeader) goto LoadError;
-			memcpy(fullHeader, headerBuf, totalHeaderBytes);
-		}
+#ifndef TARGET_X360
+  if (pXPRHeader->dwMagic != XPR_MAGIC_VALUE || Version < 2)
+    goto LoadError;
+#endif
 
-		// Parse file headers (128 bytes each: 116-char name + 3 DWORDs)
-		struct DiskFileHeader_t
-		{
-			char Name[116];
-			DWORD Offset;
-			DWORD UnpackedSize;
-			DWORD PackedSize;
-		};
+  DWORD HeaderSize = pXPRHeader->dwHeaderSize;
+  DWORD AlignedSize = (HeaderSize - 1) & ~(ALIGN - 1); // align to sector, but remove the first sector
+#ifdef TARGET_X360
+  if (pXPRHeader->dwMagic != XPR_MAGIC_VALUE || Version != 5 || HeaderSize < sizeof(XPR_HEADER) ||
+      AlignedSize > UINT32_MAX - ALIGN || !HeaderBuf.Resize(AlignedSize + ALIGN))
+    goto LoadError;
+#else
+  HeaderBuf.Resize(AlignedSize + ALIGN);
+#endif
 
-		DiskFileHeader_t* fileHeaders = (DiskFileHeader_t*)(fullHeader + sizeof(XPR_HEADER));
-		DWORD numFiles = (headerSize - sizeof(XPR_HEADER)) / sizeof(DiskFileHeader_t);
+  m_Ovl[0].Offset = ALIGN;
+  if (!ReadFile(m_hFile, HeaderBuf + ALIGN, AlignedSize, &n, &m_Ovl[0]) && GetLastError() != ERROR_IO_PENDING)
+    goto LoadError;
+  if (!GetOverlappedResult(m_hFile, &m_Ovl[0], &n, TRUE) || n < AlignedSize)
+    goto LoadError;
 
-		for (DWORD i = 0; i < numFiles; i++)
-		{
-			std::pair<CStdString, FileHeader_t> entry;
-			entry.first = Normalize(fileHeaders[i].Name);
-			entry.second.Offset = FromBE32(fileHeaders[i].Offset);
-			entry.second.UnpackedSize = FromBE32(fileHeaders[i].UnpackedSize);
-			entry.second.PackedSize = FromBE32(fileHeaders[i].PackedSize);
-			m_FileHeaders.insert(entry);
-		}
+  struct DiskFileHeader_t
+  {
+    char Name[116];
+    DWORD Offset;
+    DWORD UnpackedSize;
+    DWORD PackedSize;
+  }
+  *FileHeader;
+  FileHeader = (DiskFileHeader_t*)(HeaderBuf + sizeof(XPR_HEADER));
 
-		free(fullHeader);
-	}
+  n = (HeaderSize - sizeof(XPR_HEADER)) / sizeof(DiskFileHeader_t);
+  for (unsigned i = 0; i < n; ++i)
+  {
+    std::pair<std::string, FileHeader_t> entry;
+    entry.first = Normalize(FileHeader[i].Name);
+    entry.second.Offset = FileHeader[i].Offset;
+    entry.second.UnpackedSize = FileHeader[i].UnpackedSize;
+    entry.second.PackedSize = FileHeader[i].PackedSize;
+    m_FileHeaders.insert(entry);
+  }
+#ifdef TARGET_X360
+  }
+#endif
+  m_CurFileHeader[0] = m_FileHeaders.end();
+  m_CurFileHeader[1] = m_FileHeaders.end();
+  m_PreloadIdx = m_LoadIdx = 0;
 
-	GetFileTime(m_hFile, NULL, NULL, &m_TimeStamp);
+  GetFileTime(m_hFile, NULL, NULL, &m_TimeStamp);
 
-	if (!m_lzoInitialized)
-	{
-		if (lzo_init() != LZO_E_OK)
-		{
-			CLog::Log(LOGERROR, "TextureBundle: LZO init failed");
-			goto LoadError;
-		}
-		m_lzoInitialized = true;
-	}
+  if (lzo_init() != LZO_E_OK)
+    goto LoadError;
 
-	CLog::Log(LOGINFO, "TextureBundle: Loaded %d textures from %s", m_FileHeaders.size(), strPath.c_str());
-
-	// Initialize preload state
-	m_CurFileHeader[0] = m_FileHeaders.end();
-	m_CurFileHeader[1] = m_FileHeaders.end();
-	m_PreloadIdx = 0;
-	m_LoadIdx = 0;
-
-	return true;
+  return true;
 
 LoadError:
-	if (m_hFile != INVALID_HANDLE_VALUE)
-		CloseHandle(m_hFile);
-	m_hFile = INVALID_HANDLE_VALUE;
-	return false;
+  CLog::Log(LOGERROR, "Unable to load file: %s: %x", strPath.c_str(), GetLastError());
+  CloseHandle(m_hFile); m_hFile = INVALID_HANDLE_VALUE;
+  return false;
 }
 
 void CTextureBundle::Cleanup()
 {
-	if (m_hFile != INVALID_HANDLE_VALUE)
-		CloseHandle(m_hFile);
-	m_hFile = INVALID_HANDLE_VALUE;
-	m_FileHeaders.clear();
-	for (int i = 0; i < 2; i++)
-	{
-		free(m_PreLoadBuffer[i]);
-		m_PreLoadBuffer[i] = NULL;
-		memset(&m_Ovl[i], 0, sizeof(OVERLAPPED));
-	}
-	m_PreloadIdx = 0;
-	m_LoadIdx = 0;
+  if (m_hFile != INVALID_HANDLE_VALUE)
+    CloseHandle(m_hFile);
+  m_hFile = INVALID_HANDLE_VALUE;
+
+  m_FileHeaders.clear();
+
+  m_CurFileHeader[0] = m_FileHeaders.end();
+  m_CurFileHeader[1] = m_FileHeaders.end();
+
+  if (m_PreLoadBuffer[0])
+    free(m_PreLoadBuffer[0]);
+  m_PreLoadBuffer[0] = 0;
+  if (m_PreLoadBuffer[1])
+    free(m_PreLoadBuffer[1]);
+  m_PreLoadBuffer[1] = 0;
 }
 
-bool CTextureBundle::HasFile(const CStdString& Filename)
+bool CTextureBundle::HasFile(const std::string& Filename)
 {
-	if (m_hFile == INVALID_HANDLE_VALUE && !OpenBundle())
-		return false;
+  if (m_hFile == INVALID_HANDLE_VALUE && !OpenBundle())
+    return false;
 
-	CStdString name = Normalize(Filename);
-	return m_FileHeaders.find(name) != m_FileHeaders.end();
+  FILETIME ts;
+  GetFileTime(m_hFile, NULL, NULL, &ts);
+  if (CompareFileTime(&m_TimeStamp, &ts))
+  {
+    CLog::Log(LOGINFO, "Texture bundle has changed, reloading");
+    Cleanup();
+    if (!OpenBundle())
+      return false;
+  }
+
+  std::string name = Normalize(Filename);
+  return m_FileHeaders.find(name) != m_FileHeaders.end();
 }
 
-void CTextureBundle::GetTexturesFromPath(const CStdString& path, std::vector<CStdString>& textures)
+void CTextureBundle::GetTexturesFromPath(const std::string &path, std::vector<std::string> &textures)
 {
-	if (path.GetLength() > 1 && path[1] == ':')
-		return;
+  if (path.size() > 1 && path[1] == ':')
+    return;
 
-	if (m_hFile == INVALID_HANDLE_VALUE && !OpenBundle())
-		return;
+  if (m_hFile == INVALID_HANDLE_VALUE && !OpenBundle())
+    return;
 
-	CStdString testPath = Normalize(path);
-	if (!URIUtils::HasSlashAtEnd(testPath))
-		testPath += "\\";
-	int testLength = testPath.GetLength();
-
-	std::map<CStdString, FileHeader_t>::iterator it;
-	for (it = m_FileHeaders.begin(); it != m_FileHeaders.end(); it++)
-	{
-		if (it->first.Left(testLength).Equals(testPath))
-			textures.push_back(it->first);
-	}
+  std::string testPath = Normalize(path);
+  if (!URIUtils::HasSlashAtEnd(testPath))
+    testPath += "\\";
+  std::map<std::string, FileHeader_t>::iterator it;
+  for (it = m_FileHeaders.begin(); it != m_FileHeaders.end(); it++)
+  {
+    if (StringUtils::StartsWithNoCase(it->first, testPath))
+      textures.push_back(it->first);
+  }
 }
 
-void CTextureBundle::GetAllFiles(std::vector<CStdString>& files)
+bool CTextureBundle::PreloadFile(const std::string& Filename)
 {
-	if (m_hFile == INVALID_HANDLE_VALUE && !OpenBundle())
-		return;
+  std::string name = Normalize(Filename);
 
-	std::map<CStdString, FileHeader_t>::iterator it;
-	for (it = m_FileHeaders.begin(); it != m_FileHeaders.end(); it++)
-		files.push_back(it->first);
+  if (m_PreLoadBuffer[m_PreloadIdx])
+    free(m_PreLoadBuffer[m_PreloadIdx]);
+  m_PreLoadBuffer[m_PreloadIdx] = 0;
+
+  m_CurFileHeader[m_PreloadIdx] = m_FileHeaders.find(name);
+  if (m_CurFileHeader[m_PreloadIdx] != m_FileHeaders.end())
+  {
+    if (!HasOverlappedIoCompleted(&m_Ovl[m_PreloadIdx]))
+    {
+      bool FlushBuf = !HasOverlappedIoCompleted(&m_Ovl[1 - m_PreloadIdx]);
+      CancelIo(m_hFile);
+      if (FlushBuf)
+      {
+        free(m_PreLoadBuffer[1 - m_PreloadIdx]);
+        m_PreLoadBuffer[1 - m_PreloadIdx] = 0;
+        m_CurFileHeader[1 - m_PreloadIdx] = m_FileHeaders.end();
+      }
+    }
+
+    // preload texture
+    DWORD ReadSize = (m_CurFileHeader[m_PreloadIdx]->second.PackedSize + (ALIGN - 1)) & ~(ALIGN - 1);
+    m_PreLoadBuffer[m_PreloadIdx] = (BYTE*)malloc(ReadSize);
+
+    if (m_PreLoadBuffer[m_PreloadIdx])
+    {
+      m_Ovl[m_PreloadIdx].Offset = m_CurFileHeader[m_PreloadIdx]->second.Offset;
+      m_Ovl[m_PreloadIdx].OffsetHigh = 0;
+
+      DWORD n;
+      if (!ReadFile(m_hFile, m_PreLoadBuffer[m_PreloadIdx], ReadSize, &n, &m_Ovl[m_PreloadIdx]) && GetLastError() != ERROR_IO_PENDING)
+      {
+        CLog::Log(LOGERROR, "Error loading texture: %s: %x", Filename.c_str(), GetLastError());
+        free(m_PreLoadBuffer[m_PreloadIdx]);
+        m_PreLoadBuffer[m_PreloadIdx] = 0;
+        m_CurFileHeader[m_PreloadIdx] = m_FileHeaders.end();
+        return false;
+      }
+
+      m_PreloadIdx = 1 - m_PreloadIdx;
+      return true;
+    }
+    else
+    {
+      MEMORYSTATUS stat;
+      GlobalMemoryStatus(&stat);
+      CLog::Log(LOGERROR, "Out of memory loading texture: %s (need %lu bytes, have %lu bytes)", name.c_str(), ReadSize, stat.dwAvailPhys);
+    }
+  }
+  return false;
 }
 
-HRESULT CTextureBundle::LoadFile(const CStdString& Filename, BYTE** ppData, DWORD* pSize)
+bool CTextureBundle::LoadFile(const std::string& Filename, CAutoTexBuffer& UnpackedBuf)
 {
-	if (Filename == "-")
-		return E_FAIL;
+  std::string name = Normalize(Filename);
+  if (m_CurFileHeader[0] != m_FileHeaders.end() && m_CurFileHeader[0]->first == name)
+    m_LoadIdx = 0;
+  else if (m_CurFileHeader[1] != m_FileHeaders.end() && m_CurFileHeader[1]->first == name)
+    m_LoadIdx = 1;
+  else
+  {
+    m_LoadIdx = m_PreloadIdx;
+    if (!PreloadFile(Filename))
+      return false;
+  }
 
-	CStdString name = Normalize(Filename);
+  if (!m_PreLoadBuffer[m_LoadIdx])
+    return false;
+#ifdef TARGET_X360
+  UnpackedBuf.size = m_CurFileHeader[m_LoadIdx]->second.UnpackedSize;
+  if (!UnpackedBuf.Resize(UnpackedBuf.size))
+#else
+  if (!UnpackedBuf.Set((BYTE*)XPhysicalAlloc(m_CurFileHeader[m_LoadIdx]->second.UnpackedSize, MAXULONG_PTR, 128, PAGE_READWRITE)))
+#endif
+  {
+    MEMORYSTATUS stat;
+    GlobalMemoryStatus(&stat);
+    CLog::Log(LOGERROR, "Out of memory loading texture: %s (need %lu bytes, have %lu bytes)", name.c_str(),
+              m_CurFileHeader[m_LoadIdx]->second.UnpackedSize, stat.dwAvailPhys);
+    return false;
+  }
 
-	// Check if data is already preloaded in one of the double buffers
-	if (m_CurFileHeader[0] != m_FileHeaders.end() && m_CurFileHeader[0]->first == name)
-		m_LoadIdx = 0;
-	else if (m_CurFileHeader[1] != m_FileHeaders.end() && m_CurFileHeader[1]->first == name)
-		m_LoadIdx = 1;
-	else
-	{
-		// Not preloaded - do a synchronous preload now
-		m_LoadIdx = m_PreloadIdx;
-		if (!PreloadFile(Filename))
-			return E_FAIL;
-	}
+  DWORD n;
+  if (!GetOverlappedResult(m_hFile, &m_Ovl[m_LoadIdx], &n, TRUE) || n < m_CurFileHeader[m_LoadIdx]->second.PackedSize)
+  {
+    CLog::Log(LOGERROR, "Error loading texture: %s: %x", Filename.c_str(), GetLastError());
+    return false;
+  }
 
-	if (!m_PreLoadBuffer[m_LoadIdx])
-		return E_OUTOFMEMORY;
+  lzo_uint s = m_CurFileHeader[m_LoadIdx]->second.UnpackedSize;
+  bool success = true;
+#ifdef TARGET_X360
+  if (lzo1x_decompress_safe(m_PreLoadBuffer[m_LoadIdx], m_CurFileHeader[m_LoadIdx]->second.PackedSize, UnpackedBuf, &s, NULL) != LZO_E_OK ||
+#else
+  if (lzo1x_decompress(m_PreLoadBuffer[m_LoadIdx], m_CurFileHeader[m_LoadIdx]->second.PackedSize, UnpackedBuf, &s, NULL) != LZO_E_OK ||
+#endif
+      s != m_CurFileHeader[m_LoadIdx]->second.UnpackedSize)
+  {
+    CLog::Log(LOGERROR, "Error loading texture: %s: Decompression error", Filename.c_str());
+    success = false;
+  }
 
-	// Wait for the overlapped read to complete
-	DWORD n;
-	if (!GetOverlappedResult(m_hFile, &m_Ovl[m_LoadIdx], &n, TRUE) ||
-			n < m_CurFileHeader[m_LoadIdx]->second.PackedSize)
-	{
-		CLog::Log(LOGERROR, "TextureBundle: Read error for %s: 0x%x", Filename.c_str(), GetLastError());
-		free(m_PreLoadBuffer[m_LoadIdx]);
-		m_PreLoadBuffer[m_LoadIdx] = NULL;
-		m_CurFileHeader[m_LoadIdx] = m_FileHeaders.end();
-		return E_FAIL;
-	}
+  try
+  {
+    free(m_PreLoadBuffer[m_LoadIdx]);
+  }
+  catch (...)
+  {
+    CLog::Log(LOGERROR, "Error freeing preload buffer.");
+  }
 
-	// Decompress
-	DWORD unpackedSize = m_CurFileHeader[m_LoadIdx]->second.UnpackedSize;
-	BYTE* unpackedBuf = (BYTE*)malloc(unpackedSize);
-	if (!unpackedBuf)
-	{
-		free(m_PreLoadBuffer[m_LoadIdx]);
-		m_PreLoadBuffer[m_LoadIdx] = NULL;
-		m_CurFileHeader[m_LoadIdx] = m_FileHeaders.end();
-		return E_OUTOFMEMORY;
-	}
+  m_PreLoadBuffer[m_LoadIdx] = 0;
+  m_CurFileHeader[m_LoadIdx] = m_FileHeaders.end();
 
-	lzo_uint unpackedLen = unpackedSize;
-	int lzoResult = lzo1x_decompress_safe(m_PreLoadBuffer[m_LoadIdx],
-																				m_CurFileHeader[m_LoadIdx]->second.PackedSize,
-																				unpackedBuf, &unpackedLen, NULL);
+  // switch on writecombine on memory and flush the cache for the gpu
+  // it's about 3 times faster to load in cached ram then do this than to load in wc ram. :)
+  if (success)
+  {
+#if defined(_XBOX) && !defined(TARGET_X360)
+    // this causes xbmc to crash when swtiching back to gui from pal60, not really needed anyway as nothing should be writing to texture ram.
+    //XPhysicalProtect(UnpackedBuf, m_CurFileHeader[m_LoadIdx]->second.UnpackedSize, PAGE_READWRITE | PAGE_WRITECOMBINE);
 
-	// Free the compressed read buffer
-	free(m_PreLoadBuffer[m_LoadIdx]);
-	m_PreLoadBuffer[m_LoadIdx] = NULL;
-	m_CurFileHeader[m_LoadIdx] = m_FileHeaders.end();
+    __asm {
+      wbinvd
+    }
+#endif
+  }
 
-	if (lzoResult != LZO_E_OK || unpackedLen != unpackedSize)
-	{
-		CLog::Log(LOGERROR, "TextureBundle: Decompression error for %s (lzo=%d)", Filename.c_str(), lzoResult);
-		free(unpackedBuf);
-		return E_FAIL;
-	}
-
-	*ppData = unpackedBuf;
-	*pSize = unpackedSize;
-	return S_OK;
+  return success;
 }
 
-bool CTextureBundle::PreloadFile(const CStdString& Filename)
+bool CTextureBundle::LoadTexture(const std::string& Filename, CTexture** ppTexture, int &width, int &height)
 {
-	CStdString name = Normalize(Filename);
+#ifdef TARGET_X360
+  // XBMC360Tex stores big-endian metadata followed by linear ARGB pixels.
+  struct FileInfo360 { DWORD images, loops, size; };
+  struct TextureInfo360 { DWORD width, height, format, pitch, offset, size, flags, delay; };
+  *ppTexture = NULL;
+  CAutoTexBuffer buffer;
+  if (!LoadFile(Filename, buffer) || buffer.size < sizeof(FileInfo360) + sizeof(TextureInfo360))
+    return false;
 
-	// Free any existing buffer in this slot
-	if (m_PreLoadBuffer[m_PreloadIdx])
-		free(m_PreLoadBuffer[m_PreloadIdx]);
-	m_PreLoadBuffer[m_PreloadIdx] = NULL;
+  const FileInfo360* file = reinterpret_cast<const FileInfo360*>(static_cast<BYTE*>(buffer));
+  const TextureInfo360& info = *reinterpret_cast<const TextureInfo360*>(file + 1);
+  if (file->images != 1 || !info.width || !info.height || !info.pitch ||
+      info.offset > buffer.size || info.size > buffer.size - info.offset ||
+      info.width > info.pitch / 4 || info.height > info.size / info.pitch)
+    return false;
 
-	m_CurFileHeader[m_PreloadIdx] = m_FileHeaders.find(name);
-	if (m_CurFileHeader[m_PreloadIdx] == m_FileHeaders.end())
-		return false;
+  width = info.width;
+  height = info.height;
+  *ppTexture = CTexture::LoadFromARGB(buffer + info.offset, width, height, info.pitch).release();
+  return *ppTexture != NULL;
+}
+#else
+  DWORD ResDataOffset;
+  *ppTexture = NULL;
 
-	// Cancel any pending I/O on this slot
-	if (!HasOverlappedIoCompleted(&m_Ovl[m_PreloadIdx]))
-	{
-		bool flushOther = !HasOverlappedIoCompleted(&m_Ovl[1 - m_PreloadIdx]);
-		CancelIo(m_hFile);
-		if (flushOther)
-		{
-			free(m_PreLoadBuffer[1 - m_PreloadIdx]);
-			m_PreLoadBuffer[1 - m_PreloadIdx] = NULL;
-			m_CurFileHeader[1 - m_PreloadIdx] = m_FileHeaders.end();
-		}
-	}
+  CAutoTexBuffer UnpackedBuf;
+  if (!LoadFile(Filename, UnpackedBuf))
+    return false;
 
-	// Allocate sector-aligned read buffer
-	DWORD readSize = (m_CurFileHeader[m_PreloadIdx]->second.PackedSize + (ALIGN - 1)) & ~(ALIGN - 1);
-	m_PreLoadBuffer[m_PreloadIdx] = (BYTE*)malloc(readSize);
-	if (!m_PreLoadBuffer[m_PreloadIdx])
-	{
-		CLog::Log(LOGERROR, "TextureBundle: Out of memory preloading %s", Filename.c_str());
-		m_CurFileHeader[m_PreloadIdx] = m_FileHeaders.end();
-		return false;
-	}
+  D3DTexture* pTex = (D3DTexture*)(new char[sizeof(D3DTexture) + sizeof(DWORD)]); // Why we are appending sizeof(DWORD) here? It's not like that on Kodi
+  D3DPalette* pPal = 0;
+  void* ResData = 0;
 
-	// Kick off async read
-	memset(&m_Ovl[m_PreloadIdx], 0, sizeof(OVERLAPPED));
-	m_Ovl[m_PreloadIdx].Offset = m_CurFileHeader[m_PreloadIdx]->second.Offset;
-	m_Ovl[m_PreloadIdx].OffsetHigh = 0;
+  WORD RealSize[2];
 
-	DWORD n;
-	if (!ReadFile(m_hFile, m_PreLoadBuffer[m_PreloadIdx], readSize, &n, &m_Ovl[m_PreloadIdx]) &&
-			GetLastError() != ERROR_IO_PENDING)
-	{
-		CLog::Log(LOGERROR, "TextureBundle: Error preloading %s: 0x%x", Filename.c_str(), GetLastError());
-		free(m_PreLoadBuffer[m_PreloadIdx]);
-		m_PreLoadBuffer[m_PreloadIdx] = NULL;
-		m_CurFileHeader[m_PreloadIdx] = m_FileHeaders.end();
-		return false;
-	}
+  enum XPR_FLAGS
+  {
+    XPRFLAG_PALETTE = 0x00000001,
+    XPRFLAG_ANIM = 0x00000002
+  };
 
-	// Flip to other slot for next preload
-	m_PreloadIdx = 1 - m_PreloadIdx;
-	return true;
+  BYTE* Next = UnpackedBuf;
+
+  DWORD flags = *(DWORD*)Next;
+  Next += sizeof(DWORD);
+  if ((flags & XPRFLAG_ANIM) || (flags >> 16) > 1)
+    goto PackedLoadError;
+
+  if (flags & XPRFLAG_PALETTE)
+  {
+    pPal = new D3DPalette;
+    memcpy(pPal, Next, sizeof(D3DPalette));
+    Next += sizeof(D3DPalette);
+  }
+
+  memcpy(pTex, Next, sizeof(D3DTexture));
+  Next += sizeof(D3DTexture);
+
+  memcpy(RealSize, Next, 4);
+  Next += 4;
+
+  ResDataOffset = ((Next - UnpackedBuf) + 127) & ~127;
+  ResData = UnpackedBuf + ResDataOffset;
+
+  if ((pTex->Common & D3DCOMMON_TYPE_MASK) != D3DCOMMON_TYPE_TEXTURE)
+    goto PackedLoadError;
+
+#ifdef HAS_XBOX_D3D
+  *ppTexture = new CTexture(RealSize[0], RealSize[1], XB_FMT_A8R8G8B8, (LPDIRECT3DTEXTURE8)pTex, NULL, true);
+  (*ppTexture)->GetTextureObject()->Register(ResData);
+#else
+  GetTextureFromData(pTex, ResData, ppTexture);
+  delete[] pTex;
+#endif
+#ifdef HAS_XBOX_D3D
+  *(DWORD*)(pTex + 1) = (DWORD)(BYTE*)UnpackedBuf;
+  if (pPal)
+  {
+    (*ppTexture)->SetPaletteObject((LPDIRECT3DPALETTE8)pPal);
+    (*ppTexture)->GetPaletteObject()->Register(ResData);
+  }
+  UnpackedBuf.Release();
+#endif
+
+  width = RealSize[0];
+  height = RealSize[1];
+/* DXMERGE - this was previously used to specify the format of the image - probably only affects directx?
+#ifndef HAS_SDL
+  D3DSURFACE_DESC desc;
+  (*ppTexture)->GetLevelDesc(0, &desc);
+  pInfo->Format = desc.Format;
+#endif
+*/
+  return true;
+
+PackedLoadError:
+  CLog::Log(LOGERROR, "Error loading texture: %s: Invalid data", Filename.c_str());
+  delete [] pTex;
+  if (pPal) delete pPal;
+  return false;
+}
+int CTextureBundle::LoadAnim(const std::string& Filename, CTexture*** ppTextures,
+                              int &width, int &height, int& nLoops, int** ppDelays)
+{
+  DWORD ResDataOffset;
+  int nTextures = 0;
+
+  *ppTextures = NULL; *ppDelays = NULL;
+
+  CAutoTexBuffer UnpackedBuf;
+  if (!LoadFile(Filename, UnpackedBuf))
+    return 0;
+
+  struct AnimInfo_t
+  {
+    DWORD nLoops;
+    WORD RealSize[2];
+  }
+  *pAnimInfo;
+
+  D3DTexture** ppTex = 0;
+  D3DPalette* pPal = 0;
+  void* ResData = 0;
+
+  BYTE* Next = UnpackedBuf;
+
+  DWORD flags = *(DWORD*)Next;
+  Next += sizeof(DWORD);
+  if (!(flags & XPRFLAG_ANIM))
+    goto PackedAnimError;
+
+  pAnimInfo = (AnimInfo_t*)Next;
+  Next += sizeof(AnimInfo_t);
+  nLoops = pAnimInfo->nLoops;
+
+  if (flags & XPRFLAG_PALETTE)
+  {
+    pPal = new D3DPalette;
+    memcpy(pPal, Next, sizeof(D3DPalette));
+    Next += sizeof(D3DPalette);
+  }
+
+  nTextures = flags >> 16;
+  ppTex = new D3DTexture * [nTextures];
+  *ppDelays = new int[nTextures];
+  for (int i = 0; i < nTextures; ++i)
+  {
+    ppTex[i] = (D3DTexture*)(new char[sizeof(D3DTexture) + sizeof(DWORD)]);
+    memcpy(ppTex[i], Next, sizeof(D3DTexture));
+    Next += sizeof(D3DTexture);
+
+    (*ppDelays)[i] = *(int*)Next;
+    Next += sizeof(int);
+  }
+
+  ResDataOffset = ((DWORD)(Next - UnpackedBuf) + 127) & ~127;
+  ResData = UnpackedBuf + ResDataOffset;
+
+  *ppTextures = new CTexture*[nTextures];
+  for (int i = 0; i < nTextures; ++i)
+  {
+    if ((ppTex[i]->Common & D3DCOMMON_TYPE_MASK) != D3DCOMMON_TYPE_TEXTURE)
+      goto PackedAnimError;
+
+#ifdef HAS_XBOX_D3D
+    (*ppTextures)[i] = new CTexture(pAnimInfo->RealSize[0], pAnimInfo->RealSize[1], XB_FMT_A8R8G8B8, (LPDIRECT3DTEXTURE8)ppTex[i], NULL, true);
+    (*ppTextures)[i]->GetTextureObject()->Register(ResData);
+#else
+    GetTextureFromData(ppTex[i], ResData, &(*ppTextures)[i]);
+#endif
+    *(DWORD*)(ppTex[i] + 1) = 0;
+  }
+  *(DWORD*)(ppTex[0] + 1) = (DWORD)(BYTE*)UnpackedBuf;
+
+  delete [] ppTex;
+  ppTex = 0;
+
+#ifdef HAS_XBOX_D3D
+  if (pPal)
+  {
+    (*ppTextures)[0]->SetPaletteObject((LPDIRECT3DPALETTE8)pPal);
+    (*ppTextures)[0]->GetPaletteObject()->Register(ResData);
+  }
+  UnpackedBuf.Release();
+#endif
+
+  width = pAnimInfo->RealSize[0];
+  height = pAnimInfo->RealSize[1];
+
+  return nTextures;
+
+PackedAnimError:
+  CLog::Log(LOGERROR, "Error loading texture: %s: Invalid data", Filename.c_str());
+  if (ppTex)
+  {
+    for (int i = 0; i < nTextures; ++i)
+      delete [] ppTex[i];
+    delete [] ppTex;
+  }
+  if (pPal) delete pPal;
+  if (*ppDelays) delete [] *ppDelays;
+  return 0;
+}
+#endif
+
+void CTextureBundle::SetThemeBundle(bool themeBundle)
+{
+  m_themeBundle = themeBundle;
 }
 
-HRESULT CTextureBundle::CreateTextureFromData(LPDIRECT3DDEVICE9 pDevice,
-																							const TextureInfo360& info,
-																							const BYTE* pixelData,
-																							LPDIRECT3DTEXTURE9* ppTexture)
+// normalize to how it's stored within the bundle
+// lower case + using \\ rather than /
+std::string CTextureBundle::Normalize(const std::string &name)
 {
-	// Create a D3D texture matching the stored dimensions
-	HRESULT hr = D3DXCreateTexture(pDevice, info.Width, info.Height, 1, 0,
-																 D3DFMT_LIN_A8R8G8B8, D3DPOOL_MANAGED, ppTexture);
-	if (FAILED(hr))
-	{
-		CLog::Log(LOGERROR, "TextureBundle: D3DXCreateTexture failed: 0x%x", hr);
-		return hr;
-	}
-
-	// Lock and copy pixel data directly - it's already in the right format and endianness
-	D3DLOCKED_RECT lr;
-	hr = (*ppTexture)->LockRect(0, &lr, NULL, 0);
-	if (FAILED(hr))
-	{
-		(*ppTexture)->Release();
-		*ppTexture = NULL;
-		return hr;
-	}
-
-	// Copy row by row respecting pitch differences
-	const BYTE* src = pixelData;
-	BYTE* dst = (BYTE*)lr.pBits;
-	DWORD copyWidth = info.Width * 4; // bytes per row of actual pixels
-
-	for (DWORD y = 0; y < info.Height; y++)
-	{
-		memcpy(dst, src, copyWidth);
-		src += info.Pitch;
-		dst += lr.Pitch;
-	}
-
-	(*ppTexture)->UnlockRect(0);
-	return S_OK;
-}
-
-HRESULT CTextureBundle::LoadTexture(LPDIRECT3DDEVICE9 pDevice, const CStdString& Filename,
-																		D3DXIMAGE_INFO* pInfo, LPDIRECT3DTEXTURE9* ppTexture)
-{
-	*ppTexture = NULL;
-
-	BYTE* data = NULL;
-	DWORD dataSize = 0;
-	HRESULT hr = LoadFile(Filename, &data, &dataSize);
-	if (FAILED(hr))
-		return hr;
-
-	// Parse the file info header (big-endian)
-	if (dataSize < sizeof(FileInfo360))
-	{
-		free(data);
-		return E_FAIL;
-	}
-
-	FileInfo360* pFileInfo = (FileInfo360*)data;
-	DWORD nImages = FromBE32(pFileInfo->nImages);
-
-	if (nImages == 0)
-	{
-		free(data);
-		return E_FAIL;
-	}
-
-	// Parse first texture info
-	if (dataSize < sizeof(FileInfo360) + sizeof(TextureInfo360))
-	{
-		free(data);
-		return E_FAIL;
-	}
-
-	TextureInfo360* pTexInfo = (TextureInfo360*)(data + sizeof(FileInfo360));
-	TextureInfo360 texInfo;
-	texInfo.Width = FromBE32(pTexInfo->Width);
-	texInfo.Height = FromBE32(pTexInfo->Height);
-	texInfo.Format = FromBE32(pTexInfo->Format);
-	texInfo.Pitch = FromBE32(pTexInfo->Pitch);
-	texInfo.DataOffset = FromBE32(pTexInfo->DataOffset);
-	texInfo.DataSize = FromBE32(pTexInfo->DataSize);
-	texInfo.Flags = FromBE32(pTexInfo->Flags);
-	texInfo.Delay = FromBE32(pTexInfo->Delay);
-
-	// Validate data offset
-	if (texInfo.DataOffset + texInfo.DataSize > dataSize)
-	{
-		CLog::Log(LOGERROR, "TextureBundle: Data offset out of bounds for %s", Filename.c_str());
-		free(data);
-		return E_FAIL;
-	}
-
-	const BYTE* pixelData = data + texInfo.DataOffset;
-
-	CSingleLock lock(g_graphicsContext);
-	hr = CreateTextureFromData(pDevice, texInfo, pixelData, ppTexture);
-
-	if (SUCCEEDED(hr) && pInfo)
-	{
-		pInfo->Width = texInfo.Width;
-		pInfo->Height = texInfo.Height;
-		pInfo->Depth = 0;
-		pInfo->MipLevels = 1;
-		pInfo->Format = D3DFMT_LIN_A8R8G8B8;
-	}
-
-	free(data);
-	return hr;
-}
-
-HRESULT CTextureBundle::LoadAnim(LPDIRECT3DDEVICE9 pDevice, const CStdString& Filename,
-																 D3DXIMAGE_INFO* pInfo,
-																 std::vector<LPDIRECT3DTEXTURE9>& textures,
-																 std::vector<int>& delays, int& loops)
-{
-	textures.clear();
-	delays.clear();
-	loops = 0;
-
-	BYTE* data = NULL;
-	DWORD dataSize = 0;
-	HRESULT hr = LoadFile(Filename, &data, &dataSize);
-	if (FAILED(hr))
-		return hr;
-
-	if (dataSize < sizeof(FileInfo360))
-	{
-		free(data);
-		return E_FAIL;
-	}
-
-	FileInfo360* pFileInfo = (FileInfo360*)data;
-	DWORD nImages = FromBE32(pFileInfo->nImages);
-	loops = (int)FromBE32(pFileInfo->nLoops);
-
-	if (nImages == 0 || dataSize < sizeof(FileInfo360) + nImages * sizeof(TextureInfo360))
-	{
-		free(data);
-		return E_FAIL;
-	}
-
-	CSingleLock lock(g_graphicsContext);
-
-	TextureInfo360* pTexInfos = (TextureInfo360*)(data + sizeof(FileInfo360));
-
-	for (DWORD i = 0; i < nImages; i++)
-	{
-		TextureInfo360 texInfo;
-		texInfo.Width = FromBE32(pTexInfos[i].Width);
-		texInfo.Height = FromBE32(pTexInfos[i].Height);
-		texInfo.Format = FromBE32(pTexInfos[i].Format);
-		texInfo.Pitch = FromBE32(pTexInfos[i].Pitch);
-		texInfo.DataOffset = FromBE32(pTexInfos[i].DataOffset);
-		texInfo.DataSize = FromBE32(pTexInfos[i].DataSize);
-		texInfo.Flags = FromBE32(pTexInfos[i].Flags);
-		texInfo.Delay = FromBE32(pTexInfos[i].Delay);
-
-		if (texInfo.DataOffset + texInfo.DataSize > dataSize)
-		{
-			CLog::Log(LOGERROR, "TextureBundle: Frame %d data offset out of bounds for %s", i, Filename.c_str());
-			// Release already-created textures
-			for (size_t j = 0; j < textures.size(); j++)
-				textures[j]->Release();
-			textures.clear();
-			delays.clear();
-			free(data);
-			return E_FAIL;
-		}
-
-		LPDIRECT3DTEXTURE9 pTexture = NULL;
-		hr = CreateTextureFromData(pDevice, texInfo, data + texInfo.DataOffset, &pTexture);
-		if (FAILED(hr))
-		{
-			for (size_t j = 0; j < textures.size(); j++)
-				textures[j]->Release();
-			textures.clear();
-			delays.clear();
-			free(data);
-			return hr;
-		}
-
-		textures.push_back(pTexture);
-		delays.push_back(texInfo.Delay);
-
-		// Fill pInfo from first frame
-		if (i == 0 && pInfo)
-		{
-			pInfo->Width = texInfo.Width;
-			pInfo->Height = texInfo.Height;
-			pInfo->Depth = 0;
-			pInfo->MipLevels = 1;
-			pInfo->Format = D3DFMT_LIN_A8R8G8B8;
-		}
-	}
-
-	free(data);
-	return S_OK;
+  std::string newName(name);
+  StringUtils::ToLower(newName);
+#ifdef TARGET_X360
+  if (StringUtils::StartsWith(newName, "special://skin/"))
+    newName.erase(0, 15);
+#endif
+  StringUtils::Replace(newName, '/','\\');
+  return newName;
 }

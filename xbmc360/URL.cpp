@@ -1,760 +1,810 @@
-#include "url.h"
-#include "utils\stdafx.h"
-#include "utils\Util.h"
-#include "utils\Log.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "URL.h"
+#include "utils/log.h"
+#include "utils/URIUtils.h"
+#include "utils/StringUtils.h"
+#include "Util.h"
+#include "filesystem/File.h"
 #include "FileItem.h"
+#include "filesystem/StackDirectory.h"
+#include "network/Network.h"
+#include "ServiceBroker.h"
+#ifndef TARGET_POSIX
+#include <sys\stat.h>
+#endif
 
-CStdString URLEncodeInline(const CStdString& strData)
+#include <iterator>
+#include <string>
+#include <vector>
+
+using namespace ADDON;
+
+CURL::~CURL() {}
+
+void CURL::Reset()
 {
-	CStdString buffer = strData;
-	CUtil::URLEncode(buffer);
-	return buffer;
+  m_strHostName.clear();
+  m_strDomain.clear();
+  m_strUserName.clear();
+  m_strPassword.clear();
+  m_strShareName.clear();
+  m_strFileName.clear();
+  m_strProtocol.clear();
+  m_strFileType.clear();
+  m_strOptions.clear();
+  m_strProtocolOptions.clear();
+  m_options.Clear();
+  m_protocolOptions.Clear();
+  m_iPort = 0;
 }
 
-CURL::CURL(const CStdString& strURL)
+void CURL::Parse(std::string strURL1)
 {
-	m_strHostName = "";
-	m_strDomain = "";
-	m_strUserName = "";
-	m_strPassword = "";
-	m_strShareName="";
-	m_strFileName = "";
-	m_strProtocol = "";
-	m_strFileType = "";
-	m_iPort = 0;
+  Reset();
+  // start by validating the path
+  std::string strURL = CUtil::ValidatePath(strURL1);
 
-	// strURL can be one of the following:
-	// Format 1: protocol://[username:password]@hostname[:port]/directoryandfile
-	// Format 2: protocol://file
-	// Format 3: drive:directoryandfile
-	//
-	// First need 2 check if this is a protocol or just a normal drive & path
+  // strURL can be one of the following:
+  // format 1: protocol://[username:password]@hostname[:port]/directoryandfile
+  // format 2: protocol://file
+  // format 3: drive:directoryandfile
+  //
+  // first need 2 check if this is a protocol or just a normal drive & path
+  if (!strURL.size()) return ;
+  if (strURL == "?") return;
 
-	if(!strURL.size()) return ;
-	if(strURL.Equals("?", true)) return;
+  // form is format 1 or 2
+  // format 1: protocol://[domain;][username:password]@hostname[:port]/directoryandfile
+  // format 2: protocol://file
 
-	// First check if this URL has a protocol ("://"). If not, then it may be
-	// a drive-style path (e.g. "C:\" or "Hdd1:\"). The drive check must happen
-	// AFTER the "://" check, otherwise 4-letter protocols like "upnp://",
-	// "http://", "rtsp://" would incorrectly match strURL[4] == ':' and be
-	// treated as drive paths — causing the full URL to be stored as a filename
-	// and triggering infinite recursion in URIUtils::GetExtension.
-	int iProtoPos = strURL.Find("://");
-	if(iProtoPos < 0)
-	{
-		if(strURL[1] == ':' || strURL[4] == ':')
-		{
-			// Form is drive:directoryandfile
+  // decode protocol
+  size_t iPos = strURL.find("://");
+  if (iPos == std::string::npos)
+  {
+    // This is an ugly hack that needs some work.
+    // example: filename /foo/bar.zip/alice.rar/bob.avi
+    // This should turn into zip://rar:///foo/bar.zip/alice.rar/bob.avi
+    iPos = 0;
+    bool is_apk = (strURL.find(".apk/", iPos) != std::string::npos);
+    while (true)
+    {
+      if (is_apk)
+        iPos = strURL.find(".apk/", iPos);
+      else
+        iPos = strURL.find(".zip/", iPos);
 
-			// Set filename and update extension
-			SetFileName(strURL);
-			return;
-		}
-	}
-
-	// Form is format 1 or 2
-	// Format 1: protocol://[domain;][username:password]@hostname[:port]/directoryandfile
-	// Format 2: protocol://file
-
-	// Decode protocol
-	int iPos = iProtoPos;
-	if(iPos < 0)
-	{
-		// Check for misconstructed protocols
-		iPos = strURL.Find(":");
-		if(iPos == strURL.GetLength() - 1)
-		{
-			m_strProtocol = strURL.Left(iPos);
-			iPos += 1;
-		}
-		else
-		{
-			CLog::Log(LOGDEBUG, __FUNCTION__" - Url has no protocol %s, empty CURL created", strURL.c_str());
-			return;
-		}
-	}
-	else
-	{
-		m_strProtocol = strURL.Left(iPos);
-		iPos += 3;
-	}
-
-	// Virtual protocols
-	// why not handle all format 2 (protocol://file) style urls here?
-	// ones that come to mind are iso9660, cdda, musicdb, etc.
-	// they are all local protocols and have no server part, port number, special options, etc.
-	// this removes the need for special handling below.
-	if( m_strProtocol.Equals("stack") ||
-		m_strProtocol.Equals("virtualpath") ||
-		m_strProtocol.Equals("multipath") ||
-		m_strProtocol.Equals("filereader") ||
-		m_strProtocol.Equals("special") )
-	{
-		m_strFileName = strURL.Mid(iPos);
-		return;
-	}
-
-	// Check for username/password - should occur before first /
-	if(iPos == -1) iPos = 0;
-
-	// For protocols supporting options, chop that part off here
-	int iEnd = strURL.length();
-	if( m_strProtocol.Equals("http")
-		|| m_strProtocol.Equals("https")
-		|| m_strProtocol.Equals("ftp")
-		|| m_strProtocol.Equals("ftpx")
-		|| m_strProtocol.Equals("shout")
-		|| m_strProtocol.Equals("tuxbox")
-		|| m_strProtocol.Equals("daap") )
-	{
-		int iOptions = strURL.find_first_of("?;#", iPos);
-		if(iOptions >= 0)
-		{
-			// We keep the initial char as it can be any of the above
-			m_strOptions = strURL.substr(iOptions);
-			iEnd = iOptions;
-		}
-	}
-
-	int iSlash = strURL.Find("/", iPos);
-	if(iSlash >= iEnd)
-		iSlash = -1; // Was an invalid slash as it was contained in options
-
-	if(!m_strProtocol.Equals("iso9660"))
-	{
-		int iAlphaSign = strURL.Find("@", iPos);
-		if(iAlphaSign >= 0 && iAlphaSign < iEnd && (iAlphaSign < iSlash || iSlash < 0))
-		{
-			// username/password found
-			CStdString strUserNamePassword = strURL.Mid(iPos, iAlphaSign - iPos);
-
-			// First extract domain, if protocol is smb
-			if(m_strProtocol.Equals("smb"))
-			{
-				int iSemiColon = strUserNamePassword.Find(";");
-
-				if(iSemiColon >= 0)
-				{
-					m_strDomain = strUserNamePassword.Left(iSemiColon);
-					strUserNamePassword.Delete(0, iSemiColon + 1);
-				}
-			}
-
-			// username:password
-			int iColon = strUserNamePassword.Find(":");
-			if(iColon >= 0)
-			{
-				m_strUserName = strUserNamePassword.Left(iColon);
-				iColon++;
-				m_strPassword = strUserNamePassword.Right(strUserNamePassword.size() - iColon);
-			}
-			// username
-			else
-				m_strUserName = strUserNamePassword;
-
-			iPos = iAlphaSign + 1;
-			iSlash = strURL.Find("/", iAlphaSign);
-
-			if(iSlash >= iEnd)
-			iSlash = -1;
-		}
-	}
-
-	// Detect hostname:port/
-	if(iSlash < 0)
-	{
-		CStdString strHostNameAndPort = strURL.Mid(iPos, iEnd - iPos);
-		int iColon = strHostNameAndPort.Find(":");
-		if(iColon >= 0)
-		{
-			m_strHostName = strHostNameAndPort.Left(iColon);
-			iColon++;
-			CStdString strPort = strHostNameAndPort.Right(strHostNameAndPort.size() - iColon);
-			m_iPort = atoi(strPort.c_str());
-		}
-		else
-		  m_strHostName = strHostNameAndPort;
-	}
-	else
-	{
-		CStdString strHostNameAndPort = strURL.Mid(iPos, iSlash - iPos);
-		int iColon = strHostNameAndPort.Find(":");
-		if(iColon >= 0)
-		{
-			m_strHostName = strHostNameAndPort.Left(iColon);
-			iColon++;
-			CStdString strPort = strHostNameAndPort.Right(strHostNameAndPort.size() - iColon);
-			m_iPort = atoi(strPort.c_str());
-		}
-		else
-			m_strHostName = strHostNameAndPort;
-
-		iPos = iSlash + 1;
-		if(iEnd > iPos)
-		{
-			m_strFileName = strURL.Mid(iPos, iEnd - iPos);
-			iSlash = m_strFileName.Find("/");
-#if 0
-			if(iSlash < 0)
-				m_strShareName = m_strFileName;
-			else
-				m_strShareName = m_strFileName.Left(iSlash);
+      int extLen = 3;
+      if (iPos == std::string::npos)
+      {
+        /* set filename and update extension*/
+        SetFileName(strURL);
+        return ;
+      }
+      iPos += extLen + 1;
+      std::string archiveName = strURL.substr(0, iPos);
+      struct __stat64 s;
+      if (XFILE::CFile::Stat(archiveName, &s) == 0)
+      {
+#ifdef TARGET_POSIX
+        if (!S_ISDIR(s.st_mode))
 #else
-			m_strShareName = m_strFileName;
-#endif 
-		}
-	}
+        if (!(s.st_mode & S_IFDIR))
+#endif
+        {
+          archiveName = Encode(archiveName);
+          if (is_apk)
+          {
+            CURL c("apk://" + archiveName + "/" + strURL.substr(iPos + 1));
+            *this = c;
+          }
+          else
+          {
+            CURL c("zip://" + archiveName + "/" + strURL.substr(iPos + 1));
+            *this = c;
+          }
+          return;
+        }
+      }
+    }
+  }
+  else
+  {
+    SetProtocol(strURL.substr(0, iPos));
+    iPos += 3;
+  }
 
-	// iso9960 doesnt have an hostname
-	if (m_strProtocol.CompareNoCase("iso9660") == 0
-		|| m_strProtocol.CompareNoCase("musicdb") == 0
-		|| m_strProtocol.CompareNoCase("videodb") == 0
-		|| m_strProtocol.CompareNoCase("lastfm") == 0
-		|| m_strProtocol.Left(3).CompareNoCase("mem") == 0)
-	{
-		if(m_strHostName != "" && m_strFileName != "")
-		{
-			CStdString strFileName = m_strFileName;
-			m_strFileName.Format("%s/%s", m_strHostName.c_str(), strFileName.c_str());
-			m_strHostName = "";
-		}
-		else
-		{
-			if(!m_strHostName.IsEmpty() && strURL[iEnd-1]=='/')
-				m_strFileName=m_strHostName + "/";
-			else
-				m_strFileName = m_strHostName;
+  // virtual protocols
+  // why not handle all format 2 (protocol://file) style urls here?
+  // ones that come to mind are iso9660, cdda, musicdb, etc.
+  // they are all local protocols and have no server part, port number, special options, etc.
+  // this removes the need for special handling below.
+  if (
+    IsProtocol("stack") ||
+    IsProtocol("virtualpath") ||
+    IsProtocol("multipath") ||
+    IsProtocol("filereader") ||
+    IsProtocol("special") ||
+    IsProtocol("resource")
+    )
+  {
+    SetFileName(strURL.substr(iPos));
+    return;
+  }
 
-			m_strHostName = "";
-		}
-	}
+  if (IsProtocol("udf") || IsProtocol("iso9660"))
+  {
+    std::string lower(strURL);
+    StringUtils::ToLower(lower);
+    size_t isoPos = lower.find(".iso\\", iPos);
+    if (isoPos == std::string::npos)
+      isoPos = lower.find(".udf\\", iPos);
+    if (isoPos != std::string::npos)
+    {
+      strURL.replace(isoPos + 4, 1, "/");
+    }
+  }
 
-	m_strFileName.Replace("\\", "/");
+  // check for username/password - should occur before first /
+  if (iPos == std::string::npos) iPos = 0;
 
-	// Update extension
-	SetFileName(m_strFileName);
+  // for protocols supporting options, chop that part off here
+  // maybe we should invert this list instead?
+  size_t iEnd = strURL.length();
+  const char* sep = NULL;
 
-	// Decode urlencoding on this stuff
-	if(m_strProtocol.Equals("rar") || m_strProtocol.Equals("zip") || m_strProtocol.Equals("musicsearch"))
-		CUtil::UrlDecode(m_strHostName);
+  //! @todo fix all Addon paths
+  std::string strProtocol2 = GetTranslatedProtocol();
+  if(IsProtocol("rss") ||
+     IsProtocol("rsss") ||
+     IsProtocol("rar") ||
+     IsProtocol("apk") ||
+     IsProtocol("xpr") ||
+     IsProtocol("xbt") ||
+     IsProtocol("zip") ||
+     IsProtocol("addons") ||
+     IsProtocol("image") ||
+     IsProtocol("videodb") ||
+     IsProtocol("musicdb"))
+    sep = "?";
+  else
+  if(  IsProtocolEqual(strProtocol2, "http")
+    || IsProtocolEqual(strProtocol2, "https")
+    || IsProtocolEqual(strProtocol2, "plugin")
+    || IsProtocolEqual(strProtocol2, "addons")
+    || IsProtocolEqual(strProtocol2, "rtsp"))
+    sep = "?;#|";
+  else if(IsProtocolEqual(strProtocol2, "ftp")
+       || IsProtocolEqual(strProtocol2, "ftps"))
+    sep = "?;|";
 
-	CUtil::UrlDecode(m_strUserName);
-	CUtil::UrlDecode(m_strPassword);
-}
+  if(sep)
+  {
+    size_t iOptions = strURL.find_first_of(sep, iPos);
+    if (iOptions != std::string::npos)
+    {
+      // we keep the initial char as it can be any of the above
+      size_t iProto = strURL.find_first_of('|', iOptions);
+      if (iProto != std::string::npos)
+      {
+        SetProtocolOptions(strURL.substr(iProto+1));
+        SetOptions(strURL.substr(iOptions,iProto-iOptions));
+      }
+      else
+        SetOptions(strURL.substr(iOptions));
+      iEnd = iOptions;
+    }
+  }
 
-CURL::CURL(const CURL &url)
-{
-	*this = url;
-}
+  size_t iSlash = strURL.find('/', iPos);
+  if(iSlash >= iEnd)
+    iSlash = std::string::npos; // was an invalid slash as it was contained in options
 
-CURL::CURL()
-{
-	m_iPort = 0;
-}
+  // also skip parsing username:password@ for udp/rtp as it not valid
+  // and conflicts with the following example: rtp://sourceip@multicastip
+  size_t iAlphaSign = strURL.find('@', iPos);
+  if (iAlphaSign != std::string::npos && iAlphaSign < iEnd &&
+      (iAlphaSign < iSlash || iSlash == std::string::npos) &&
+      !IsProtocol("udp") && !IsProtocol("rtp"))
+  {
+    // username/password found
+    std::string strUserNamePassword = strURL.substr(iPos, iAlphaSign - iPos);
 
-CURL::~CURL()
-{
-}
+    // first extract domain, if protocol is smb
+    if (IsProtocol("smb"))
+    {
+      size_t iSemiColon = strUserNamePassword.find(';');
 
-CURL& CURL::operator= (const CURL& source)
-{
-	m_iPort        = source.m_iPort;
-	m_strHostName  = source.m_strHostName;
-	m_strDomain    = source.m_strDomain;
-	m_strShareName = source.m_strShareName;
-	m_strUserName  = source.m_strUserName;
-	m_strPassword  = source.m_strPassword;
-	m_strFileName  = source.m_strFileName;
-	m_strProtocol  = source.m_strProtocol;
-	m_strFileType  = source.m_strFileType;
-	m_strOptions   = source.m_strOptions;
+      if (iSemiColon != std::string::npos)
+      {
+        m_strDomain = strUserNamePassword.substr(0, iSemiColon);
+        strUserNamePassword.erase(0, iSemiColon + 1);
+      }
+    }
 
-	return *this;
-}
+    // username:password
+    size_t iColon = strUserNamePassword.find(':');
+    if (iColon != std::string::npos)
+    {
+      m_strUserName = strUserNamePassword.substr(0, iColon);
+      m_strPassword = strUserNamePassword.substr(iColon + 1);
+    }
+    // username
+    else
+    {
+      m_strUserName = strUserNamePassword;
+    }
 
-void CURL::SetFileName(const CStdString& strFileName)
-{
-	m_strFileName = strFileName;
+    iPos = iAlphaSign + 1;
+    iSlash = strURL.find('/', iAlphaSign);
 
-	int slash = m_strFileName.find_last_of(GetDirectorySeparator());
-	int period = m_strFileName.find_last_of('.');
+    if (iSlash >= iEnd)
+      iSlash = std::string::npos;
+  }
 
-	if(period != -1 && (slash == -1 || period > slash))
-		m_strFileType = m_strFileName.substr(period+1);
-	else
-		m_strFileType = "";
+  std::string strHostNameAndPort = strURL.substr(iPos, (iSlash == std::string::npos) ? iEnd - iPos : iSlash - iPos);
+  // check for IPv6 numerical representation inside [].
+  // if [] found, let's store string inside as hostname
+  // and remove that parsed part from strHostNameAndPort
+  size_t iBrk = strHostNameAndPort.rfind(']');
+  if (iBrk != std::string::npos && strHostNameAndPort.find('[') == 0)
+  {
+    m_strHostName = strHostNameAndPort.substr(1, iBrk-1);
+    strHostNameAndPort.erase(0, iBrk+1);
+  }
 
-	m_strFileType.Normalize();
-}
+  // detect hostname:port/ or just :port/ if previous step found [IPv6] format
+  size_t iColon = strHostNameAndPort.rfind(':');
+  if (iColon != std::string::npos && iColon == strHostNameAndPort.find(':'))
+  {
+    if (m_strHostName.empty())
+      m_strHostName = strHostNameAndPort.substr(0, iColon);
+    m_iPort = atoi(strHostNameAndPort.substr(iColon + 1).c_str());
+  }
 
-void CURL::SetHostName(const CStdString& strHostName)
-{
-	m_strHostName = strHostName;
-}
+  // if we still don't have hostname, the strHostNameAndPort substring
+  // is 'just' hostname without :port specification - so use it as is.
+  if (m_strHostName.empty())
+    m_strHostName = strHostNameAndPort;
 
-void CURL::SetUserName(const CStdString& strUserName)
-{
-	m_strUserName = strUserName;
-}
+  if (iSlash != std::string::npos)
+  {
+    iPos = iSlash + 1;
+    if (iEnd > iPos)
+      m_strFileName = strURL.substr(iPos, iEnd - iPos);
+  }
 
-void CURL::SetPassword(const CStdString& strPassword)
-{
-	m_strPassword = strPassword;
-}
-
-void CURL::SetProtocol(const CStdString& strProtocol)
-{
-	m_strProtocol = strProtocol;
-}
-
-void CURL::SetOptions(const CStdString& strOptions)
-{
-	m_strOptions.Empty();
-	if(strOptions.length() > 0)
-	if(strOptions[0] == '?' || strOptions[0] == '#' || strOptions[0] == ';' || strOptions.Find("xml") >=0)
-	{
-      m_strOptions = strOptions;
+  if (IsProtocol("musicdb") || IsProtocol("videodb") || IsProtocol("sources") || IsProtocol("mem"))
+  {
+    if (m_strHostName != "" && m_strFileName != "")
+    {
+      m_strFileName = StringUtils::Format("%s/%s", m_strHostName.c_str(), m_strFileName.c_str());
+      m_strHostName = "";
     }
     else
-      CLog::Log(LOGWARNING, __FUNCTION__" - Invalid options specified for url %s", strOptions.c_str());
+    {
+      if (!m_strHostName.empty() && strURL[iEnd-1]=='/')
+        m_strFileName = m_strHostName + "/";
+      else
+        m_strFileName = m_strHostName;
+      m_strHostName = "";
+    }
+  }
+
+  StringUtils::Replace(m_strFileName, '\\', '/');
+
+  /* update extension + sharename */
+  SetFileName(m_strFileName);
+
+  /* decode urlencoding on this stuff */
+  if(URIUtils::HasEncodedHostname(*this))
+  {
+    m_strHostName = Decode(m_strHostName);
+    SetHostName(m_strHostName);
+  }
+
+  m_strUserName = Decode(m_strUserName);
+  m_strPassword = Decode(m_strPassword);
 }
 
-void CURL::SetPort(int port)
+void CURL::SetFileName(std::string strFileName)
 {
-	m_iPort = port;
+  m_strFileName = strFileName;
+
+  size_t slash = m_strFileName.find_last_of(GetDirectorySeparator());
+  size_t period = m_strFileName.find_last_of('.');
+  if(period != std::string::npos && (slash == std::string::npos || period > slash))
+    m_strFileType = m_strFileName.substr(period+1);
+  else
+    m_strFileType = "";
+
+  slash = m_strFileName.find_first_of(GetDirectorySeparator());
+  if(slash == std::string::npos)
+    m_strShareName = m_strFileName;
+  else
+    m_strShareName = m_strFileName.substr(0, slash);
+
+  StringUtils::Trim(m_strFileType);
+  StringUtils::ToLower(m_strFileType);
 }
 
-
-bool CURL::HasPort() const
+void CURL::SetProtocol(std::string strProtocol)
 {
-	return (m_iPort != 0);
+  m_strProtocol = strProtocol;
+  StringUtils::ToLower(m_strProtocol);
 }
 
-int CURL::GetPort() const
+void CURL::SetOptions(std::string strOptions)
 {
-	return m_iPort;
+  m_strOptions.clear();
+  m_options.Clear();
+  if( strOptions.length() > 0)
+  {
+    if(strOptions[0] == '?' ||
+       strOptions[0] == '#' ||
+       strOptions[0] == ';' ||
+       strOptions.find("xml") != std::string::npos)
+    {
+      m_strOptions = strOptions;
+      m_options.AddOptions(m_strOptions);
+    }
+    else
+      CLog::Log(LOGWARNING, "%s - Invalid options specified for url %s", __FUNCTION__, strOptions.c_str());
+  }
 }
 
-const CStdString& CURL::GetHostName() const
+void CURL::SetProtocolOptions(std::string strOptions)
 {
-	return m_strHostName;
+  m_strProtocolOptions.clear();
+  m_protocolOptions.Clear();
+  if (strOptions.length() > 0)
+  {
+    if (strOptions[0] == '|')
+      m_strProtocolOptions = strOptions.substr(1);
+    else
+      m_strProtocolOptions = strOptions;
+    m_protocolOptions.AddOptions(m_strProtocolOptions);
+  }
 }
 
-const CStdString&  CURL::GetShareName() const
+std::string CURL::GetTranslatedProtocol() const
 {
-	return m_strShareName;
+  if (IsProtocol("shout")
+   || IsProtocol("dav")
+   || IsProtocol("mms")
+   || IsProtocol("rss"))
+    return "http";
+
+  if (IsProtocol("davs")
+   || IsProtocol("rsss"))
+    return "https";
+
+  return GetProtocol();
 }
 
-const CStdString& CURL::GetDomain() const
+std::string CURL::GetFileNameWithoutPath() const
 {
-	return m_strDomain;
+  // *.zip and *.rar store the actual zip/rar path in the hostname of the url
+  if ((IsProtocol("rar")  ||
+       IsProtocol("zip")  ||
+       IsProtocol("xpr")  ||
+       IsProtocol("xbt")  ||
+       IsProtocol("apk")) &&
+       m_strFileName.empty())
+    return URIUtils::GetFileName(m_strHostName);
+
+  // otherwise, we've already got the filepath, so just grab the filename portion
+  std::string file(m_strFileName);
+  URIUtils::RemoveSlashAtEnd(file);
+  return URIUtils::GetFileName(file);
 }
 
-const CStdString& CURL::GetUserName() const
+inline
+void protectIPv6(std::string &hn)
 {
-	return m_strUserName;
+  if (!hn.empty() && hn.find(':') != hn.rfind(':') && hn.find(':') != std::string::npos)
+  {
+    hn = '[' + hn + ']';
+  }
 }
 
-const CStdString& CURL::GetPassWord() const
+char CURL::GetDirectorySeparator() const
 {
-	return m_strPassword;
+#ifndef TARGET_POSIX
+  //We don't want to use IsLocal here, it can return true
+  //for network protocols that matches localhost or hostname
+  //we only ever want to use \ for win32 local filesystem
+  if ( m_strProtocol.empty() )
+    return '\\';
+  else
+#endif
+    return '/';
 }
 
-const CStdString& CURL::GetFileName() const
+std::string CURL::Get() const
 {
-	return m_strFileName;
+  if (m_strProtocol.empty())
+    return m_strFileName;
+
+  unsigned int sizeneed = m_strProtocol.length()
+                        + m_strDomain.length()
+                        + m_strUserName.length()
+                        + m_strPassword.length()
+                        + m_strHostName.length()
+                        + m_strFileName.length()
+                        + m_strOptions.length()
+                        + m_strProtocolOptions.length()
+                        + 10;
+
+  std::string strURL;
+  strURL.reserve(sizeneed);
+
+  strURL = GetWithoutOptions();
+
+  if( !m_strOptions.empty() )
+    strURL += m_strOptions;
+
+  if (!m_strProtocolOptions.empty())
+    strURL += "|"+m_strProtocolOptions;
+
+  return strURL;
 }
 
-const CStdString& CURL::GetProtocol() const
+std::string CURL::GetWithoutOptions() const
 {
-	return m_strProtocol;
+  if (m_strProtocol.empty())
+    return m_strFileName;
+
+  std::string strGet = GetWithoutFilename();
+
+  // Prevent double slash when concatenating host part and filename part
+  if (m_strFileName.size() && (m_strFileName[0] == '/' || m_strFileName[0] == '\\') && URIUtils::HasSlashAtEnd(strGet))
+    URIUtils::RemoveSlashAtEnd(strGet);
+
+  return strGet + m_strFileName;
 }
 
-const CStdString& CURL::GetFileType() const
+std::string CURL::GetWithoutUserDetails(bool redact) const
 {
-	return m_strFileType;
+  std::string strURL;
+
+  if (IsProtocol("stack"))
+  {
+    CFileItemList items;
+    XFILE::CStackDirectory dir;
+    dir.GetDirectory(*this,items);
+    std::vector<std::string> newItems;
+    for (int i=0;i<items.Size();++i)
+    {
+      CURL url(items[i]->GetPath());
+      items[i]->SetPath(url.GetWithoutUserDetails(redact));
+      newItems.push_back(items[i]->GetPath());
+    }
+    dir.ConstructStackPath(newItems, strURL);
+    return strURL;
+  }
+
+  unsigned int sizeneed = m_strProtocol.length()
+                        + m_strHostName.length()
+                        + m_strFileName.length()
+                        + m_strOptions.length()
+                        + m_strProtocolOptions.length()
+                        + 10;
+
+  if (redact && !m_strUserName.empty())
+  {
+    sizeneed += sizeof("USERNAME");
+    if (!m_strPassword.empty())
+      sizeneed += sizeof(":PASSWORD@");
+    if (!m_strDomain.empty())
+      sizeneed += sizeof("DOMAIN;");
+  }
+
+  strURL.reserve(sizeneed);
+
+  if (m_strProtocol.empty())
+    return m_strFileName;
+
+  strURL = m_strProtocol;
+  strURL += "://";
+
+  if (redact && !m_strUserName.empty())
+  {
+    if (!m_strDomain.empty())
+      strURL += "DOMAIN;";
+    strURL += "USERNAME";
+    if (!m_strPassword.empty())
+      strURL += ":PASSWORD";
+    strURL += "@";
+  }
+
+  if (!m_strHostName.empty())
+  {
+    std::string strHostName;
+
+    if (URIUtils::HasParentInHostname(*this))
+      strHostName = CURL(m_strHostName).GetWithoutUserDetails();
+    else
+      strHostName = m_strHostName;
+
+    if (URIUtils::HasEncodedHostname(*this))
+      strHostName = Encode(strHostName);
+
+    if ( HasPort() )
+    {
+      protectIPv6(strHostName);
+      strURL += strHostName + StringUtils::Format(":%i", m_iPort);
+    }
+    else
+      strURL += strHostName;
+
+    strURL += "/";
+  }
+  strURL += m_strFileName;
+
+  if( m_strOptions.length() > 0 )
+    strURL += m_strOptions;
+  if( m_strProtocolOptions.length() > 0 )
+    strURL += "|"+m_strProtocolOptions;
+
+  return strURL;
 }
 
-const CStdString& CURL::GetOptions() const
+std::string CURL::GetWithoutFilename() const
 {
-	return m_strOptions;
+  if (m_strProtocol.empty())
+    return "";
+
+  unsigned int sizeneed = m_strProtocol.length()
+                        + m_strDomain.length()
+                        + m_strUserName.length()
+                        + m_strPassword.length()
+                        + m_strHostName.length()
+                        + 10;
+
+  std::string strURL;
+  strURL.reserve(sizeneed);
+
+  strURL = m_strProtocol;
+  strURL += "://";
+
+  if (!m_strUserName.empty())
+  {
+    if (!m_strDomain.empty())
+    {
+      strURL += Encode(m_strDomain);
+      strURL += ";";
+    }
+    strURL += Encode(m_strUserName);
+    if (!m_strPassword.empty())
+    {
+      strURL += ":";
+      strURL += Encode(m_strPassword);
+    }
+    strURL += "@";
+  }
+
+  if (!m_strHostName.empty())
+  {
+    std::string hostname;
+
+    if( URIUtils::HasEncodedHostname(*this) )
+      hostname = Encode(m_strHostName);
+    else
+      hostname = m_strHostName;
+
+    if (HasPort())
+    {
+      protectIPv6(hostname);
+      strURL += hostname + StringUtils::Format(":%i", m_iPort);
+    }
+    else
+      strURL += hostname;
+
+    strURL += "/";
+  }
+
+  return strURL;
 }
 
-const CStdString CURL::GetFileNameWithoutPath() const
+std::string CURL::GetRedacted() const
 {
-	return CUtil::GetFileName(m_strFileName);
+  return GetWithoutUserDetails(true);
 }
 
-const char CURL::GetDirectorySeparator() const
+std::string CURL::GetRedacted(std::string path)
 {
-	if(IsLocal())
-		return '\\';
-	else
-		return '/';
-}
-
-CStdString CURL::Get() const
-{
-	unsigned int sizeneed = m_strProtocol.length()
-							+ m_strDomain.length()
-							+ m_strUserName.length()
-							+ m_strPassword.length()
-							+ m_strHostName.length()
-							+ m_strFileName.length()
-							+ m_strOptions.length()
-							+ m_strProtocolOptions.length()
-							+ 10;
-
-	if(m_strProtocol == "")
-		return m_strFileName;
-
-	CStdString strURL;
-	strURL.reserve(sizeneed);
-
-	strURL = GetWithoutFilename();
-	strURL += m_strFileName;
-
-	if(m_strOptions.length() > 0 )
-		strURL += m_strOptions;
-
-	if(m_strProtocolOptions.length() > 0)
-		strURL += "|"+m_strProtocolOptions;
-
-	return strURL;
-}
-
-CStdString CURL::GetWithoutUserDetails() const
-{
-	CStdString strURL;
-
-	if (m_strProtocol.Equals("stack")) // TODO
-	{
-		CFileItemList items;
-		CStdString strURL2;
-		strURL2 = Get();
-/*		XFILE::CStackDirectory dir; // TODO
-		dir.GetDirectory(strURL2,items);
-		vector<CStdString> newItems;
-		
-		for (int i = 0; i < items.Size(); ++i)
-		{
-			CURL url(items[i]->GetPath());
-			items[i]->SetPath(url.GetWithoutUserDetails());
-			newItems.push_back(items[i]->GetPath());
-		}
-		
-		dir.ConstructStackPath(newItems,strURL);
-*/		return strURL;
-	}
-
-	unsigned int sizeneed = m_strProtocol.length()
-							+ m_strDomain.length()
-							+ m_strHostName.length()
-							+ m_strFileName.length()
-							+ m_strOptions.length()
-							+ m_strProtocolOptions.length()
-							+ 10;
-
-	strURL.reserve(sizeneed);
-
-	if (m_strProtocol == "")
-		return m_strFileName;
-
-	strURL = m_strProtocol;
-	strURL += "://";
-
-	if (m_strHostName != "")
-	{
-		if (m_strProtocol.Equals("rar") || m_strProtocol.Equals("zip"))
-			strURL += CURL(m_strHostName).GetWithoutUserDetails();
-		else
-			strURL += m_strHostName;
-
-		if ( HasPort() )
-		{
-			CStdString strPort;
-			strPort.Format("%i", m_iPort);
-			strURL += ":";
-			strURL += strPort;
-		}
-		strURL += "/";
-	}
-
-	strURL += m_strFileName;
-
-	if( m_strOptions.length() > 0 )
-		strURL += m_strOptions;
-	
-	if( m_strProtocolOptions.length() > 0 )
-		strURL += "|"+m_strProtocolOptions;
-
-	return strURL;
-}
-
-void CURL::GetURL(CStdString& strURL) const
-{
-	unsigned int sizeneed = m_strProtocol.length()
-							+ m_strDomain.length()
-							+ m_strUserName.length()
-							+ m_strPassword.length()
-							+ m_strHostName.length()
-							+ m_strFileName.length()
-							+ m_strOptions.length();
-							+ 10;
-
-	if(strURL.capacity() < sizeneed)
-		strURL.reserve(sizeneed);
-
-	if(m_strProtocol == "")
-	{
-		strURL = m_strFileName;
-		return;
-	}
-
-	GetURLWithoutFilename(strURL);
-	strURL += m_strFileName;
-
-	if(m_strOptions.length() > 0)
-		strURL += m_strOptions;
-}
-
-void CURL::GetURLWithoutUserDetails(CStdString& strURL) const
-{
-	unsigned int sizeneed = m_strProtocol.length()
-							+ m_strDomain.length()
-							+ m_strHostName.length()
-							+ m_strFileName.length()
-							+ m_strOptions.length();
-							+ 10;
-
-	if(strURL.capacity() < sizeneed)
-		strURL.reserve(sizeneed);
-
-	if(m_strProtocol == "")
-	{
-		strURL = m_strFileName;
-		return;
-	}
-
-	strURL = m_strProtocol;
-	strURL += "://";
-
-	if(m_strHostName != "")
-	{
-		if(m_strProtocol.Equals("rar") || m_strProtocol.Equals("zip"))
-		{
-			CURL url2(m_strHostName);
-			CStdString strHost;
-			url2.GetURLWithoutUserDetails(strHost);
-			strURL += strHost;
-		}
-		else
-			strURL += m_strHostName;
-
-		if( HasPort())
-		{
-			CStdString strPort;
-			strPort.Format("%i", m_iPort);
-			strURL += ":";
-			strURL += strPort;
-		}
-		strURL += "/";
-	}
-	strURL += m_strFileName;
-
-	if(m_strOptions.length() > 0)
-		strURL += m_strOptions;
-}
-
-CStdString CURL::GetWithoutFilename() const
-{
-	if(m_strProtocol == "")
-		return "";
-
-	unsigned int sizeneed = m_strProtocol.length()
-						+ m_strDomain.length()
-						+ m_strUserName.length()
-						+ m_strPassword.length()
-						+ m_strHostName.length()
-						+ 10;
-
-	CStdString strURL;
-	strURL.reserve(sizeneed);
-
-	strURL = m_strProtocol;
-	strURL += "://";
-
-	if(m_strDomain != "")
-	{
-		strURL += m_strDomain;
-		strURL += ";";
-	}
-	else if(m_strUserName != "")
-	{
-		strURL += URLEncodeInline(m_strUserName);
-		if(m_strPassword != "")
-		{
-			strURL += ":";
-			strURL += URLEncodeInline(m_strPassword);
-		}
-		strURL += "@";
-	}
-	else if (m_strDomain != "")
-		strURL += "@";
-
-	if(m_strHostName != "")
-	{
-		if(m_strProtocol.Equals("rar") || m_strProtocol.Equals("zip") || m_strProtocol.Equals("musicsearch"))
-			strURL += URLEncodeInline(m_strHostName);
-		else
-			strURL += m_strHostName;
-		
-		if(HasPort())
-		{
-			CStdString strPort;
-			strPort.Format("%i", m_iPort);
-			strURL += ":";
-			strURL += strPort;
-		}
-		strURL += "/";
-	}
-	return strURL;
-}
-
-void CURL::GetURLWithoutFilename(CStdString& strURL) const
-{
-	unsigned int sizeneed = m_strProtocol.length()
-							+ m_strDomain.length()
-							+ m_strUserName.length()
-							+ m_strPassword.length()
-							+ m_strHostName.length()
-							+ 10;
-
-	if(strURL.capacity() < sizeneed)
-		strURL.reserve(sizeneed);
-
-	if(m_strProtocol == "")
-	{
-		strURL = m_strFileName.substr(0, 2); // only copy 'e:'
-		return;
-	}
-
-	strURL = m_strProtocol;
-	strURL += "://";
-
-	if(m_strDomain != "")
-	{
-		strURL += m_strDomain;
-		strURL += ";";
-	}
-
-	if(m_strUserName != "" && m_strPassword != "")
-	{
-		strURL += URLEncodeInline(m_strUserName);
-		strURL += ":";
-		strURL += URLEncodeInline(m_strPassword);
-		strURL += "@";
-	}
-	else if(m_strUserName != "")
-	{
-		strURL += URLEncodeInline(m_strUserName);
-		strURL += ":";
-		strURL += "@";
-	}
-	else if(m_strDomain != "")
-		strURL += "@";
-
-	if(m_strHostName != "")
-	{
-		if(m_strProtocol.Equals("rar") || m_strProtocol.Equals("zip"))
-			strURL += URLEncodeInline(m_strHostName);
-		else
-			strURL += m_strHostName;
-
-		if(HasPort())
-		{
-			CStdString strPort;
-			strPort.Format("%i", m_iPort);
-			strURL += ":";
-			strURL += strPort;
-		}
-		strURL += "/";
-	}
+  return CURL(path).GetRedacted();
 }
 
 bool CURL::IsLocal() const
 {
-	return m_strProtocol.IsEmpty();
+  return (m_strProtocol.empty() || IsLocalHost() || IsProtocol("win-lib"));
 }
 
-bool CURL::IsFullPath(const CStdString &url)
+bool CURL::IsLocalHost() const
 {
-	if(url.size() && url[0] == '/') return true; // - /foo/bar.ext
-	if(url.Find("://") >= 0) return true; // - foo://bar.ext
-	if(url.size() > 1 && url[1] == ':') return true; // - c:\\foo\\bar\\bar.ext
-	
-	return false;
+  return CServiceBroker::GetNetwork().IsLocalHost(m_strHostName);
 }
 
-// Modified to be more accomodating - If a non hex value follows a % take the characters directly and don't raise an error.
+bool CURL::IsFileOnly(const std::string &url)
+{
+  return url.find_first_of("/\\") == std::string::npos;
+}
+
+bool CURL::IsFullPath(const std::string &url)
+{
+  if (url.size() && url[0] == '/') return true;     //   /foo/bar.ext
+  if (url.find("://") != std::string::npos) return true;                 //   foo://bar.ext
+  if (url.size() > 1 && url[1] == ':') return true; //   c:\\foo\\bar\\bar.ext
+  if (StringUtils::StartsWith(url, "\\\\")) return true;    //   \\UNC\path\to\file
+  return false;
+}
+
+std::string CURL::Decode(const std::string& strURLData)
+//modified to be more accommodating - if a non hex value follows a % take the characters directly and don't raise an error.
 // However % characters should really be escaped like any other non safe character (www.rfc-editor.org/rfc/rfc1738.txt)
-void CURL::Decode(CStdString& strURLData)
 {
-	CStdString strResult;
+  std::string strResult;
 
-	// result will always be less than source
-	strResult.reserve( strURLData.length() );
+  /* result will always be less than source */
+  strResult.reserve( strURLData.length() );
 
-	for (unsigned int i = 0; i < strURLData.size(); ++i)
-	{
-		int kar = (unsigned char)strURLData[i];
+  const char* const iterEnd = strURLData.data() + strURLData.size();
+  for (const char* iter = strURLData.data(); iter < iterEnd; ++iter)
+  {
+    if (*iter == '+')
+      strResult += ' ';
+    else if (*iter == '%')
+    {
+      if (std::distance(iter, iterEnd) >= 3)
+      {
+        unsigned int dec_num = 0;
+        int parsed = sscanf(iter + 1, "%2x", &dec_num);
+        if (parsed != 1 || dec_num > 255)
+          strResult += *iter;
+        else
+        {
+          strResult += (char)dec_num;
+          iter += 2;
+        }
+      }
+      else
+        strResult += *iter;
+    }
+    else
+      strResult += *iter;
+  }
 
-		if (kar == '+') strResult += ' ';
-		else if (kar == '%')
-		{
-			if (i < strURLData.size() - 2)
-			{
-				CStdString strTmp;
-				strTmp.assign(strURLData.substr(i + 1, 2));
-				int dec_num=-1;
-				sscanf(strTmp,"%x",(unsigned int *)&dec_num);
-				
-				if (dec_num<0 || dec_num>255)
-					strResult += kar;
-				else
-				{
-					strResult += (char)dec_num;
-					i += 2;
-				}
-			}
-			else
-				strResult += kar;
-		}
-		else strResult += kar;
-	}
-	strURLData = strResult;
+  return strResult;
 }
 
-void CURL::Encode(CStdString& strURLData)
+std::string CURL::Encode(const std::string& strURLData)
 {
-	CStdString strResult;
+  std::string strResult;
 
-	// Wonder what a good value is here is, depends on how often it occurs
-	strResult.reserve( strURLData.length() * 2 );
+  /* wonder what a good value is here is, depends on how often it occurs */
+  strResult.reserve( strURLData.length() * 2 );
 
-	for (int i = 0; i < (int)strURLData.size(); ++i)
-	{
-		int kar = (unsigned char)strURLData[i];
+  for (size_t i = 0; i < strURLData.size(); ++i)
+  {
+    const char kar = strURLData[i];
 
-		//if (kar == ' ') strResult += '+';
-		if (isalnum(kar)) strResult
-			+= kar;
-		else
-		{
-			CStdString strTmp;
-			strTmp.Format("%%%02.2x", kar);
-			strResult += strTmp;
-		}
-	}
-	strURLData = strResult;
+    // Don't URL encode "-_.!()" according to RFC1738
+    //! @todo Update it to "-_.~" after Gotham according to RFC3986
+    if (StringUtils::isasciialphanum(kar) || kar == '-' || kar == '.' || kar == '_' || kar == '!' || kar == '(' || kar == ')')
+      strResult.push_back(kar);
+    else
+      strResult += StringUtils::Format("%%%2.2x",
+                     (unsigned int)((unsigned char)kar));
+  }
+
+  return strResult;
+}
+
+bool CURL::IsProtocolEqual(const std::string &protocol, const char *type)
+{
+  /*
+   NOTE: We're currently using == here as m_strProtocol is assigned as lower-case in SetProtocol(),
+   and we've assumed all other callers are calling with protocol lower-case otherwise.
+   We possibly shouldn't do this (as CURL(foo).Get() != foo, though there are other reasons for this as well)
+   but it handles the requirements of RFC-1738 which allows the scheme to be case-insensitive.
+   */
+  if (type)
+    return protocol == type;
+  return false;
+}
+
+void CURL::GetOptions(std::map<std::string, std::string> &options) const
+{
+  CUrlOptions::UrlOptions optionsMap = m_options.GetOptions();
+  for (CUrlOptions::UrlOptions::const_iterator option = optionsMap.begin();
+       option != optionsMap.end(); ++option)
+    options[option->first] = option->second.asString();
+}
+
+bool CURL::HasOption(const std::string &key) const
+{
+  return m_options.HasOption(key);
+}
+
+bool CURL::GetOption(const std::string &key, std::string &value) const
+{
+  CVariant valueObj;
+  if (!m_options.GetOption(key, valueObj))
+    return false;
+
+  value = valueObj.asString();
+  return true;
+}
+
+std::string CURL::GetOption(const std::string &key) const
+{
+  std::string value;
+  if (!GetOption(key, value))
+    return "";
+
+  return value;
+}
+
+void CURL::SetOption(const std::string &key, const std::string &value)
+{
+  m_options.AddOption(key, value);
+  SetOptions(m_options.GetOptionsString(true));
+}
+
+void CURL::RemoveOption(const std::string &key)
+{
+  m_options.RemoveOption(key);
+  SetOptions(m_options.GetOptionsString(true));
+}
+
+void CURL::GetProtocolOptions(std::map<std::string, std::string> &options) const
+{
+  CUrlOptions::UrlOptions optionsMap = m_protocolOptions.GetOptions();
+  for (CUrlOptions::UrlOptions::const_iterator option = optionsMap.begin();
+       option != optionsMap.end(); ++option)
+    options[option->first] = option->second.asString();
+}
+
+bool CURL::HasProtocolOption(const std::string &key) const
+{
+  return m_protocolOptions.HasOption(key);
+}
+
+bool CURL::GetProtocolOption(const std::string &key, std::string &value) const
+{
+  CVariant valueObj;
+  if (!m_protocolOptions.GetOption(key, valueObj))
+    return false;
+
+  value = valueObj.asString();
+  return true;
+}
+
+std::string CURL::GetProtocolOption(const std::string &key) const
+{
+  std::string value;
+  if (!GetProtocolOption(key, value))
+    return "";
+
+  return value;
+}
+
+void CURL::SetProtocolOption(const std::string &key, const std::string &value)
+{
+  m_protocolOptions.AddOption(key, value);
+  m_strProtocolOptions = m_protocolOptions.GetOptionsString(false);
+}
+
+void CURL::RemoveProtocolOption(const std::string &key)
+{
+  m_protocolOptions.RemoveOption(key);
+  m_strProtocolOptions = m_protocolOptions.GetOptionsString(false);
 }

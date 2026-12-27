@@ -1,118 +1,141 @@
-#ifndef GUILIB_TEXTUREMANAGER_H
-#define GUILIB_TEXTUREMANAGER_H
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-#include "utils\Stdafx.h"
-#include "utils\stdstring.h"
+#pragma once
+
+#include "system.h" // <xtl.h>
+#include "GUIComponent.h"
 #include "TextureBundle.h"
-#include <vector>
+#include "threads/CriticalSection.h"
+
+#include <cstddef>
+#include <stdint.h>
 #include <list>
+#include <boost/shared_ptr.hpp>
+#include <string>
+#include <utility>
+#include <vector>
 
-using namespace std;
+class CTexture;
 
-class CTexture
+/************************************************************************/
+/*                                                                      */
+/************************************************************************/
+class CTextureArray
 {
 public:
-  CTexture()
-  {
-    Reset();
-  };
-  void Reset()
-  {
-    m_textures.clear();
-    m_delays.clear();
-//    m_palette = NULL;
-    m_width = 0;
-    m_height = 0;
-    m_loops = 0;
-    m_texWidth = 0;
-    m_texHeight = 0;
-    m_texCoordsArePixels = false;
-    m_packed = false;
-  };
-  CTexture(int width, int height, int loops,/* LPDIRECT3DPALETTE9 palette = NULL,*/ bool packed = false, bool texCoordsArePixels = false);
-  void Add(LPDIRECT3DTEXTURE9 texture, int delay);
-  void Set(LPDIRECT3DTEXTURE9 texture, int width, int height);
+  CTextureArray(int width, int height, int loops, bool texCoordsArePixels = false);
+  CTextureArray();
+
+  virtual ~CTextureArray();
+
+  void Reset();
+
+  void Add(boost::shared_ptr<CTexture> texture, int delay);
+  void Set(boost::shared_ptr<CTexture> texture, int width, int height);
   void Free();
   unsigned int size() const;
 
-  std::vector<LPDIRECT3DTEXTURE9> m_textures;
-//  LPDIRECT3DPALETTE9 m_palette;
+  std::vector<boost::shared_ptr<CTexture> > m_textures;
   std::vector<int> m_delays;
   int m_width;
   int m_height;
+  int m_orientation;
   int m_loops;
   int m_texWidth;
   int m_texHeight;
   bool m_texCoordsArePixels;
-  bool m_packed;
 };
 
+/*!
+ \ingroup textures
+ \brief
+ */
+/************************************************************************/
+/*                                                                      */
+/************************************************************************/
 class CTextureMap
 {
 public:
   CTextureMap();
+  CTextureMap(const std::string& textureName, int width, int height, int loops);
   virtual ~CTextureMap();
 
-  CTextureMap(const CStdString& textureName, int width, int height, int loops/*, LPDIRECT3DPALETTE9 palette*/, bool packed);
-  void Add(LPDIRECT3DTEXTURE9 pTexture, int delay);
+  void Add(boost::movelib::unique_ptr<CTexture> texture, int delay);
   bool Release();
 
-  const CStdString& GetName() const;
-  const CTexture &GetTexture();
+  const std::string& GetName() const;
+  const CTextureArray& GetTexture();
   void Dump() const;
-  unsigned int GetMemoryUsage() const;
+  uint32_t GetMemoryUsage() const;
   void Flush();
   bool IsEmpty() const;
+  void SetHeight(int height);
+  void SetWidth(int height);
 protected:
   void FreeTexture();
 
-  CStdString m_textureName;
-  CTexture m_texture;
+  CTextureArray m_texture;
+  std::string m_textureName;
   unsigned int m_referenceCount;
-  unsigned int m_memUsage;
+  uint32_t m_memUsage;
 };
 
+/*!
+ \ingroup textures
+ \brief
+ */
+/************************************************************************/
+/*                                                                      */
+/************************************************************************/
 class CGUITextureManager
 {
 public:
-	CGUITextureManager(void);
-	virtual ~CGUITextureManager(void);
+  CGUITextureManager(void);
+  virtual ~CGUITextureManager(void);
 
-	void StartPreLoad();
-	void PreLoad(const CStdString& strTextureName);
-	void EndPreLoad();
-	void FlushPreLoad();
-	bool HasTexture(const CStdString &textureName, CStdString *path = NULL, int *bundle = NULL, int *size = NULL);
-	bool CanLoad(const CStdString &texturePath) const;     // Returns true if the texture manager can load this texture
-	int Load(const CStdString& strTextureName, bool checkBundleOnly = false);
-	const CTexture &GetTexture(const CStdString& strTextureName);
-	void ReleaseTexture(const CStdString& strTextureName);
-	void Cleanup();
-	void Dump() const;
-	unsigned int GetMemoryUsage() const;
-	void Flush();
-	CStdString GetTexturePath(const CStdString& textureName, bool directory = false);
-	void GetBundledTexturesFromPath(const CStdString& path, std::vector<CStdString>& items);
+#ifdef HAS_XBOX_D3D
+  void StartPreLoad();
+  void PreLoad(const std::string& strTextureName);
+  void EndPreLoad();
+  void FlushPreLoad();
+#endif
+  bool HasTexture(const std::string &textureName, std::string *path = NULL, int *bundle = NULL, int *size = NULL);
+  static bool CanLoad(const std::string &texturePath); ///< Returns true if the texture manager can load this texture
+  const CTextureArray& Load(const std::string& strTextureName, bool checkBundleOnly = false);
+  void ReleaseTexture(const std::string& strTextureName, bool immediately = false);
+  void Cleanup();
+  void Dump() const;
+  uint32_t GetMemoryUsage() const;
+  void Flush();
+  std::string GetTexturePath(const std::string& textureName, bool directory = false);
+  std::vector<std::string> GetBundledTexturesFromPath(const std::string& texturePath);
 
-	void AddTexturePath(const CStdString &texturePath);    // Add a new path to the paths to check when loading media
-	void SetTexturePath(const CStdString &texturePath);    // Set a single path as the path to check when loading media (clear then add)
-	void RemoveTexturePath(const CStdString &texturePath); // Remove a path from the paths to check when loading media
-	void OpenBundles();
-	void LoadAllBundleTextures();
+  void AddTexturePath(const std::string &texturePath);    ///< Add a new path to the paths to check when loading media
+  void SetTexturePath(const std::string &texturePath);    ///< Set a single path as the path to check when loading media (clear then add)
+  void RemoveTexturePath(const std::string &texturePath); ///< Remove a path from the paths to check when loading media
 
+  void FreeUnusedTextures(unsigned int timeDelay = 0); ///< Free textures (called from app thread only)
+  void ReleaseHwTexture(unsigned int texture);
 protected:
-	CStdString m_strMediaDir;
+  std::vector<CTextureMap*> m_vecTextures;
+  std::list<std::pair<CTextureMap*, unsigned int> >
+      m_unusedTextures;
+  std::vector<unsigned int> m_unusedHwTextures;
+  typedef std::vector<CTextureMap*>::iterator ivecTextures;
+  // we have 2 texture bundles (one for the base textures, one for the theme)
+  CTextureBundle m_TexBundle[2];
+#ifdef HAS_XBOX_D3D
+  std::list<std::string> m_PreLoadNames[2];
+  std::list<std::string>::iterator m_iNextPreload[2];
+#endif
 
-	vector<CTextureMap*> m_vecTextures;
-	typedef   vector<CTextureMap*>::iterator ivecTextures;
-
-	std::list<CStdString> m_PreLoadNames[2];
-	std::list<CStdString>::iterator m_iNextPreload[2];
-	std::vector<CStdString> m_texturePaths;
-
-	CTextureBundle m_TexBundle[2]; // [0] = skin bundle, [1] = theme bundle
+  std::vector<std::string> m_texturePaths;
+  CCriticalSection m_section;
 };
 
-extern CGUITextureManager g_TextureManager;
-
-#endif //GUILIB_TEXTUREMANAGER_H

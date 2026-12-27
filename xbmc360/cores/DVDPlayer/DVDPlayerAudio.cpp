@@ -1,11 +1,13 @@
 #include "utils\Log.h"
-#include "GUISettings.h"
 #include "DVDPlayerAudio.h"
 #include "DVDPlayer.h"
 #include "DVDCodecs\DVDFactoryCodec.h"
 #include "DVDPerformanceCounter.h"
 #include "utils\TimeUtils.h"
 #include "utils\MathUtils.h"
+#include "ServiceBroker.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
 #include <sstream>
 #include <iomanip>
 
@@ -64,7 +66,7 @@ public:
 };
 
 CDVDPlayerAudio::CDVDPlayerAudio(CDVDClock* pClock, CDVDMessageQueue& parent)
-: CThread()
+: CThread("CDVDPlayerAudio")
 , m_messageQueue("audio")
 , m_messageParent(parent)
 , m_dvdAudio((bool&)m_bStop)
@@ -86,8 +88,8 @@ CDVDPlayerAudio::CDVDPlayerAudio(CDVDClock* pClock, CDVDMessageQueue& parent)
 	m_freq = CurrentHostFrequency();
 
 	m_decode.msg = NULL;
-	m_messageQueue.SetMaxDataSize(g_guiSettings.GetInt("dvdplayercache.audio") * 1024);
-	m_messageQueue.SetMaxTimeSize(g_guiSettings.GetInt("dvdplayercache.audiotime"));
+	m_messageQueue.SetMaxDataSize(CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("dvdplayercache.audio") * 1024);
+	m_messageQueue.SetMaxTimeSize(CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt("dvdplayercache.audiotime"));
 	g_dvdPerformanceCounter.EnableAudioQueue(&m_messageQueue);
 }
 
@@ -101,7 +103,7 @@ bool CDVDPlayerAudio::OpenStream( CDVDStreamInfo &hints )
 {
 	bool passthrough = false; //(g_guiSettings.GetInt("audiooutput.mode") == AUDIO_DIGITAL); // TODO BRENT
 
-	CLog::Log(LOGNOTICE, "Finding audio codec for: %i", hints.codec);
+	CLog::Log(LOGINFO, "Finding audio codec for: %i", hints.codec);
 	CDVDAudioCodec* codec = CDVDFactoryCodec::CreateAudioCodec(hints/*, passthrough*/); // TODO BRENT
 
 	if( !codec )
@@ -116,7 +118,7 @@ bool CDVDPlayerAudio::OpenStream( CDVDStreamInfo &hints )
 	{
 		OpenStream(hints, codec);
 		m_messageQueue.Init();
-		CLog::Log(LOGNOTICE, "Creating audio thread");
+		CLog::Log(LOGINFO, "Creating audio thread");
 		Create();
 	}
 	return true;
@@ -155,13 +157,13 @@ void CDVDPlayerAudio::CloseStream(bool bWaitForBuffers)
 	// Send abort message to the audio queue
 	m_messageQueue.Abort();
 
-	CLog::Log(LOGNOTICE, "Waiting for audio thread to exit");
+	CLog::Log(LOGINFO, "Waiting for audio thread to exit");
 
 	// Shut down the adio_decode thread and wait for it
 	StopThread(); // Will set this->m_bStop to true
 
 	// Destroy audio device
-	CLog::Log(LOGNOTICE, "Closing audio device");
+	CLog::Log(LOGINFO, "Closing audio device");
 	if(bWaitForBuffers && m_speed > 0)
 	{
 		m_bStop = false;
@@ -174,7 +176,7 @@ void CDVDPlayerAudio::CloseStream(bool bWaitForBuffers)
 	// Uninit queue
 	m_messageQueue.End();
 
-	CLog::Log(LOGNOTICE, "Deleting audio codec");
+	CLog::Log(LOGINFO, "Deleting audio codec");
 
 	if(m_pAudioCodec)
 	{
@@ -420,7 +422,6 @@ int CDVDPlayerAudio::DecodeFrame(DVDAudioFrame &audioframe, bool bDropPacket)
 
 void CDVDPlayerAudio::OnStartup()
 {
-	CThread::SetName("CDVDPlayerAudio");
 
 	m_decode.msg = NULL;
 	m_decode.Release();
@@ -430,7 +431,7 @@ void CDVDPlayerAudio::OnStartup()
 
 void CDVDPlayerAudio::Process()
 {
-	CLog::Log(LOGNOTICE, "running thread: CDVDPlayerAudio::Process()");
+	CLog::Log(LOGINFO, "running thread: CDVDPlayerAudio::Process()");
 
 	int result;
 	bool packetadded(false);
@@ -609,7 +610,7 @@ void CDVDPlayerAudio::OnExit()
 {
 	g_dvdPerformanceCounter.DisableAudioDecodePerformance();
 
-	CLog::Log(LOGNOTICE, "thread end: CDVDPlayerAudio::OnExit()");
+	CLog::Log(LOGINFO, "thread end: CDVDPlayerAudio::OnExit()");
 }
 
 void CDVDPlayerAudio::SetSpeed(int speed)

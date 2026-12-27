@@ -1,15 +1,30 @@
-#ifndef H_IWINDOWMANAGERCALLBACK
-#define H_IWINDOWMANAGERCALLBACK
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
+#pragma once
+
+/*!
+\file IWindowManagerCallback.h
+\brief
+*/
+
+/*!
+ \ingroup winman
+ \brief
+ */
 class IWindowManagerCallback
 {
 public:
-	IWindowManagerCallback(void){};
-	virtual ~IWindowManagerCallback(void){};
+  IWindowManagerCallback(void);
+  virtual ~IWindowManagerCallback(void);
 
-	virtual void FrameMove() = 0;	
-	virtual void Render() = 0;
-	virtual void Process() = 0;
+  virtual void FrameMove(bool processEvents, bool processGUI = true) = 0;
+  virtual void Render() = 0;
+  virtual void Process() = 0;
+  virtual bool GetRenderGUI() const { return false; }
 };
-
-#endif //H_IWINDOWMANAGERCALLBACK

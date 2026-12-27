@@ -1,341 +1,354 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-#include "include.h"
 #include "GUIScrollBarControl.h"
+
+#include "GUIMessage.h"
+#include "input/actions/Action.h"
+#include "input/actions/ActionIDs.h"
+#include "utils/StringUtils.h"
+
+using namespace KODI;
 
 #define MIN_NIB_SIZE 4.0f
 
-CGUIScrollBar::CGUIScrollBar(int parentID, int controlID, float posX, float posY, float width, float height, const CTextureInfo& backGroundTexture, const CTextureInfo& barTexture, const CTextureInfo& barTextureFocus, const CTextureInfo& nibTexture, const CTextureInfo& nibTextureFocus, ORIENTATION orientation, bool showOnePage)
-	: CGUIControl(parentID, controlID, posX, posY, width, height)
-    , m_guiBackground(posX, posY, width, height, backGroundTexture)
-    , m_guiBarNoFocus(posX, posY, width, height, barTexture)
-    , m_guiBarFocus(posX, posY, width, height, barTextureFocus)
-    , m_guiNibNoFocus(posX, posY, width, height, nibTexture)
-    , m_guiNibFocus(posX, posY, width, height, nibTextureFocus)
+GUIScrollBarControl::GUIScrollBarControl(int parentID,
+                                         int controlID,
+                                         float posX,
+                                         float posY,
+                                         float width,
+                                         float height,
+                                         const CTextureInfo& backGroundTexture,
+                                         const CTextureInfo& barTexture,
+                                         const CTextureInfo& barTextureFocus,
+                                         const CTextureInfo& nibTexture,
+                                         const CTextureInfo& nibTextureFocus,
+                                         ORIENTATION orientation,
+                                         bool showOnePage)
+  : CGUIControl(parentID, controlID, posX, posY, width, height),
+    m_guiBackground(CGUITexture::CreateTexture(posX, posY, width, height, backGroundTexture)),
+    m_guiBarNoFocus(CGUITexture::CreateTexture(posX, posY, width, height, barTexture)),
+    m_guiBarFocus(CGUITexture::CreateTexture(posX, posY, width, height, barTextureFocus)),
+    m_guiNibNoFocus(CGUITexture::CreateTexture(posX, posY, width, height, nibTexture)),
+    m_guiNibFocus(CGUITexture::CreateTexture(posX, posY, width, height, nibTextureFocus))
 {
-	m_guiNibNoFocus.SetAspectRatio(CAspectRatio::AR_CENTER);
-	m_guiNibFocus.SetAspectRatio(CAspectRatio::AR_CENTER);
-	m_numItems = 100;
-	m_offset = 0;
-	m_pageSize = 10;
-	ControlType = GUICONTROL_SCROLLBAR;
-	m_orientation = orientation;
-	m_showOnePage = showOnePage;
+  m_guiNibNoFocus->SetAspectRatio(CAspectRatio::AR_CENTER);
+  m_guiNibFocus->SetAspectRatio(CAspectRatio::AR_CENTER);
+  m_numItems = 100;
+  m_offset = 0;
+  m_pageSize = 10;
+  ControlType = GUICONTROL_SCROLLBAR;
+  m_orientation = orientation;
+  m_showOnePage = showOnePage;
 }
 
-CGUIScrollBar::~CGUIScrollBar(void)
+GUIScrollBarControl::GUIScrollBarControl(const GUIScrollBarControl& control)
+  : CGUIControl(control),
+    m_guiBackground(control.m_guiBackground->Clone()),
+    m_guiBarNoFocus(control.m_guiBarNoFocus->Clone()),
+    m_guiBarFocus(control.m_guiBarFocus->Clone()),
+    m_guiNibNoFocus(control.m_guiNibNoFocus->Clone()),
+    m_guiNibFocus(control.m_guiNibFocus->Clone()),
+    m_numItems(control.m_numItems),
+    m_pageSize(control.m_pageSize),
+    m_offset(control.m_offset),
+    m_showOnePage(control.m_showOnePage),
+    m_orientation(control.m_orientation)
 {
 }
 
-void CGUIScrollBar::Render()
+void GUIScrollBarControl::Process(unsigned int currentTime, CDirtyRegionList &dirtyregions)
 {
-	if (m_bInvalidated)
-		UpdateBarSize();
+  bool changed = false;
 
-	m_guiBackground.Render();
+  if (m_bInvalidated)
+    changed |= UpdateBarSize();
 
-	if (m_bHasFocus)
-	{
-		m_guiBarFocus.Render();
-//		m_guiNibFocus.Render(); // FIXME: We have a nib already, why needed?
-	}
-	else
-	{
-		m_guiBarNoFocus.Render();
-//		m_guiNibNoFocus.Render(); // FIXME
-	}
+  changed |= m_guiBackground->Process(currentTime);
+  changed |= m_guiBarNoFocus->Process(currentTime);
+  changed |= m_guiBarFocus->Process(currentTime);
+  changed |= m_guiNibNoFocus->Process(currentTime);
+  changed |= m_guiNibFocus->Process(currentTime);
 
-	CGUIControl::Render();
+  if (changed)
+    MarkDirtyRegion();
+
+  CGUIControl::Process(currentTime, dirtyregions);
 }
 
-bool CGUIScrollBar::OnMessage(CGUIMessage& message)
+void GUIScrollBarControl::Render()
 {
-	switch (message.GetMessage())
-	{
-		case GUI_MSG_ITEM_SELECT:
-			SetValue(message.GetParam1());
-			return true;
-		case GUI_MSG_LABEL_RESET:
-			SetRange(message.GetParam1(), message.GetParam2());
-			return true;
-		case GUI_MSG_PAGE_UP:
-			Move(-1);
-			return true;
-		case GUI_MSG_PAGE_DOWN:
-			Move(1);
-		return true;
-	}
-	return CGUIControl::OnMessage(message);
+  m_guiBackground->Render();
+  if (m_bHasFocus)
+  {
+    m_guiBarFocus->Render();
+    m_guiNibFocus->Render();
+  }
+  else
+  {
+    m_guiBarNoFocus->Render();
+    m_guiNibNoFocus->Render();
+  }
+
+  CGUIControl::Render();
 }
 
-bool CGUIScrollBar::OnAction(const CAction &action)
+bool GUIScrollBarControl::OnMessage(CGUIMessage& message)
 {
-	switch ( action.GetID() )
-	{
-		case ACTION_MOVE_LEFT:
-			if (m_orientation == HORIZONTAL)
-			{
-				Move( -1);
-				return true;
-			}
-			break;
-
-		case ACTION_MOVE_RIGHT:
-			if (m_orientation == HORIZONTAL)
-			{
-				Move(1);
-				return true;
-			}
-			break;
-		case ACTION_MOVE_UP:
-			if (m_orientation == VERTICAL)
-			{
-				Move(-1);
-				return true;
-			}
-			break;
-
-		case ACTION_MOVE_DOWN:
-			if (m_orientation == VERTICAL)
-			{
-				Move(1);
-				return true;
-			}
-			break;
-	}
-	return CGUIControl::OnAction(action);
+  switch (message.GetMessage())
+  {
+  case GUI_MSG_ITEM_SELECT:
+    SetValue(message.GetParam1());
+    return true;
+  case GUI_MSG_LABEL_RESET:
+    SetRange(message.GetParam1(), message.GetParam2());
+    return true;
+  case GUI_MSG_PAGE_UP:
+    Move(-1);
+    return true;
+  case GUI_MSG_PAGE_DOWN:
+    Move(1);
+    return true;
+  }
+  return CGUIControl::OnMessage(message);
 }
 
-void CGUIScrollBar::Move(int numSteps)
+bool GUIScrollBarControl::OnAction(const CAction &action)
 {
-	m_offset += numSteps * m_pageSize;
-	
-	if (m_offset > m_numItems - m_pageSize) m_offset = m_numItems - m_pageSize;
-	if (m_offset < 0) m_offset = 0;
+  switch ( action.GetID() )
+  {
+  case ACTION_MOVE_LEFT:
+    if (m_orientation == HORIZONTAL)
+    {
+      if(Move( -1))
+        return true;
+    }
+    break;
 
-	CGUIMessage message(GUI_MSG_NOTIFY_ALL, GetParentID(), GetID(), GUI_MSG_PAGE_CHANGE, m_offset);
-	SendWindowMessage(message);
-	SetInvalid();
+  case ACTION_MOVE_RIGHT:
+    if (m_orientation == HORIZONTAL)
+    {
+      if(Move(1))
+        return true;
+    }
+    break;
+  case ACTION_MOVE_UP:
+    if (m_orientation == VERTICAL)
+    {
+      if(Move(-1))
+        return true;
+    }
+    break;
+
+  case ACTION_MOVE_DOWN:
+    if (m_orientation == VERTICAL)
+    {
+      if(Move(1))
+        return true;
+    }
+    break;
+  }
+  return CGUIControl::OnAction(action);
 }
 
-void CGUIScrollBar::SetRange(int pageSize, int numItems)
+bool GUIScrollBarControl::Move(int numSteps)
 {
-	m_pageSize = pageSize;
-	m_numItems = numItems;
-	m_offset = 0;
-	SetInvalid();
+  if (numSteps < 0 && m_offset == 0) // we are at the beginning - can't scroll up/left anymore
+    return false;
+  if (numSteps > 0 && m_offset == std::max(m_numItems - m_pageSize, 0)) // we are at the end - we can't scroll down/right anymore
+    return false;
+
+  m_offset += numSteps * m_pageSize;
+  if (m_offset > m_numItems - m_pageSize) m_offset = m_numItems - m_pageSize;
+  if (m_offset < 0) m_offset = 0;
+  CGUIMessage message(GUI_MSG_NOTIFY_ALL, GetParentID(), GetID(), GUI_MSG_PAGE_CHANGE, m_offset);
+  SendWindowMessage(message);
+  SetInvalid();
+  return true;
 }
 
-void CGUIScrollBar::SetValue(int value)
+void GUIScrollBarControl::SetRange(int pageSize, int numItems)
 {
-	m_offset = value;
-	SetInvalid();
+  if (m_pageSize != pageSize || m_numItems != numItems)
+  {
+    m_pageSize = pageSize;
+    m_numItems = numItems;
+    m_offset = 0;
+    SetInvalid();
+  }
 }
 
-void CGUIScrollBar::FreeResources(bool immediately)
+void GUIScrollBarControl::SetValue(int value)
 {
-	CGUIControl::FreeResources(immediately);
-
-	m_guiBackground.FreeResources(immediately);
-	m_guiBarNoFocus.FreeResources(immediately);
-	m_guiBarFocus.FreeResources(immediately);
-	m_guiNibNoFocus.FreeResources(immediately);
-	m_guiNibFocus.FreeResources(immediately);
+  if (m_offset != value)
+  {
+    m_offset = value;
+    SetInvalid();
+  }
 }
 
-void CGUIScrollBar::DynamicResourceAlloc(bool bOnOff)
+void GUIScrollBarControl::FreeResources(bool immediately)
 {
-	CGUIControl::DynamicResourceAlloc(bOnOff);
-
-	m_guiBackground.DynamicResourceAlloc(bOnOff);
-	m_guiBarNoFocus.DynamicResourceAlloc(bOnOff);
-	m_guiBarFocus.DynamicResourceAlloc(bOnOff);
-	m_guiNibNoFocus.DynamicResourceAlloc(bOnOff);
-	m_guiNibFocus.DynamicResourceAlloc(bOnOff);
+  CGUIControl::FreeResources(immediately);
+  m_guiBackground->FreeResources(immediately);
+  m_guiBarNoFocus->FreeResources(immediately);
+  m_guiBarFocus->FreeResources(immediately);
+  m_guiNibNoFocus->FreeResources(immediately);
+  m_guiNibFocus->FreeResources(immediately);
 }
 
-void CGUIScrollBar::PreAllocResources()
+void GUIScrollBarControl::DynamicResourceAlloc(bool bOnOff)
 {
-	CGUIControl::PreAllocResources();
-
-	m_guiBackground.PreAllocResources();
-	m_guiBarNoFocus.PreAllocResources();
-	m_guiBarFocus.PreAllocResources();
-	m_guiNibNoFocus.PreAllocResources();
-	m_guiNibFocus.PreAllocResources();
+  CGUIControl::DynamicResourceAlloc(bOnOff);
+  m_guiBackground->DynamicResourceAlloc(bOnOff);
+  m_guiBarNoFocus->DynamicResourceAlloc(bOnOff);
+  m_guiBarFocus->DynamicResourceAlloc(bOnOff);
+  m_guiNibNoFocus->DynamicResourceAlloc(bOnOff);
+  m_guiNibFocus->DynamicResourceAlloc(bOnOff);
 }
 
-void CGUIScrollBar::AllocResources()
+#ifdef HAS_XBOX_D3D
+void GUIScrollBarControl::PreAllocResources()
 {
-	CGUIControl::AllocResources();
-
-	m_guiBackground.AllocResources();
-	m_guiBarNoFocus.AllocResources();
-	m_guiBarFocus.AllocResources();
-	m_guiNibNoFocus.AllocResources();
-	m_guiNibFocus.AllocResources();
-}
-
-void CGUIScrollBar::UpdateBarSize()
-{
-	// Scale our textures to suit
-	if (m_orientation == VERTICAL)
-	{
-		// Calculate the height to display the nib at
-		float percent = (m_numItems == 0) ? 0 : (float)m_pageSize / m_numItems;
-		float nibSize = GetHeight() * percent;
-		if (nibSize < m_guiNibFocus.GetTextureHeight() + 2 * MIN_NIB_SIZE) nibSize = m_guiNibFocus.GetTextureHeight() + 2 * MIN_NIB_SIZE;
-		if (nibSize > GetHeight()) nibSize = GetHeight();
-
-		m_guiBarNoFocus.SetHeight(nibSize);
-		m_guiBarFocus.SetHeight(nibSize);
-		m_guiNibNoFocus.SetHeight(nibSize);
-		m_guiNibFocus.SetHeight(nibSize);
-		
-		// nibSize may be altered by the border size of the nib (and bar).
-		nibSize = max(m_guiBarFocus.GetHeight(), m_guiNibFocus.GetHeight());
-
-		// and the position
-		percent = (m_numItems == m_pageSize) ? 0 : (float)m_offset / (m_numItems - m_pageSize);
-		float nibPos = (GetHeight() - nibSize) * percent;
-		if (nibPos < 0) nibPos = 0;
-		if (nibPos > GetHeight() - nibSize) nibPos = GetHeight() - nibSize;
-		m_guiBarNoFocus.SetPosition(GetXPosition(), GetYPosition() + nibPos);
-		m_guiBarFocus.SetPosition(GetXPosition(), GetYPosition() + nibPos);
-		m_guiNibNoFocus.SetPosition(GetXPosition(), GetYPosition() + nibPos);
-		m_guiNibFocus.SetPosition(GetXPosition(), GetYPosition() + nibPos);
-	}
-	else
-	{
-		// Calculate the height to display the nib at
-		float percent = (m_numItems == 0) ? 0 : (float)m_pageSize / m_numItems;
-		float nibSize = GetWidth() * percent + 0.5f;
-		if (nibSize < m_guiNibFocus.GetTextureWidth() + 2 * MIN_NIB_SIZE) nibSize = m_guiNibFocus.GetTextureWidth() + 2 * MIN_NIB_SIZE;
-		if (nibSize > GetWidth()) nibSize = GetWidth();
-
-		m_guiBarNoFocus.SetWidth(nibSize);
-		m_guiBarFocus.SetWidth(nibSize);
-		m_guiNibNoFocus.SetWidth(nibSize);
-		m_guiNibFocus.SetWidth(nibSize);
-
-		// and the position
-		percent = (m_numItems == m_pageSize) ? 0 : (float)m_offset / (m_numItems - m_pageSize);
-		float nibPos = (GetWidth() - nibSize) * percent;
-		if (nibPos < 0) nibPos = 0;
-		if (nibPos > GetWidth() - nibSize) nibPos = GetWidth() - nibSize;
-		m_guiBarNoFocus.SetPosition(GetXPosition() + nibPos, GetYPosition());
-		m_guiBarFocus.SetPosition(GetXPosition() + nibPos, GetYPosition());
-		m_guiNibNoFocus.SetPosition(GetXPosition() + nibPos, GetYPosition());
-		m_guiNibFocus.SetPosition(GetXPosition() + nibPos, GetYPosition());
-	}
-}
-
-bool CGUIScrollBar::HitTest(const CPoint &point) const
-{
-	if (m_guiBackground.HitTest(point)) return true;
-	if (m_guiBarNoFocus.HitTest(point)) return true;
-
-	return false;
-}
-
-void CGUIScrollBar::SetFromPosition(const CPoint &point)
-{
-	float fPercent;
-	
-	if (m_orientation == VERTICAL)
-		fPercent = (point.y - m_guiBackground.GetYPosition() - 0.5f*m_guiBarFocus.GetHeight()) / m_guiBackground.GetHeight();
-	else
-		fPercent = (point.x - m_guiBackground.GetXPosition() - 0.5f*m_guiBarFocus.GetWidth()) / m_guiBackground.GetWidth();
-
-	if (fPercent < 0) fPercent = 0;
-	if (fPercent > 1) fPercent = 1;
-
-	m_offset = (int)(floor(fPercent * m_numItems + 0.5f));
-	CGUIMessage message(GUI_MSG_NOTIFY_ALL, GetParentID(), GetID(), GUI_MSG_PAGE_CHANGE, m_offset);
-	SendWindowMessage(message);
-	SetInvalid();
-}
-
-#ifdef _HAS_MOUSE
-bool CGUIScrollBar::OnMouseEvent(const CPoint &point, const CMouseEvent &event)
-{
-	if (event.m_id == ACTION_MOUSE_DRAG)
-	{
-		if (event.m_state == 1)
-		{
-			// We want exclusive access
-			CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, GetID(), GetParentID());
-			SendWindowMessage(msg);
-		}
-		else if (event.m_state == 3)
-		{
-			// We're done with exclusive access
-			CGUIMessage msg(GUI_MSG_EXCLUSIVE_MOUSE, 0, GetParentID());
-			SendWindowMessage(msg);
-		}
-		SetFromPosition(point);
-		return true;
-	}
-	else if (event.m_id == ACTION_MOUSE_LEFT_CLICK && m_guiBackground.HitTest(point))
-	{
-		SetFromPosition(point);
-		return true;
-	}
-	else if (event.m_id == ACTION_MOUSE_WHEEL_UP)
-	{
-		Move(-1);
-	}
-	else if (event.m_id == ACTION_MOUSE_WHEEL_DOWN)
-	{
-		Move(1);
-		return true;
-	}
-	return false;
+  CGUIControl::PreAllocResources();
+  m_guiBackground->PreAllocResources();
+  m_guiBarNoFocus->PreAllocResources();
+  m_guiBarFocus->PreAllocResources();
+  m_guiNibNoFocus->PreAllocResources();
+  m_guiNibFocus->PreAllocResources();
 }
 #endif
 
-CStdString CGUIScrollBar::GetDescription() const
+void GUIScrollBarControl::AllocResources()
 {
-	CStdString description;
-	description.Format("%i/%i", m_offset, m_numItems);
-
-	return description;
+  CGUIControl::AllocResources();
+  m_guiBackground->AllocResources();
+  m_guiBarNoFocus->AllocResources();
+  m_guiBarFocus->AllocResources();
+  m_guiNibNoFocus->AllocResources();
+  m_guiNibFocus->AllocResources();
 }
 
-void CGUIScrollBar::UpdateColors()
+void GUIScrollBarControl::SetInvalid()
 {
-	CGUIControl::UpdateColors();
-
-	m_guiBackground.SetDiffuseColor(m_diffuseColor);
-	m_guiBarNoFocus.SetDiffuseColor(m_diffuseColor);
-	m_guiBarFocus.SetDiffuseColor(m_diffuseColor);
-	m_guiNibNoFocus.SetDiffuseColor(m_diffuseColor);
-	m_guiNibFocus.SetDiffuseColor(m_diffuseColor);
+  CGUIControl::SetInvalid();
+  m_guiBackground->SetInvalid();
+  m_guiBarFocus->SetInvalid();
+  m_guiBarFocus->SetInvalid();
+  m_guiNibNoFocus->SetInvalid();
+  m_guiNibFocus->SetInvalid();
 }
 
-bool CGUIScrollBar::IsVisible() const
+bool GUIScrollBarControl::UpdateBarSize()
 {
-	// Page controls can be optionally disabled if the number of pages is 1
-	if (m_numItems <= m_pageSize && !m_showOnePage)
-		return false;
+  bool changed = false;
 
-	return CGUIControl::IsVisible();
+  // scale our textures to suit
+  if (m_orientation == VERTICAL)
+  {
+    // calculate the height to display the nib at
+    float percent = (m_numItems == 0) ? 0 : (float)m_pageSize / m_numItems;
+    float nibSize = GetHeight() * percent;
+    if (nibSize < m_guiNibFocus->GetTextureHeight() + 2 * MIN_NIB_SIZE)
+      nibSize = m_guiNibFocus->GetTextureHeight() + 2 * MIN_NIB_SIZE;
+    if (nibSize > GetHeight()) nibSize = GetHeight();
+
+    changed |= m_guiBarNoFocus->SetHeight(nibSize);
+    changed |= m_guiBarFocus->SetHeight(nibSize);
+    changed |= m_guiNibNoFocus->SetHeight(nibSize);
+    changed |= m_guiNibFocus->SetHeight(nibSize);
+    // nibSize may be altered by the border size of the nib (and bar).
+    nibSize = std::max(m_guiBarFocus->GetHeight(), m_guiNibFocus->GetHeight());
+
+    // and the position
+    percent = (m_numItems == m_pageSize) ? 0 : (float)m_offset / (m_numItems - m_pageSize);
+    float nibPos = (GetHeight() - nibSize) * percent;
+    if (nibPos < 0) nibPos = 0;
+    if (nibPos > GetHeight() - nibSize) nibPos = GetHeight() - nibSize;
+
+    changed |= m_guiBarNoFocus->SetPosition(GetXPosition(), GetYPosition() + nibPos);
+    changed |= m_guiBarFocus->SetPosition(GetXPosition(), GetYPosition() + nibPos);
+    changed |= m_guiNibNoFocus->SetPosition(GetXPosition(), GetYPosition() + nibPos);
+    changed |= m_guiNibFocus->SetPosition(GetXPosition(), GetYPosition() + nibPos);
+  }
+  else
+  {
+    // calculate the height to display the nib at
+    float percent = (m_numItems == 0) ? 0 : (float)m_pageSize / m_numItems;
+    float nibSize = GetWidth() * percent + 0.5f;
+    if (nibSize < m_guiNibFocus->GetTextureWidth() + 2 * MIN_NIB_SIZE)
+      nibSize = m_guiNibFocus->GetTextureWidth() + 2 * MIN_NIB_SIZE;
+    if (nibSize > GetWidth()) nibSize = GetWidth();
+
+    changed |= m_guiBarNoFocus->SetWidth(nibSize);
+    changed |= m_guiBarFocus->SetWidth(nibSize);
+    changed |= m_guiNibNoFocus->SetWidth(nibSize);
+    changed |= m_guiNibFocus->SetWidth(nibSize);
+
+    // and the position
+    percent = (m_numItems == m_pageSize) ? 0 : (float)m_offset / (m_numItems - m_pageSize);
+    float nibPos = (GetWidth() - nibSize) * percent;
+    if (nibPos < 0) nibPos = 0;
+    if (nibPos > GetWidth() - nibSize) nibPos = GetWidth() - nibSize;
+
+    changed |= m_guiBarNoFocus->SetPosition(GetXPosition() + nibPos, GetYPosition());
+    changed |= m_guiBarFocus->SetPosition(GetXPosition() + nibPos, GetYPosition());
+    changed |= m_guiNibNoFocus->SetPosition(GetXPosition() + nibPos, GetYPosition());
+    changed |= m_guiNibFocus->SetPosition(GetXPosition() + nibPos, GetYPosition());
+  }
+
+  return changed;
+}
+
+void GUIScrollBarControl::SetFromPosition(const CPoint &point)
+{
+  float fPercent;
+  if (m_orientation == VERTICAL)
+    fPercent = (point.y - m_guiBackground->GetYPosition() - 0.5f * m_guiBarFocus->GetHeight()) /
+               (m_guiBackground->GetHeight() - m_guiBarFocus->GetHeight());
+  else
+    fPercent = (point.x - m_guiBackground->GetXPosition() - 0.5f * m_guiBarFocus->GetWidth()) /
+               (m_guiBackground->GetWidth() - m_guiBarFocus->GetWidth());
+  if (fPercent < 0) fPercent = 0;
+  if (fPercent > 1) fPercent = 1;
+
+  int offset = (int)(floor(fPercent * (m_numItems - m_pageSize) + 0.5f));
+
+  if (m_offset != offset)
+  {
+    m_offset = offset;
+    CGUIMessage message(GUI_MSG_NOTIFY_ALL, GetParentID(), GetID(), GUI_MSG_PAGE_CHANGE, m_offset);
+    SendWindowMessage(message);
+    SetInvalid();
+  }
+}
+
+std::string GUIScrollBarControl::GetDescription() const
+{
+  return StringUtils::Format("%i/%i", m_offset, m_numItems);
+}
+
+bool GUIScrollBarControl::UpdateColors(const CGUIListItem* item)
+{
+  bool changed = CGUIControl::UpdateColors(nullptr);
+  changed |= m_guiBackground->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiBarNoFocus->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiBarFocus->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiNibNoFocus->SetDiffuseColor(m_diffuseColor);
+  changed |= m_guiNibFocus->SetDiffuseColor(m_diffuseColor);
+
+  return changed;
+}
+
+bool GUIScrollBarControl::IsVisible() const
+{
+  // page controls can be optionally disabled if the number of pages is 1
+  if (m_numItems <= m_pageSize && !m_showOnePage)
+    return false;
+  return CGUIControl::IsVisible();
 }

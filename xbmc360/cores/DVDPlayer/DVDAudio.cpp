@@ -115,6 +115,7 @@ void CDVDAudio::UnRegisterAudioCallback()
 
 void CDVDAudio::DoAudioWork()
 {
+#ifndef TARGET_X360
 	CSingleLock lock (m_critSection);
 
 	if (m_pCallback && m_pAudioDecoder)
@@ -127,11 +128,12 @@ void CDVDAudio::DoAudioWork()
 			m_visBufferLength = 0;
 		}
 	}
+#endif
 }
 
 bool CDVDAudio::Create(const DVDAudioFrame &audioframe, AVCodecID codec)
 {
-	CLog::Log(LOGNOTICE, "Creating audio device with codec id: %i, channels: %i, sample rate: %i, %s", codec, audioframe.channels, audioframe.sample_rate, audioframe.passthrough ? "pass-through" : "no pass-through");
+	CLog::Log(LOGINFO, "Creating audio device with codec id: %i, channels: %i, sample rate: %i, %s", codec, audioframe.channels, audioframe.sample_rate, audioframe.passthrough ? "pass-through" : "no pass-through");
 
 	// If passthrough isset do something else
 	CSingleLock lock (m_critSection);
@@ -330,6 +332,12 @@ void CDVDAudio::SetVolume(int iVolume)
 {
 	CSingleLock lock (m_critSection);
 	if(m_pAudioDecoder) m_pAudioDecoder->SetCurrentVolume(iVolume);
+}
+
+void CDVDAudio::SetMute(bool mute)
+{
+	CSingleLock lock(m_critSection);
+	if (m_pAudioDecoder) m_pAudioDecoder->Mute(mute);
 }
 
 void CDVDAudio::Destroy()

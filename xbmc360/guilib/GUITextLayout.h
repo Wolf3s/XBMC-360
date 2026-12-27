@@ -1,101 +1,201 @@
-#ifndef GUILIB_TEXTLAYOUT_H
-#define GUILIB_TEXTLAYOUT_H
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-#include "utils\StdString.h"
-#include "GUIFont.h"
+#pragma once
+
+#include "utils/ColorUtils.h"
+
+#include <stdint.h>
+#include <string>
 #include <vector>
 
+#ifdef __GNUC__
+// under gcc, inline will only take place if optimizations are applied (-O). this will force inline even without optimizations.
+#define XBMC_FORCE_INLINE __attribute__((always_inline))
+#else
+#define XBMC_FORCE_INLINE
+#endif
+
 class CGUIFont;
+class CScrollInfo;
+
+// Process will be:
+
+// 1.  String is divided up into a "multiinfo" vector via the infomanager.
+// 2.  The multiinfo vector is then parsed by the infomanager at rendertime and the resultant string is constructed.
+// 3.  This is saved for comparison perhaps.  If the same, we are done.  If not, go to 4.
+// 4.  The string is then parsed into a vector<CGUIString>.
+// 5.  Each item in the vector is length-calculated, and then layout occurs governed by alignment and wrapping rules.
+// 6.  A new vector<CGUIString> is constructed
 
 typedef uint32_t character_t;
-typedef uint32_t color_t;
 typedef std::vector<character_t> vecText;
-typedef std::vector<color_t> vecColors;
 
 class CGUIString
 {
 public:
-	typedef vecText::const_iterator iString;
+  typedef vecText::const_iterator iString;
 
-	CGUIString(iString start, iString end, bool carriageReturn);
+  CGUIString(iString start, iString end, bool carriageReturn);
 
-	CStdString GetAsString() const;
+  std::string GetAsString() const;
 
-	vecText m_text;
-	bool m_carriageReturn; // True if we have a carriage return here
+  // The text is UTF-16 and the data stored in a character_t hold multiple informations by bits:
+  // <16 bits: are unicode code bits
+  // 16-24 bits: are color bits
+  // 24-32 bits: are style bits (see FONT_STYLE_* flags)
+  vecText m_text;
+  bool m_carriageReturn; // true if we have a carriage return here
 };
 
 class CGUITextLayout
 {
 public:
-	CGUITextLayout(CGUIFont *font, bool wrap, float fHeight=0.0f, CGUIFont *borderFont = NULL);  // This may need changing - we may just use this class to replace CLabelInfo completely
+  CGUITextLayout(CGUIFont *font, bool wrap, float fHeight=0.0f, CGUIFont *borderFont = NULL);  // this may need changing - we may just use this class to replace CLabelInfo completely
 
-	// Main function to render strings
-	void Render(float x, float y, float angle, color_t color, color_t shadowColor, uint32_t alignment, float maxWidth, bool solid = false);
-	void RenderScrolling(float x, float y, float angle, color_t color, color_t shadowColor, uint32_t alignment, float maxWidth, CScrollInfo &scrollInfo);
-	void RenderOutline(float x, float y, color_t color, color_t outlineColor, uint32_t alignment, float maxWidth);
+  bool UpdateScrollinfo(CScrollInfo &scrollInfo);
 
-	// Returns the precalculated width and height of the text to be rendered (in constant time).
-	// param width [out] width of text
-	// param height [out] height of text
-	void GetTextExtent(float &width, float &height) const;
+  // main function to render strings
+  void Render(float x,
+              float y,
+              float angle,
+              UTILS::COLOR::Color color,
+              UTILS::COLOR::Color shadowColor,
+              uint32_t alignment,
+              float maxWidth,
+              bool solid = false);
+  void RenderScrolling(float x,
+                       float y,
+                       float angle,
+                       UTILS::COLOR::Color color,
+                       UTILS::COLOR::Color shadowColor,
+                       uint32_t alignment,
+                       float maxWidth,
+                       const CScrollInfo& scrollInfo);
+  void RenderOutline(float x,
+                     float y,
+                     UTILS::COLOR::Color color,
+                     UTILS::COLOR::Color outlineColor,
+                     uint32_t alignment,
+                     float maxWidth);
 
-	void SetText(const CStdStringW &text, float maxWidth = 0, bool forceLTRReadingOrder = false);
-	bool Update(const CStdString &text, float maxWidth = 0, bool forceLTRReadingOrder = false);
+  /*! \brief Returns the precalculated width and height of the text to be rendered (in constant time).
+   \param width [out] width of text
+   \param height [out] height of text
+   \sa GetTextWidth, CalcTextExtent
+   */
+  void GetTextExtent(float &width, float &height) const;
 
-	float GetTextWidth() const { return m_textWidth; };
-	float GetTextWidth(const CStdStringW &text) const;
-	unsigned int GetTextLength() const;
-	void GetFirstText(vecText &text) const;
-	void Reset();
+  /*! \brief Returns the precalculated width of the text to be rendered (in constant time).
+   \return width of text
+   \sa GetTextExtent, CalcTextExtent
+   */
+  float GetTextWidth() const { return m_textWidth; }
 
-	static void DrawText(CGUIFont *font, float x, float y, color_t color, color_t shadowColor, const CStdString &text, uint32_t align);
+  float GetTextWidth(const std::wstring &text) const;
+
+  float GetTextWidth(const vecText& text) const;
+
+  /*! \brief Returns the precalculated height of the text to be rendered (in constant time).
+   \return height of text
+  */
+  float GetTextHeight() const { return m_textHeight; }
+
+  bool Update(const std::string &text, float maxWidth = 0, bool forceUpdate = false, bool forceLTRReadingOrder = false);
+  bool UpdateW(const std::wstring &text, float maxWidth = 0, bool forceUpdate = false, bool forceLTRReadingOrder = false);
+
+  /*! \brief Update text from a pre-styled vecText/std::vector<UTILS::COLOR::Color> combination
+   Allows styled text to be passed directly to the text layout.
+   \param text the styled text to set.
+   \param colors the colors used on the text.
+   \param maxWidth the maximum width for wrapping text, defaults to 0 (no max width).
+   \param forceLTRReadingOrder whether to force left to right reading order, defaults to false.
+   */
+  void UpdateStyled(const vecText& text,
+                    const std::vector<UTILS::COLOR::Color>& colors,
+                    float maxWidth = 0,
+                    bool forceLTRReadingOrder = false);
+
+  unsigned int GetTextLength() const;
+  void GetFirstText(vecText &text) const;
+  void Reset();
+
+  void SetWrap(bool bWrap=true);
+  void SetMaxHeight(float fHeight);
+
+
+  static void DrawText(CGUIFont* font,
+                       float x,
+                       float y,
+                       UTILS::COLOR::Color color,
+                       UTILS::COLOR::Color shadowColor,
+                       const std::string& text,
+                       uint32_t align);
+  static void Filter(std::string &text);
 
 protected:
-	void ParseText(const CStdStringW &text, vecText &parsedText);
-	void LineBreakText(const vecText &text, std::vector<CGUIString> &lines);
-	void WrapText(const vecText &text, float maxWidth);
-	void BidiTransform(std::vector<CGUIString> &lines, bool forceLTRReadingOrder);
-	CStdStringW BidiFlip(const CStdStringW &text, bool forceLTRReadingOrder);
-	void CalcTextExtent();
+  void LineBreakText(const vecText &text, std::vector<CGUIString> &lines);
+  void WrapText(const vecText &text, float maxWidth);
+  static void BidiTransform(std::vector<CGUIString> &lines, bool forceLTRReadingOrder);
+  static std::wstring BidiFlip(const std::wstring& text,
+                               bool forceLTRReadingOrder,
+                               int* visualToLogicalMap = NULL);
+  void CalcTextExtent();
+  void UpdateCommon(const std::wstring &text, float maxWidth, bool forceLTRReadingOrder);
 
-	// Our text to render
-	vecColors m_colors;
-	std::vector<CGUIString> m_lines;
+  /*! \brief Returns the text, utf8 encoded
+   \return utf8 text
+   */
+  std::string GetText() const;
 
+  //! \brief Set the monospaced font to use
+  void SetMonoFont(CGUIFont* font) { m_monoFont = font; }
 
-	// The layout and font details
-	CGUIFont *m_font;        // Has style, colour info
-	CGUIFont *m_borderFont;  // Oonly used for outlined text
+  //! \brief Set whether or not to use the monospace font
+  void UseMonoFont(bool use) { m_font = use && m_monoFont ? m_monoFont : m_varFont; }
 
-	bool  m_wrap;            // Wrapping (true if justify is enabled!)
-	float m_maxHeight;
-	// The default color (may differ from the font objects defaults)
-	color_t m_textColor;
+  // our text to render
+  std::vector<UTILS::COLOR::Color> m_colors;
+  std::vector<CGUIString> m_lines;
+  typedef std::vector<CGUIString>::iterator iLine;
 
-	CStdString m_lastText;
-	float m_textWidth;
-	float m_textHeight;
+  // the layout and font details
+  CGUIFont *m_font;        // has style, colour info
+  CGUIFont *m_borderFont;  // only used for outlined text
+  CGUIFont* m_monoFont; //!< Mono-space font to use
+  CGUIFont* m_varFont;    //!< Varible-space font to use
 
+  bool  m_wrap;            // wrapping (true if justify is enabled!)
+  float m_maxHeight;
+  // the default color (may differ from the font objects defaults)
+  UTILS::COLOR::Color m_textColor;
+
+  std::string m_lastUtf8Text;
+  std::wstring m_lastText;
+  bool        m_lastUpdateW; ///< true if the last string we updated was the wstring version
+  float m_textWidth;
+  float m_textHeight;
 private:
-	inline bool IsSpace(character_t letter) const
-	{
-		return (letter & 0xffff) == L' ';
-	};
-
-	inline bool CanWrapAtLetter(character_t letter) const
-	{
-		character_t ch = letter & 0xffff;
-		return ch == L' ' || (ch >=0x4e00 && ch <= 0x9fff);
-	};
-
-	static void AppendToUTF32(const CStdString &utf8, character_t colStyle, vecText &utf32);
-	static void AppendToUTF32(const CStdStringW &utf16, character_t colStyle, vecText &utf32);
-
-	static void ParseText(const CStdStringW &text, uint32_t defaultStyle, vecColors &colors, vecText &parsedText);
-
-	static void utf8ToW(const CStdString &utf8, CStdStringW &utf16);
-
+  inline bool IsSpace(character_t letter) const XBMC_FORCE_INLINE
+  {
+    return (letter & 0xffff) == L' ';
+  };
+  inline bool CanWrapAtLetter(character_t letter) const XBMC_FORCE_INLINE
+  {
+    character_t ch = letter & 0xffff;
+    return ch == L' ';
+  };
+  static void AppendToUTF32(const std::string &utf8, character_t colStyle, vecText &utf32);
+  static void AppendToUTF32(const std::wstring &utf16, character_t colStyle, vecText &utf32);
+  static void ParseText(const std::wstring& text,
+                        uint32_t defaultStyle,
+                        UTILS::COLOR::Color defaultColor,
+                        std::vector<UTILS::COLOR::Color>& colors,
+                        vecText& parsedText);
 };
 
-#endif //GUILIB_TEXTLAYOUT_H

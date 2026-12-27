@@ -1,138 +1,200 @@
-#ifndef CGUILIB_GUIFONT_H
-#define CGUILIB_GUIFONT_H
+/*
+ *  Copyright (C) 2003-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-#include "utils\StdString.h"
+#pragma once
+
+/*!
+\file GUIFont.h
+\brief
+*/
+
+#include "ServiceBroker.h" // for workaround for PAL vs NTSC speeds on xbox
+#include "utils/ColorUtils.h"
+#include "windowing/GraphicContext.h"
+
 #include <assert.h>
+#include <math.h>
+#include <stdint.h>
+#include <string>
+#include <vector>
 
 typedef uint32_t character_t;
-typedef uint32_t color_t;
 typedef std::vector<character_t> vecText;
-typedef std::vector<color_t> vecColors;
 
 class CGUIFontTTF;
+class CGraphicContext;
 
-// Flags for alignment
-#define XBFONT_LEFT       0x00000000
-#define XBFONT_RIGHT      0x00000001
-#define XBFONT_CENTER_X   0x00000002
-#define XBFONT_CENTER_Y   0x00000004
-#define XBFONT_TRUNCATED  0x00000008
-#define XBFONT_JUSTIFIED  0x00000010
+///
+/// \defgroup kodi_gui_font_alignment Font alignment flags
+/// \ingroup python_xbmcgui_control_radiobutton
+/// @{
+/// @brief Flags for alignment
+///
+/// Flags are used as bits to have several together, e.g. `XBFONT_LEFT | XBFONT_CENTER_Y`
+///
+// clang-format off
+const static int XBFONT_LEFT = 0; ///< Align X left
+const static int XBFONT_RIGHT = (1 << 0); ///< Align X right
+const static int XBFONT_CENTER_X = (1 << 1); ///< Align X center
+const static int XBFONT_CENTER_Y = (1 << 2); ///< Align Y center
+const static int XBFONT_TRUNCATED = (1 << 3); ///< Truncated text from right (text end with ellipses)
+const static int XBFONT_JUSTIFIED = (1 << 4); ///< Justify text
+const static int XBFONT_TRUNCATED_LEFT = (1 << 5); ///< Truncated text from left (text start with ellipses)
+// clang-format on
+/// @}
 
-#define FONT_STYLE_NORMAL       0
-#define FONT_STYLE_BOLD         1
-#define FONT_STYLE_ITALICS      2
-#define FONT_STYLE_BOLD_ITALICS 3
-#define FONT_STYLE_UPPERCASE    4
-#define FONT_STYLE_LOWERCASE    8
-#define FONT_STYLE_MASK         0xF
+// flags for font style. lower 16 bits are the unicode code
+// points, 16-24 are color bits and 24-32 are style bits
+const static int FONT_STYLE_NORMAL = 0;
+const static int FONT_STYLE_BOLD = (1 << 0);
+const static int FONT_STYLE_ITALICS = (1 << 1);
+const static int FONT_STYLE_LIGHT = (1 << 2);
+const static int FONT_STYLE_UPPERCASE = (1 << 3);
+const static int FONT_STYLE_LOWERCASE = (1 << 4);
+const static int FONT_STYLE_CAPITALIZE = (1 << 5);
+const static int FONT_STYLE_MASK = 0xFF;
+const static int FONT_STYLES_COUNT = 7;
 
 class CScrollInfo
 {
 public:
-	CScrollInfo(unsigned int wait = 50, float pos = 0, int speed = defaultSpeed, const CStdString &scrollSuffix = " | ")
-	{
-		initialWait = wait;
-		initialPos = pos;
-		SetSpeed(speed ? speed : defaultSpeed);
-		suffix = scrollSuffix;
-		Reset();
-	};
-	void SetSpeed(int speed);
-	void Reset()
-	{
-		waitTime = initialWait;
-		characterPos = 0;
-		// PixelPos is where we start the current letter, so is measured
-		// to the left of the text rendering's left edge.  Thus, a negative
-		// value will mean the text starts to the right
-		pixelPos = -initialPos;
-		// privates:
-		m_averageFrameTime = 1000.f / abs(defaultSpeed);
-		m_lastFrameTime = 0;
-	}
-	uint32_t GetCurrentChar(const vecText &text) const
-	{
-		assert(text.size());
+  CScrollInfo(unsigned int wait = 50,
+              float pos = 0,
+              int speed = defaultSpeed,
+              const std::string& scrollSuffix = " | ");
 
-		if (characterPos < text.size())
-			return text[characterPos];
-		else if (characterPos < text.size() + suffix.size())
-			return suffix[characterPos - text.size()];
-		
-		return text[0];
-	}
-	float GetPixelsPerFrame();
+  void SetSpeed(int speed)
+  {
+#ifdef _XBOX
+    if (speed == defaultSpeed)
+    {
+      // HACK: workaround for PAL vs NTSC speeds on xbox
+      if (CServiceBroker::GetWinSystem()->GetGfxContext().GetVideoResolution() == RES_PAL_4x3 ||
+          CServiceBroker::GetWinSystem()->GetGfxContext().GetVideoResolution() == RES_PAL_16x9)
+        speed = 50;
+    }
+#endif
+    m_pixelSpeed = speed * 0.001f;
+  }
+  void Reset()
+  {
+    m_waitTime = m_initialWait;
+    // pixelPos is where we start the current letter, so is measured
+    // to the left of the text rendering's left edge.  Thus, a negative
+    // value will mean the text starts to the right
+    m_pixelPos = -m_initialPos;
+    // privates:
+    m_averageFrameTime = 1000.f / fabs((float)defaultSpeed);
+    m_lastFrameTime = 0;
+    m_textWidth = 0;
+    m_totalWidth = 0;
+    m_widthValid = false;
+    m_loopCount = 0;
+  }
+  float GetPixelsPerFrame();
 
-	float pixelPos;
-	float pixelSpeed;
-	unsigned int waitTime;
-	unsigned int characterPos;
-	unsigned int initialWait;
-	float initialPos;
-	CStdString suffix;
+  float m_pixelPos;
+  float m_pixelSpeed;
+  unsigned int m_waitTime;
+  unsigned int m_initialWait;
+  float m_initialPos;
+  vecText m_suffix;
+  mutable float m_textWidth;
+  mutable float m_totalWidth;
+  mutable bool m_widthValid;
 
-	static const int defaultSpeed = 60;
+  unsigned int m_loopCount;
+
+  static const int defaultSpeed = 60;
 
 private:
-	float m_averageFrameTime;
-	uint32_t m_lastFrameTime;
+  float m_averageFrameTime;
+  uint32_t m_lastFrameTime;
 };
 
+/*!
+ \ingroup textures
+ \brief
+ */
 class CGUIFont
 {
 public:
-	CGUIFont(const CStdString& strFontName, uint32_t style, color_t textColor, color_t shadowColor, float lineSpacing, CGUIFontTTF *font);
-	virtual ~CGUIFont();
+  CGUIFont(const std::string& strFontName,
+           uint32_t style,
+           UTILS::COLOR::Color textColor,
+           UTILS::COLOR::Color shadowColor,
+           float lineSpacing,
+           float origHeight,
+           CGUIFontTTF* font);
+  virtual ~CGUIFont();
 
-	CStdString& GetFontName();
+  std::string& GetFontName();
 
-	void DrawText( float x, float y, color_t color, color_t shadowColor,
-					const vecText &text, uint32_t alignment, float maxPixelWidth)
-	{
-		vecColors colors;
-		colors.push_back(color);
-		DrawText(x, y, colors, shadowColor, text, alignment, maxPixelWidth);
-	};
+  void DrawText(float x,
+                float y,
+                UTILS::COLOR::Color color,
+                UTILS::COLOR::Color shadowColor,
+                const vecText& text,
+                uint32_t alignment,
+                float maxPixelWidth)
+  {
+    std::vector<UTILS::COLOR::Color> colors;
+    colors.push_back(color);
+    DrawText(x, y, colors, shadowColor, text, alignment, maxPixelWidth);
+  };
 
-	void DrawText( float x, float y, const vecColors &colors, color_t shadowColor,
-					const vecText &text, uint32_t alignment, float maxPixelWidth);
+  void DrawText(float x,
+                float y,
+                const std::vector<UTILS::COLOR::Color>& colors,
+                UTILS::COLOR::Color shadowColor,
+                const vecText& text,
+                uint32_t alignment,
+                float maxPixelWidth);
 
-	void DrawScrollingText( float x, float y, const vecColors &colors, color_t shadowColor,
-					const vecText &text, uint32_t alignment, float maxPixelWidth, CScrollInfo &scrollInfo);
+  void DrawScrollingText(float x,
+                         float y,
+                         const std::vector<UTILS::COLOR::Color>& colors,
+                         UTILS::COLOR::Color shadowColor,
+                         const vecText& text,
+                         uint32_t alignment,
+                         float maxPixelWidth,
+                         const CScrollInfo& scrollInfo);
 
-	float GetTextWidth( const vecText &text );
-	float GetCharWidth( character_t ch );
-	float GetTextHeight(int numLines) const;
-	float GetLineHeight() const;
+  bool UpdateScrollInfo(const vecText& text, CScrollInfo& scrollInfo);
 
-	void Begin();
-	void End();
+  float GetTextWidth(const vecText& text);
+  float GetCharWidth(character_t ch);
+  float GetTextHeight(int numLines) const;
+  float GetTextBaseLine() const;
+  float GetLineHeight() const;
 
-	uint32_t GetStyle() const { return m_style; };
+  //! get font scale factor (rendered height / original height)
+  float GetScaleFactor() const;
 
-	static wchar_t RemapGlyph(wchar_t letter);
+  void Begin();
+  void End();
 
-	CGUIFontTTF* GetFont() const
-	{
-		return m_font;
-	}
+  uint32_t GetStyle() const { return m_style; }
 
-	void SetFont(CGUIFontTTF* font)
-	{
-		m_font = font;
-	}
+  CGUIFontTTF* GetFont() const { return m_font; }
+
+  void SetFont(CGUIFontTTF* font);
 
 protected:
-	CStdString m_strFontName;
-	uint32_t m_style;
-	color_t m_shadowColor;
-	color_t m_textColor;
-	float m_lineSpacing;
-	CGUIFontTTF *m_font; // The font object has the size information
+  std::string m_strFontName;
+  uint32_t m_style;
+  UTILS::COLOR::Color m_shadowColor;
+  UTILS::COLOR::Color m_textColor;
+  float m_lineSpacing;
+  float m_origHeight;
+  CGUIFontTTF* m_font; // the font object has the size information
 
 private:
-	bool ClippedRegionIsEmpty(float x, float y, float width, uint32_t alignment) const;
+  bool ClippedRegionIsEmpty(
+      CGraphicContext& context, float x, float y, float width, uint32_t alignment) const;
 };
-
-#endif //CGUILIB_GUIFONT_H

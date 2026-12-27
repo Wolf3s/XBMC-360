@@ -1,116 +1,75 @@
-#ifndef GUILIB_TEXTUREBUNDLE_H
-#define GUILIB_TEXTUREBUNDLE_H
+#pragma once
 
-#include "utils\Stdafx.h"
-#include "utils\stdstring.h"
-#include <map>
+/*
+ *      Copyright (C) 2005-2013 Team XBMC
+ *      http://xbmc.org
+ *
+ *  This Program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2, or (at your option)
+ *  any later version.
+ *
+ *  This Program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with XBMC; see the file COPYING.  If not, see
+ *  <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include <string>
 #include <vector>
+
+#include <stdint.h>
+#include <map>
+#include <xtl.h>
+
+#include "gui3d.h"
+
+class CAutoTexBuffer;
+class CTexture;
 
 class CTextureBundle
 {
+  struct FileHeader_t
+  {
+    uint32_t Offset;
+    uint32_t UnpackedSize;
+    uint32_t PackedSize;
+  };
+
+  HANDLE m_hFile;
+  FILETIME m_TimeStamp;
+  OVERLAPPED m_Ovl[2];
+  std::map<std::string, FileHeader_t> m_FileHeaders;
+  std::map<std::string, FileHeader_t>::iterator m_CurFileHeader[2];
+  BYTE* m_PreLoadBuffer[2];
+  int m_PreloadIdx;
+  int m_LoadIdx;
+  bool m_themeBundle;
+
+  bool OpenBundle();
+  bool LoadFile(const std::string& Filename, CAutoTexBuffer& UnpackedBuf);
+
 public:
-	CTextureBundle(void);
-	~CTextureBundle(void);
+  CTextureBundle(void);
+  ~CTextureBundle(void);
 
-	// Open the bundle file and read the file index
-	bool OpenBundle();
+  void Cleanup();
 
-	// Check if a texture exists in this bundle
-	bool HasFile(const CStdString& Filename);
+  void SetThemeBundle(bool themeBundle);
+  bool HasFile(const std::string& Filename);
+  void GetTexturesFromPath(const std::string &path, std::vector<std::string> &textures);
+  bool PreloadFile(const std::string& Filename);
+  static std::string Normalize(const std::string &name);
 
-	// Get list of texture files under a path in the bundle
-	void GetTexturesFromPath(const CStdString& path, std::vector<CStdString>& textures);
+  bool LoadTexture(const std::string& Filename, CTexture** ppTexture, int &width, int &height);
 
-	// Get all texture file names in the bundle
-	void GetAllFiles(std::vector<CStdString>& files);
-
-	// Kick off an async read for a texture (double-buffered)
-	bool PreloadFile(const CStdString& Filename);
-
-	// Load a single texture from the bundle
-	// Returns S_OK on success, sets ppTexture and pInfo
-	HRESULT LoadTexture(LPDIRECT3DDEVICE9 pDevice, const CStdString& Filename,
-											D3DXIMAGE_INFO* pInfo, LPDIRECT3DTEXTURE9* ppTexture);
-
-	// Load an animated texture (multiple frames)
-	// Returns S_OK on success, fills ppTextures and pDelays vectors
-	HRESULT LoadAnim(LPDIRECT3DDEVICE9 pDevice, const CStdString& Filename,
-									 D3DXIMAGE_INFO* pInfo,
-									 std::vector<LPDIRECT3DTEXTURE9>& textures,
-									 std::vector<int>& delays, int& loops);
-
-	// Close bundle and free resources
-	void Cleanup();
-
-	// Normalize a filename for lookup (public for TextureManager)
-	static CStdString Normalize(const CStdString& name);
-
-	// Set whether this is a theme bundle
-	void SetThemeBundle(bool themeBundle) { m_themeBundle = themeBundle; }
-	bool IsThemeBundle() const { return m_themeBundle; }
-
-private:
-	// XPR header
-	struct XPR_HEADER
-	{
-		DWORD dwMagic;
-		DWORD dwTotalSize;
-		DWORD dwHeaderSize;
-	};
-
-	// Per-file entry in the bundle index
-	struct FileHeader_t
-	{
-		DWORD Offset;
-		DWORD UnpackedSize;
-		DWORD PackedSize;
-	};
-
-	// Per-texture metadata (matches build tool's XPR360_TextureInfo)
-	struct TextureInfo360
-	{
-		DWORD Width;
-		DWORD Height;
-		DWORD Format;
-		DWORD Pitch;
-		DWORD DataOffset;
-		DWORD DataSize;
-		DWORD Flags;
-		DWORD Delay;
-	};
-
-	// Per-file metadata (matches build tool's XPR360_FileInfo)
-	struct FileInfo360
-	{
-		DWORD nImages;
-		DWORD nLoops;
-		DWORD TotalSize;
-	};
-
-	// Load and decompress a file's data from the bundle (uses preload if available)
-	HRESULT LoadFile(const CStdString& Filename, BYTE** ppData, DWORD* pSize);
-
-	// Create a D3D texture from pre-converted pixel data
-	HRESULT CreateTextureFromData(LPDIRECT3DDEVICE9 pDevice,
-																const TextureInfo360& info,
-																const BYTE* pixelData,
-																LPDIRECT3DTEXTURE9* ppTexture);
-
-	// Byte-swap a DWORD from big-endian to native
-	static DWORD FromBE32(DWORD v);
-
-	HANDLE m_hFile;
-	std::map<CStdString, FileHeader_t> m_FileHeaders;
-	FILETIME m_TimeStamp;
-	bool m_themeBundle;
-	bool m_lzoInitialized;
-
-	// Double-buffered overlapped I/O preload state
-	OVERLAPPED m_Ovl[2];
-	BYTE* m_PreLoadBuffer[2];
-	std::map<CStdString, FileHeader_t>::iterator m_CurFileHeader[2];
-	int m_PreloadIdx;  // Next slot to write into
-	int m_LoadIdx;     // Slot to read from
+#ifndef TARGET_X360
+  int LoadAnim(const std::string& Filename, CTexture*** ppTextures, int &width, int &height, int& nLoops, int** ppDelays);
+#endif
 };
 
-#endif // GUILIB_TEXTUREBUNDLE_H

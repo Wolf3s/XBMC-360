@@ -1,56 +1,70 @@
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-#include "music\tags\MusicInfoTagLoaderFactory.h"
-#include "music\tags\MusicInfoTagLoaderMP3.h"
-#include "utils\URIUtils.h"
+#include "MusicInfoTagLoaderFactory.h"
+
 #include "FileItem.h"
+#include "MusicInfoTagLoaderCDDA.h"
+#include "MusicInfoTagLoaderDatabase.h"
+#include "MusicInfoTagLoaderShn.h"
+#include "ServiceBroker.h"
+#include "TagLoaderTagLib.h"
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
 
 using namespace MUSIC_INFO;
 
-CMusicInfoTagLoaderFactory::CMusicInfoTagLoaderFactory()
-{}
+CMusicInfoTagLoaderFactory::CMusicInfoTagLoaderFactory() {}
 
-CMusicInfoTagLoaderFactory::~CMusicInfoTagLoaderFactory()
-{}
+CMusicInfoTagLoaderFactory::~CMusicInfoTagLoaderFactory() {}
 
-IMusicInfoTagLoader* CMusicInfoTagLoaderFactory::CreateLoader(const CStdString& strFileName)
+IMusicInfoTagLoader* CMusicInfoTagLoaderFactory::CreateLoader(const CFileItem& item)
 {
-	// dont try to read the tags for streams & shoutcast
-	CFileItem item(strFileName, false);
-	if (item.IsInternetStream())
-		return NULL;
+  // dont try to read the tags for streams & shoutcast
+  if (item.IsInternetStream())
+    return NULL;
 
-	CStdString strExtension;
-	URIUtils::GetExtension(strFileName, strExtension);
-	strExtension.ToLower();
-	strExtension.TrimLeft('.');
+  if (item.IsMusicDb())
+    return new CMusicInfoTagLoaderDatabase();
 
-	if (strExtension.IsEmpty())
-		return NULL;
+  std::string strExtension = URIUtils::GetExtension(item.GetPath());
+  StringUtils::ToLower(strExtension);
+  StringUtils::TrimLeft(strExtension, ".");
 
-	if (strExtension == "mp3")
-	{
-		CMusicInfoTagLoaderMP3 *pTagLoader = new CMusicInfoTagLoaderMP3();
-		return (IMusicInfoTagLoader*)pTagLoader;
-	}
+  if (strExtension.empty())
+    return NULL;
 
-	return NULL;
+  if (strExtension == "aac" || strExtension == "ape" || strExtension == "mac" ||
+      strExtension == "mp3" || strExtension == "wma" || strExtension == "flac" ||
+      strExtension == "m4a" || strExtension == "mp4" || strExtension == "m4b" ||
+      strExtension == "m4v" || strExtension == "mpc" || strExtension == "mpp" ||
+      strExtension == "mp+" || strExtension == "ogg" || strExtension == "oga" ||
+      strExtension == "opus" || strExtension == "aif" || strExtension == "aiff" ||
+      strExtension == "wav" || strExtension == "mod" || strExtension == "s3m" ||
+      strExtension == "it" || strExtension == "xm" || strExtension == "wv")
+  {
+    CTagLoaderTagLib *pTagLoader = new CTagLoaderTagLib();
+    return pTagLoader;
+  }
+#ifdef HAS_OPTICAL_DRIVE
+  else if (strExtension == "cdda")
+  {
+    CMusicInfoTagLoaderCDDA *pTagLoader = new CMusicInfoTagLoaderCDDA();
+    return pTagLoader;
+  }
+#endif
+#ifndef TARGET_X360
+  else if (strExtension == "shn")
+  {
+    CMusicInfoTagLoaderSHN *pTagLoader = new CMusicInfoTagLoaderSHN();
+    return pTagLoader;
+  }
+#endif
+
+  return NULL;
 }

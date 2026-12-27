@@ -1,8 +1,32 @@
-#ifndef GUICALLBACK_H
+#if !defined(GUICALLBACK_H)
 #define GUICALLBACK_H
 
+/*
+ *      Copyright (C) 2005-2013 Team XBMC
+ *      http://xbmc.org
+ *
+ *  This Program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2, or (at your option)
+ *  any later version.
+ *
+ *  This Program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with XBMC; see the file COPYING.  If not, see
+ *  <http://www.gnu.org/licenses/>.
+ *
+ */
+
 #include "assert.h"
-#include "memory.h"
+#include "memory"
+
+#ifndef __GNUC__
+#pragma warning( disable : 4786 )
+#endif
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 // NOTE FROM RUNTiME: An Event holds a weak reference to class method, it acts similar to a   //
@@ -16,73 +40,78 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////
 
 template <class Cookie>
-
 class GUIEvent
 {
 public:
 
-	typedef void (GUIEvent::*MethodPtr)(Cookie);
+  typedef void (GUIEvent::*MethodPtr)(Cookie);
 
-	GUIEvent()
-	{
-		m_pInstance = NULL;
-		m_pMethod = NULL;
-	}
+  GUIEvent()
+  {
+    m_pInstance = NULL;
+    m_pMethod = NULL;
+  }
 
-	// Assign an EventHandler (EventHandler's are derived from Event)
-	GUIEvent<Cookie> &operator=(GUIEvent<Cookie> &aEvent)
-	{
-		if (&aEvent)
-		{
-			m_pInstance = aEvent.m_pInstance;
-			m_pMethod = aEvent.m_pMethod;
-		}
-		else
-		{
-			GUIEvent();
-		}
+  // Assign an EventHandler (EventHandler's are derived from Event)
+  GUIEvent<Cookie> &operator=(GUIEvent<Cookie> &aEvent)
+  {
+    if (&aEvent != this)
+    {
+      m_pInstance = aEvent.m_pInstance;
+      m_pMethod = aEvent.m_pMethod;
+    }
+    return *this;
+  }
 
-		return *this;
-	}
+  // Are the class instance and method pointers initialised?
+  bool HasAHandler() const
+  {
+    return (m_pInstance && m_pMethod);
+  }
 
-	// Are the class instance and method pointers initialised?
-	bool HasAHandler()
-	{
-		return (m_pInstance && m_pMethod);
-	}
-
-	// Execute the associated class method
-	void Fire(Cookie aCookie)
-	{
-		if (HasAHandler())
-		{
-			(m_pInstance->*m_pMethod)(aCookie);
-		}
-		else
-		{
-			// Event is uninitialized, no handler has been assigned
-			assert(0);
-		}
-	}
-	MethodPtr m_pMethod;
+  // Execute the associated class method
+  void Fire(Cookie aCookie) const
+  {
+    if (HasAHandler())
+    {
+      (m_pInstance->*m_pMethod)(aCookie);
+    }
+    else
+    {
+      // Event is uninitialized, no handler has been assigned
+      assert(0);
+    }
+  }
+  MethodPtr m_pMethod;
 
 protected:
-	GUIEvent* m_pInstance;
+  GUIEvent* m_pInstance;
 };
 
 template <class Class, class Cookie>
-
 class GUIEventHandler : public GUIEvent<Cookie>
 {
 public:
-	typedef void (Class::*MethodPtr)(Cookie);
+  typedef void (Class::*MethodPtr)(Cookie);
 
-	GUIEventHandler(Class* pInstance, MethodPtr aMethodPtr)
-	{
-		m_pInstance = (GUIEvent<Cookie>*) ((LPVOID) pInstance);
-		// It's dirty but it works!
-		memcpy(&m_pMethod, &aMethodPtr, sizeof(m_pMethod));
-	}
+  GUIEventHandler(Class* pInstance, MethodPtr aMethodPtr)
+  {
+    GUIEvent<Cookie>::m_pInstance = (GUIEvent<Cookie>*) ((LPVOID) pInstance);
+
+#ifndef TARGET_POSIX
+    // Its dirty but it works!
+    memcpy(&m_pMethod, &aMethodPtr, sizeof(GUIEvent<Cookie>::m_pMethod));
+#else
+    // Well, GCC doesn't like that dirty stuff... here's another version of the same thing
+    // but even dirtier *grin*
+
+#define my_offsetof(TYPE, MEMBER) \
+               ((size_t)((char *)&(((TYPE *)0x10)->MEMBER) - (char*)0x10))
+
+    void* target = (void*) (((char*) this) + my_offsetof(GUIEvent<Cookie>, m_pMethod));
+    memcpy(target, &aMethodPtr, sizeof(GUIEvent<Cookie>::m_pMethod));
+#endif
+  }
 };
 
 
@@ -91,69 +120,63 @@ template <class Result, class Cookie>
 class Callback
 {
 public:
+  typedef Result (Callback::*MethodPtr)(Cookie);
 
-	typedef Result (Callback::*MethodPtr)(Cookie);
+  Callback()
+  {
+    m_pInstance = NULL;
+    m_pMethod = NULL;
+  }
 
-	Callback()
-	{
-		m_pInstance = NULL;
-		m_pMethod = NULL;
-	}
+  // Assign a CallbackHandler (CallbackHandler's are derived from Callback)
+  Callback<Result, Cookie> &operator=(Callback<Result, Cookie> &aCallback)
+  {
+    if (&aCallback != this)
+    {
+      m_pInstance = aCallback.m_pInstance;
+      m_pMethod = aCallback.m_pMethod;
+    }
+    return *this;
+  }
 
-	// Assign a CallbackHandler (CallbackHandler's are derived from Callback)
-	Callback<Result, Cookie> &operator=(Callback<Result, Cookie> &aCallback)
-	{
-		if (&aCallback)
-		{
-			m_pInstance = aCallback.m_pInstance;
-			m_pMethod = aCallback.m_pMethod;
-		}
-		else
-		{
-			Callback();
-		}
+  // Are the class instance and method pointers initialised?
+  bool HasAHandler() const
+  {
+    return (m_pInstance && m_pMethod);
+  }
 
-		return *this;
-	}
+  // Execute the associated class method and return the result
+  Result Fire(Cookie aCookie) const
+  {
+    if (HasAHandler())
+    {
+      return (m_pInstance->*m_pMethod)(aCookie);
+    }
 
-	// Are the class instance and method pointers initialised?
-	bool HasAHandler()
-	{
-		return (m_pInstance && m_pMethod);
-	}
-
-	// Execute the associated class method and return the result
-	Result Fire(Cookie aCookie)
-	{
-		if (HasAHandler())
-		{
-			return (m_pInstance->*m_pMethod)(aCookie);
-		}
-
-		// Callback is uninitialized, no handler has been assigned
-		assert(0);
-		return 0;
-	}
+    // Callback is uninitialized, no handler has been assigned
+    assert(0);
+    return 0;
+  }
 
 protected:
-	Callback* m_pInstance;
-	MethodPtr m_pMethod;
+  Callback* m_pInstance;
+  MethodPtr m_pMethod;
 };
 
-template <class Class, class Result, class Cookie>
 
+template <class Class, class Result, class Cookie>
 class CallbackHandler : public Callback<Result, Cookie>
 {
 public:
+  typedef Result (Class::*MethodPtr)(Cookie);
 
-	typedef Result (Class::*MethodPtr)(Cookie);
-
-	CallbackHandler (Class* pInstance, MethodPtr aMethodPtr)
-	{
-		m_pInstance = (Callback<Result, Cookie>*) ((LPVOID) pInstance);
-		// It's dirty but it works!
-		memcpy(&m_pMethod, &aMethodPtr, sizeof(m_pMethod));
-	}
+  CallbackHandler (Class* pInstance, MethodPtr aMethodPtr)
+  {
+    Callback<Result, Cookie>::m_pInstance = (Callback<Result, Cookie>*) ((LPVOID) pInstance);
+    // Its dirty but it works!
+    memcpy(&Callback<Result, Cookie>::m_pMethod, &aMethodPtr, sizeof(Callback<Result, Cookie>::m_pMethod));
+  }
 };
 
 #endif // GUICALLBACK_H
+

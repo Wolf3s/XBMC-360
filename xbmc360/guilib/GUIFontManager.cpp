@@ -1,475 +1,707 @@
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "GUIFontManager.h"
-#include "utils\Log.h"
-#include "SkinInfo.h"
-#include "XMLUtils.h"
-#include "utils\StringUtils.h"
-#include "URL.h"
-#include "utils\URIUtils.h"
-#include "filesystem\File.h"
+
+#include "GUIComponent.h"
+#include "GUIFontTTF.h"
+#include "GUIWindowManager.h"
+#include "addons/AddonManager.h"
+#include "addons/Skin.h"
+#include "filesystem/SpecialProtocol.h"
+#include "windowing/GraphicContext.h"
+
+#if defined(HAS_GL)
+#include "GUIFontTTFGL.h"
+#endif
+#if defined(HAS_GLES)
+#include "GUIFontTTFGLES.h"
+#endif
+#include "FileItem.h"
 #include "GUIControlFactory.h"
+#include "GUIFont.h"
+#include "ServiceBroker.h"
+#include "URL.h"
+#include "filesystem/Directory.h"
+#include "filesystem/File.h"
+#include "settings/lib/Setting.h"
+#include "settings/lib/SettingDefinitions.h"
+#include "utils/FileUtils.h"
+#include "utils/FontUtils.h"
+#include "utils/StringUtils.h"
+#include "utils/URIUtils.h"
+#include "utils/XMLUtils.h"
+#include "utils/log.h"
 
-GUIFontManager g_fontManager;
+#include <algorithm>
+#include <set>
 
-GUIFontManager::GUIFontManager(void)
+using namespace XFILE;
+using namespace ADDON;
+
+namespace
 {
-	m_skinResolution = INVALID;
-	m_fontsetUnicode = false;
+const char* XML_FONTCACHE_FILENAME = "fontcache.xml";
+
+bool LoadXMLData(const std::string& filepath, CXBMCTinyXML& xmlDoc)
+{
+  if (!CFile::Exists(filepath))
+  {
+    CLog::Log(LOGDEBUG, "Couldn't load '%s' the file don't exists", filepath.c_str());
+    return false;
+  }
+  if (!xmlDoc.LoadFile(filepath))
+  {
+    CLog::Log(LOGERROR, "Couldn't load '%s'", filepath.c_str());
+    return false;
+  }
+  TiXmlElement* pRootElement = xmlDoc.RootElement();
+  if (!pRootElement || pRootElement->ValueStr() != "fonts")
+  {
+    CLog::Log(LOGERROR, "Couldn't load '%s' XML content doesn't start with <fonts>", filepath.c_str());
+    return false;
+  }
+  return true;
+}
+} // unnamed namespace
+
+
+GUIFontManager::GUIFontManager() : m_canReload(true) {}
+
+GUIFontManager::~GUIFontManager()
+{
+  Clear();
 }
 
-GUIFontManager::~GUIFontManager(void)
+void GUIFontManager::RescaleFontSizeAndAspect(CGraphicContext& context,
+                                              float* size,
+                                              float* aspect,
+                                              const RESOLUTION_INFO& sourceRes,
+                                              bool preserveAspect)
 {
-	Clear();
+  // get the UI scaling constants so that we can scale our font sizes correctly
+  // as fonts aren't scaled at render time (due to aliasing) we must scale
+  // the size of the fonts before they are drawn to bitmaps
+  float scaleX, scaleY;
+  context.GetGUIScaling(sourceRes, scaleX, scaleY);
+
+  if (preserveAspect)
+  {
+    // font always displayed in the aspect specified by the aspect parameter
+    *aspect /= context.GetResInfo().fPixelRatio;
+  }
+  else
+  {
+    // font stretched like the rest of the UI, aspect parameter being the original aspect
+
+    // adjust aspect ratio
+    *aspect *= sourceRes.fPixelRatio;
+
+    *aspect *= scaleY / scaleX;
+  }
+
+  *size /= scaleY;
 }
 
-void GUIFontManager::Unload(const CStdString& strFontName)
+static bool CheckFont(std::string& strPath, const std::string& newPath, const std::string& filename)
 {
-	for (vector<CGUIFont*>::iterator iFont = m_vecFonts.begin(); iFont != m_vecFonts.end(); ++iFont)
-	{
-		if ((*iFont)->GetFontName() == strFontName)
-		{
-			delete (*iFont);
-			m_vecFonts.erase(iFont);
-			return;
-		}
-	}
+  if (!CFile::Exists(strPath))
+  {
+    strPath = URIUtils::AddFileToFolder(newPath, filename);
+#ifdef TARGET_POSIX
+    strPath = CSpecialProtocol::TranslatePathConvertCase(strPath);
+#endif
+    return false;
+  }
+
+  return true;
 }
 
-void GUIFontManager::LoadFonts(const CStdString& strFontSet)
+CGUIFont* GUIFontManager::LoadTTF(const std::string& strFontName,
+                                  const std::string& strFilename,
+                                  UTILS::COLOR::Color textColor,
+                                  UTILS::COLOR::Color shadowColor,
+                                  const int iSize,
+                                  const int iStyle,
+                                  bool border,
+                                  float lineSpacing,
+                                  float aspect,
+                                  const RESOLUTION_INFO* sourceRes,
+                                  bool preserveAspect)
 {
-	TiXmlDocument xmlDoc;
+  CWinSystemBase* const winSystem = CServiceBroker::GetWinSystem();
+  if (!winSystem)
+  {
+    CLog::Log(LOGFATAL,
+              "GUIFontManager::%s: Something tries to call function without an available GUI "
+              "window system",
+              __FUNCTION__);
+    return NULL;
+  }
 
-	if (!OpenFontFile(xmlDoc))
-		return;
+  CGraphicContext& context = winSystem->GetGfxContext();
 
-	TiXmlElement* pRootElement = xmlDoc.RootElement();
-	const TiXmlNode *pChild = pRootElement->FirstChild();
+  float originalAspect = aspect;
 
-	// If there are no fontset's defined in the XML (old skin format) run in backward compatibility
-	// and ignore the fontset request
-	CStdString strValue = pChild->Value();
-	if (strValue == "fontset")
-	{
-		CStdString foundTTF;
-		while (pChild)
-		{
-			strValue = pChild->Value();
-			if (strValue == "fontset")
-			{
-				const char* idAttr = ((TiXmlElement*) pChild)->Attribute("id");
-				const char* unicodeAttr = ((TiXmlElement*) pChild)->Attribute("unicode");
+  //check if font already exists
+  CGUIFont* pFont = GetFont(strFontName, false);
+  if (pFont)
+    return pFont;
 
-				if (foundTTF.IsEmpty() && idAttr != NULL && unicodeAttr != NULL && stricmp(unicodeAttr, "true") == 0)
-					foundTTF = idAttr;
+  if (!sourceRes) // no source res specified, so assume the skin res
+    sourceRes = &m_skinResolution;
 
-				// Check if this is the fontset that we want
-				if (idAttr != NULL && stricmp(strFontSet.c_str(), idAttr) == 0)
-				{
-					m_fontsetUnicode=false;
+  float newSize = static_cast<float>(iSize);
+  RescaleFontSizeAndAspect(context, &newSize, &aspect, *sourceRes, preserveAspect);
 
-					// Check if this is the a ttf fontset
-					if (unicodeAttr != NULL && stricmp(unicodeAttr, "true") == 0)
-						m_fontsetUnicode=true;
+  // First try to load the font from the skin
+  std::string strPath;
+  if (!CURL::IsFullPath(strFilename))
+  {
+    strPath = URIUtils::AddFileToFolder(context.GetMediaDir(), "fonts", strFilename);
+  }
+  else
+    strPath = strFilename;
 
-					if (m_fontsetUnicode)
-					{
-						LoadFonts(pChild->FirstChild());
-						break;
-					}
-				}
-			}
-			pChild = pChild->NextSibling();
-		}
+#ifdef TARGET_POSIX
+  strPath = CSpecialProtocol::TranslatePathConvertCase(strPath);
+#endif
 
-		// If no fontset was loaded
-		if (pChild == NULL)
-		{
-			CLog::Log(LOGWARNING, "file doesnt have <fontset> with name '%s', defaulting to first fontset", strFontSet.c_str());
+  // Check if the file exists, otherwise try loading it from the global media dir
+  std::string file = URIUtils::GetFileName(strFilename);
+  if (!CheckFont(strPath, "special://home/media/Fonts", file) &&
+      !CheckFont(strPath, "special://xbmc/media/Fonts", file))
+  {
+    // TODO: add support for CFontResource addons
+  }
 
-			if (!foundTTF.IsEmpty())
-				LoadFonts(foundTTF);
-		}
-	}
-	else
-	{
-		CLog::Log(LOGERROR, "file doesnt have <fontset> in <fonts>, but rather %s", strValue.c_str());
-		return;
-	}
+  // check if we already have this font file loaded (font object could differ only by color or style)
+  const std::string fontIdent =
+      StringUtils::Format("%s_%f_%f%s", strFilename.c_str(), newSize, aspect, border ? "_border" : "");
+
+  CGUIFontTTF* pFontFile = GetFontFile(fontIdent);
+  if (!pFontFile)
+  {
+    pFontFile = CGUIFontTTF::CreateGUIFontTTF(fontIdent);
+    bool bFontLoaded = pFontFile->Load(strPath, newSize, aspect, 1.0f, border);
+
+    if (!bFontLoaded)
+    {
+      delete pFontFile;
+
+      // font could not be loaded - try Arial.ttf, which we distribute
+      if (strFilename != "arial.ttf")
+      {
+        CLog::Log(LOGERROR, "GUIFontManager::%s: Couldn't load font name: %s(%s), trying arial.ttf",
+                  __FUNCTION__, strFontName.c_str(), strFilename.c_str());
+        return LoadTTF(strFontName, "arial.ttf", textColor, shadowColor, iSize, iStyle, border,
+                       lineSpacing, originalAspect);
+      }
+      CLog::Log(LOGERROR, "GUIFontManager::%s: Couldn't load font name:%s file:%s", __FUNCTION__,
+                strFontName.c_str(), strPath.c_str());
+
+      return NULL;
+    }
+
+    m_vecFontFiles.push_back(pFontFile);
+  }
+
+  // font file is loaded, create our CGUIFont
+  CGUIFont* pNewFont = new CGUIFont(strFontName, iStyle, textColor, shadowColor, lineSpacing,
+                                    static_cast<float>(iSize), pFontFile);
+  m_vecFonts.push_back(pNewFont);
+
+  // Store the original TTF font info in case we need to reload it in a different resolution
+  OrigFontInfo fontInfo;
+  fontInfo.size = iSize;
+  fontInfo.aspect = originalAspect;
+  fontInfo.fontFilePath = strPath;
+  fontInfo.fileName = strFilename;
+  fontInfo.sourceRes = *sourceRes;
+  fontInfo.preserveAspect = preserveAspect;
+  fontInfo.border = border;
+  m_vecFontInfo.push_back(fontInfo);
+
+  return pNewFont;
 }
 
-bool GUIFontManager::GetFirstFontSetUnicode(CStdString& strFontSet)
+bool GUIFontManager::OnMessage(CGUIMessage& message)
 {
-	strFontSet.Empty();
+  if (message.GetMessage() != GUI_MSG_NOTIFY_ALL)
+    return false;
 
-	// Load our font file
-	TiXmlDocument xmlDoc;
-	if (!OpenFontFile(xmlDoc))
-		return false;
+  if (message.GetParam1() == GUI_MSG_RENDERER_LOST)
+  {
+    m_canReload = false;
+    return true;
+  }
 
-	TiXmlElement* pRootElement = xmlDoc.RootElement();
-	const TiXmlNode *pChild = pRootElement->FirstChild();
+  if (message.GetParam1() == GUI_MSG_RENDERER_RESET)
+  { // our device has been reset - we have to reload our ttf fonts, and send
+    // a message to controls that we have done so
+    ReloadTTFFonts();
+    CServiceBroker::GetGUI()->GetWindowManager().SendMessage(GUI_MSG_NOTIFY_ALL, 0, 0,
+                                                             GUI_MSG_WINDOW_RESIZE);
+    m_canReload = true;
+    return true;
+  }
 
-	CStdString strValue = pChild->Value();
-	if (strValue == "fontset")
-	{
-		while (pChild)
-		{
-			strValue = pChild->Value();
-			if (strValue == "fontset")
-			{
-				const char* idAttr = ((TiXmlElement*) pChild)->Attribute("id");
+  if (message.GetParam1() == GUI_MSG_WINDOW_RESIZE)
+  { // we need to reload our fonts
+    if (m_canReload)
+    {
+      ReloadTTFFonts();
+      // no need to send a resize message, as this message will do the rounds
+      return true;
+    }
+  }
 
-				const char* unicodeAttr = ((TiXmlElement*) pChild)->Attribute("unicode");
-
-				// Check if this is a fontset with a unicode attribute set to true
-				if (unicodeAttr != NULL && stricmp(unicodeAttr, "true") == 0)
-				{
-					//  This is the first ttf fontset
-					strFontSet = idAttr;
-					break;
-				}
-			}
-			pChild = pChild->NextSibling();
-		}
-
-		// If no fontset was loaded
-		if (pChild == NULL)
-			CLog::Log(LOGWARNING, "file doesnt have <fontset> with attribute unicode=\"true\"");
-	}
-	else
-	{
-		CLog::Log(LOGERROR, "file doesnt have <fontset> in <fonts>, but rather %s", strValue.c_str());
-	}
-
-	return !strFontSet.IsEmpty();
-}
-
-bool GUIFontManager::IsFontSetUnicode(const CStdString& strFontSet)
-{
-	TiXmlDocument xmlDoc;
-	
-	if (!OpenFontFile(xmlDoc))
-		return false;
-
-	TiXmlElement* pRootElement = xmlDoc.RootElement();
-	const TiXmlNode *pChild = pRootElement->FirstChild();
-
-	CStdString strValue = pChild->Value();
-	if (strValue == "fontset")
-	{
-		while (pChild)
-		{
-			strValue = pChild->Value();
-			if (strValue == "fontset")
-			{
-				const char* idAttr = ((TiXmlElement*) pChild)->Attribute("id");
-
-				const char* unicodeAttr = ((TiXmlElement*) pChild)->Attribute("unicode");
-
-				// Check if this is the fontset that we want
-				if (idAttr != NULL && stricmp(strFontSet.c_str(), idAttr) == 0)
-					return (unicodeAttr != NULL && stricmp(unicodeAttr, "true") == 0);
-			}
-			pChild = pChild->NextSibling();
-		}
-	}
-
-	return false;
-}
-
-CGUIFont* GUIFontManager::LoadTTF(const CStdString& strFontName, const CStdString& strFilename, color_t textColor, color_t shadowColor, const int iSize, const int iStyle, bool border, float lineSpacing, float aspect, RESOLUTION sourceRes, bool preserveAspect)
-{
-	float originalAspect = aspect;
-
-	// Check if font already exists
-	CGUIFont* pFont = GetFont(strFontName, false);
-	if (pFont)
-		return pFont;
-
-	if (sourceRes == INVALID) // No source res specified, so assume the skin res
-		sourceRes = m_skinResolution;
-
-	float newSize = (float)iSize;
-	RescaleFontSizeAndAspect(&newSize, &aspect, sourceRes, preserveAspect);
-
-	CStdString strPath;
-	if (!CURL::IsFullPath(strFilename))
-	{
-		strPath = URIUtils::AddFileToFolder(g_graphicsContext.GetMediaDir(), "fonts");
-		strPath = URIUtils::AddFileToFolder(strPath, strFilename);
-	}
-	else
-		strPath = strFilename;
-
-	// Check if the file exists, otherwise try loading it from the global media dir
-	if (!XFILE::CFile::Exists(strPath))
-	{
-		strPath = URIUtils::AddFileToFolder("D:\\media\\Fonts", URIUtils::GetFileName(strFilename));
-	}
-
-	// Check if we already have this font file loaded (font object could differ only by color or style)
-	CStdString TTFfontName;
-	TTFfontName.Format("%s_%f_%f%s", strFilename, newSize, aspect, border ? "_border" : "");
-	CGUIFontTTF* pFontFile = GetFontFile(TTFfontName);
-	
-	if (!pFontFile)
-	{
-		pFontFile = new CGUIFontTTF(TTFfontName);
-		bool bFontLoaded = pFontFile->Load(strPath, newSize, aspect, 1.0f, border);
-
-		if (!bFontLoaded)
-		{
-			// Now try to load it from media\fonts
-			if (strFilename[1] != ':')
-			{
-				strPath = "D:\\media\\Fonts\\";
-				strPath += strFilename;
-			}
-
-			bFontLoaded = pFontFile->Load(strPath, newSize, aspect);
-		}
-
-		if (!bFontLoaded)
-		{
-			delete pFontFile;
-
-			// Font could not be loaded - try Arial.ttf, which we distribute
-			if (strFilename != "arial.ttf")
-			{
-				CLog::Log(LOGERROR, "Couldn't load font name: %s(%s), trying to substitute arial.ttf", strFontName.c_str(), strFilename.c_str());
-				return LoadTTF(strFontName, "arial.ttf", textColor, shadowColor, iSize, iStyle, border, lineSpacing, originalAspect);
-			}
-
-			CLog::Log(LOGERROR, "Couldn't load font name:%s file:%s", strFontName.c_str(), strPath.c_str());
-
-			return NULL;
-		}
-		m_vecFontFiles.push_back(pFontFile);
-	}
-
-	// Font file is loaded, create our CGUIFont
-	CGUIFont *pNewFont = new CGUIFont(strFontName, iStyle, textColor, shadowColor, lineSpacing, pFontFile);
-	m_vecFonts.push_back(pNewFont);
-
-	// Store the original TTF font info in case we need to reload it in a different resolution
-	OrigFontInfo fontInfo;
-	fontInfo.size = iSize;
-	fontInfo.aspect = originalAspect;
-	fontInfo.fontFilePath = strPath;
-	fontInfo.fileName = strFilename;
-	fontInfo.sourceRes = sourceRes;
-	fontInfo.preserveAspect = preserveAspect;
-	fontInfo.border = border;
-	m_vecFontInfo.push_back(fontInfo);
-
-	return pNewFont;
-}
-
-CGUIFont* GUIFontManager::GetFont(const CStdString& strFontName, bool fallback /*= true*/)
-{
-	for (int i = 0; i < (int)m_vecFonts.size(); ++i)
-	{
-		CGUIFont* pFont = m_vecFonts[i];
-		if (pFont->GetFontName() == strFontName)
-			return pFont;
-	}
-
-	// Fall back to "font13" if we have none
-	if (fallback && !strFontName.IsEmpty() && !strFontName.Equals("-") && !strFontName.Equals("font13"))
-		return GetFont("font13");
-	
-	return NULL;
-}
-
-void GUIFontManager::RescaleFontSizeAndAspect(float *size, float *aspect, RESOLUTION sourceRes, bool preserveAspect) const
-{
-	// Set scaling resolution so that we can scale our font sizes correctly
-	// as fonts aren't scaled at render time (due to aliasing) we must scale
-	// the size of the fonts before they are drawn to bitmaps
-	g_graphicsContext.SetScalingResolution(sourceRes, true);
-
-	if (preserveAspect)
-	{
-		// Font always displayed in the aspect specified by the aspect parameter
-		*aspect /= g_graphicsContext.GetPixelRatio(g_graphicsContext.GetVideoResolution());
-	}
-	else
-	{
-		// Font streched like the rest of the UI, aspect parameter being the original aspect
-
-		// Adjust aspect ratio
-		if (sourceRes == PAL_16x9 || sourceRes == PAL60_16x9 || sourceRes == NTSC_16x9 || sourceRes == HDTV_480p_16x9)
-			*aspect *= 0.75f;
-
-		*aspect *= g_graphicsContext.GetGUIScaleY() / g_graphicsContext.GetGUIScaleX();
-	}
-
-	*size /= g_graphicsContext.GetGUIScaleY();
-}
-
-void GUIFontManager::LoadFonts(const TiXmlNode* fontNode)
-{
-	while (fontNode)
-	{
-		CStdString strValue = fontNode->Value();
-		if (strValue == "font")
-		{
-			const TiXmlNode *pNode = fontNode->FirstChild("name");
-			if (pNode)
-			{
-				CStdString strFontName = pNode->FirstChild()->Value();
-				color_t shadowColor = 0;
-				color_t textColor = 0;
-				CGUIControlFactory::GetColor(fontNode, "shadow", shadowColor);
-				CGUIControlFactory::GetColor(fontNode, "color", textColor);
-
-				const TiXmlNode *pNode = fontNode->FirstChild("filename");
-				if (pNode)
-				{
-					CStdString strFontFileName = pNode->FirstChild()->Value();
-					if (strFontFileName.Find(".ttf") >= 0)
-					{
-						int iSize = 20;
-						int iStyle = FONT_STYLE_NORMAL;
-						float aspect = 1.0f;
-						float lineSpacing = 1.0f;
-
-						XMLUtils::GetInt(fontNode, "size", iSize);
-						if (iSize <= 0) iSize = 20;
-
-						pNode = fontNode->FirstChild("style");
-						if (pNode && pNode->FirstChild())
-						{
-							vector<string> styles = CStringUtils::Split(pNode->FirstChild()->ValueStr(), " ");
-							for (vector<string>::iterator i = styles.begin(); i != styles.end(); ++i)
-							{
-								if (*i == "bold")
-									iStyle |= FONT_STYLE_BOLD;
-								else if (*i == "italics")
-									iStyle |= FONT_STYLE_ITALICS;
-								else if (*i == "bolditalics") // backward compatibility
-									iStyle |= (FONT_STYLE_BOLD | FONT_STYLE_ITALICS);
-								else if (*i == "uppercase")
-									iStyle |= FONT_STYLE_UPPERCASE;
-								else if (*i == "lowercase")
-									iStyle |= FONT_STYLE_LOWERCASE;
-							}
-						}
-
-						XMLUtils::GetFloat(fontNode, "linespacing", lineSpacing);
-						XMLUtils::GetFloat(fontNode, "aspect", aspect);
-
-						LoadTTF(strFontName, strFontFileName, textColor, shadowColor, iSize, iStyle, false, lineSpacing, aspect);
-					}
-				}
-			}
-		}
-		fontNode = fontNode->NextSibling();
-	}
-}
-
-bool GUIFontManager::OpenFontFile(TiXmlDocument& xmlDoc)
-{
-	// Get the file to load fonts from:
-	CStdString strPath = g_SkinInfo.GetSkinPath("Fonts.xml", &m_skinResolution);
-	CLog::Log(LOGINFO, "Loading fonts from %s", strPath.c_str());
-
-	// First try our preferred file
-	if ( !xmlDoc.LoadFile(strPath) )
-	{
-		CLog::Log(LOGERROR, "Couldn't load %s", strPath.c_str());
-		return false;
-	}
-	
-	TiXmlElement* pRootElement = xmlDoc.RootElement();
-
-	CStdString strValue = pRootElement->Value();
-	if (strValue != CStdString("fonts"))
-	{
-		CLog::Log(LOGERROR, "file %s doesnt start with <fonts>", strPath.c_str());
-		return false;
-	}
-
-	return true;
-}
-
-CGUIFontTTF* GUIFontManager::GetFontFile(const CStdString& strFileName)
-{
-	for (int i = 0; i < (int)m_vecFontFiles.size(); ++i)
-	{
-		CGUIFontTTF* pFont = m_vecFontFiles[i];
-		if (pFont->GetFileName() == strFileName)
-			return pFont;
-	}
-	return NULL;
-}
-
-void GUIFontManager::Clear()
-{
-	for (int i = 0; i < (int)m_vecFonts.size(); ++i)
-	{
-		CGUIFont* pFont = m_vecFonts[i];
-		delete pFont;
-	}
-
-	m_vecFonts.clear();
-	m_vecFontFiles.clear();
-	m_vecFontInfo.clear();
-	m_fontsetUnicode=false;
-}
-
-void GUIFontManager::FreeFontFile(CGUIFontTTF *pFont)
-{
-	for (vector<CGUIFontTTF*>::iterator it = m_vecFontFiles.begin(); it != m_vecFontFiles.end(); ++it)
-	{
-		if (pFont == *it)
-		{
-			m_vecFontFiles.erase(it);
-			delete pFont;
-			return;
-		}
-	}
+  return false;
 }
 
 void GUIFontManager::ReloadTTFFonts(void)
 {
-	if (!m_vecFonts.size())
-		return; // We haven't even loaded fonts in yet
+  CWinSystemBase* const winSystem = CServiceBroker::GetWinSystem();
+  if (m_vecFonts.empty() || !winSystem)
+    return; // we haven't even loaded fonts in yet
 
-	for (unsigned int i = 0; i < m_vecFonts.size(); i++)
-	{
-		CGUIFont* font = m_vecFonts[i];
-		OrigFontInfo fontInfo = m_vecFontInfo[i];
-		CGUIFontTTF* currentFontTTF = font->GetFont();
+  for (size_t i = 0; i < m_vecFonts.size(); ++i)
+  {
+    CGUIFont* font = m_vecFonts[i];
+    OrigFontInfo fontInfo = m_vecFontInfo[i];
 
-		float aspect = fontInfo.aspect;
-		float newSize = (float)fontInfo.size;
-		CStdString& strPath = fontInfo.fontFilePath;
-		CStdString& strFilename = fontInfo.fileName;
+    float aspect = fontInfo.aspect;
+    float newSize = static_cast<float>(fontInfo.size);
+    std::string& strPath = fontInfo.fontFilePath;
+    std::string& strFilename = fontInfo.fileName;
 
-		RescaleFontSizeAndAspect(&newSize, &aspect, fontInfo.sourceRes, fontInfo.preserveAspect);
+    RescaleFontSizeAndAspect(winSystem->GetGfxContext(), &newSize, &aspect, fontInfo.sourceRes,
+                             fontInfo.preserveAspect);
 
-		// Check if we already have this font file loaded (font object could differ only by color or style)
-		CStdString TTFfontName;
-		TTFfontName.Format("%s_%f_%f%s", strFilename, newSize, aspect, fontInfo.border ? "_border" : "");
+    const std::string fontIdent = StringUtils::Format("%s_%f_%f%s", strFilename.c_str(), newSize,
+                                                      aspect, fontInfo.border ? "_border" : "");
+    CGUIFontTTF* pFontFile = GetFontFile(fontIdent);
+    if (!pFontFile)
+    {
+      pFontFile = CGUIFontTTF::CreateGUIFontTTF(fontIdent);
+      if (!pFontFile || !pFontFile->Load(strPath, newSize, aspect, 1.0f, fontInfo.border))
+      {
+        delete pFontFile;
+        // font could not be loaded
+        CLog::Log(LOGERROR, "GUIFontManager::%s: Couldn't re-load font file: '%s'", __FUNCTION__,
+                  strPath.c_str());
+        return;
+      }
 
-		CGUIFontTTF* pFontFile = GetFontFile(TTFfontName);
-		if (!pFontFile)
-		{
-			pFontFile = new CGUIFontTTF(TTFfontName);
-			bool bFontLoaded = pFontFile->Load(strPath, newSize, aspect);
-			pFontFile->CopyReferenceCountFrom(*currentFontTTF);
+      m_vecFontFiles.push_back(pFontFile);
+    }
 
-			if (!bFontLoaded)
-			{
-				delete pFontFile;
-				// Font could not b loaded
-				CLog::Log(LOGERROR, "Couldn't re-load font file:%s", strPath.c_str());
-				return;
-			}
+    font->SetFont(pFontFile);
+  }
+}
 
-			m_vecFontFiles.push_back(pFontFile);
-		}
+void GUIFontManager::Unload(const std::string& strFontName)
+{
+  for (std::vector<CGUIFont*>::iterator iFont = m_vecFonts.begin(); iFont != m_vecFonts.end(); ++iFont)
+  {
+    if (StringUtils::EqualsNoCase((*iFont)->GetFontName(), strFontName))
+    {
+      delete *iFont;
+      m_vecFonts.erase(iFont);
+      return;
+    }
+  }
+}
 
-		font->SetFont(pFontFile);
-	}
+void GUIFontManager::FreeFontFile(CGUIFontTTF* pFont)
+{
+  for (std::vector<CGUIFontTTF*>::iterator it = m_vecFontFiles.begin(); it != m_vecFontFiles.end(); ++it)
+  {
+    if (pFont == *it)
+    {
+     m_vecFontFiles.erase(it);
+     delete pFont;
+     return;
+    }
+  }
+}
+
+CGUIFontTTF* GUIFontManager::GetFontFile(const std::string& fontIdent)
+{
+  for (std::vector<CGUIFontTTF*>::iterator it = m_vecFontFiles.begin(); it != m_vecFontFiles.end(); ++it)
+  {
+    if (StringUtils::EqualsNoCase((*it)->GetFontIdent(), fontIdent))
+      return *it;
+  }
+
+  return NULL;
+}
+
+CGUIFont* GUIFontManager::GetFont(const std::string& strFontName, bool fallback /*= true*/)
+{
+  for (std::vector<CGUIFont*>::iterator it = m_vecFonts.begin(); it != m_vecFonts.end(); ++it)
+  {
+    CGUIFont* pFont = *it;
+    if (StringUtils::EqualsNoCase(pFont->GetFontName(), strFontName))
+      return pFont;
+  }
+
+  // fall back to "font13" if we have none
+  if (fallback && !strFontName.empty() && !StringUtils::EqualsNoCase(strFontName, "font13"))
+    return GetFont("font13");
+
+  return NULL;
+}
+
+CGUIFont* GUIFontManager::GetDefaultFont(bool border)
+{
+  // first find "font13" or "__defaultborder__"
+  size_t font13index = m_vecFonts.size();
+  CGUIFont* font13border = NULL;
+  for (size_t i = 0; i < m_vecFonts.size(); i++)
+  {
+    CGUIFont* font = m_vecFonts[i];
+    if (font->GetFontName() == "font13")
+      font13index = i;
+    else if (font->GetFontName() == "__defaultborder__")
+      font13border = font;
+  }
+  // no "font13" means no default font is found - use the first font found.
+  if (font13index == m_vecFonts.size())
+  {
+    if (m_vecFonts.empty())
+      return NULL;
+
+    font13index = 0;
+  }
+
+  if (border)
+  {
+    if (!font13border)
+    { // create it
+      const CGUIFont* font13 = m_vecFonts[font13index];
+      OrigFontInfo fontInfo = m_vecFontInfo[font13index];
+      font13border = LoadTTF("__defaultborder__", fontInfo.fileName, UTILS::COLOR::BLACK, 0,
+                             fontInfo.size, font13->GetStyle(), true, 1.0f, fontInfo.aspect,
+                             &fontInfo.sourceRes, fontInfo.preserveAspect);
+    }
+    return font13border;
+  }
+
+  return m_vecFonts[font13index];
+}
+
+void GUIFontManager::Clear()
+{
+  for (size_t i = 0; i < m_vecFonts.size(); ++i)
+  {
+    delete m_vecFonts[i];
+  }
+  m_vecFonts.clear();
+  m_vecFontFiles.clear();
+  m_vecFontInfo.clear();
+
+#if defined(HAS_GL)
+  CGUIFontTTFGL::DestroyStaticVertexBuffers();
+#endif
+
+#if defined(HAS_GLES)
+  CGUIFontTTFGLES::DestroyStaticVertexBuffers();
+#endif
+}
+
+bool GUIFontManager::LoadFontsFromFile(const std::string& fontsetFilePath,
+                                       const std::string& fontSet,
+                                       std::string& firstFontset)
+{
+  CXBMCTinyXML xmlDoc;
+  if (LoadXMLData(fontsetFilePath, xmlDoc))
+  {
+    TiXmlElement* rootElement = xmlDoc.RootElement();
+    g_SkinInfo->ResolveIncludes(rootElement);
+    const TiXmlElement* fontsetElement = rootElement->FirstChildElement("fontset");
+    while (fontsetElement)
+    {
+      const char* idAttr = fontsetElement->Attribute("id");
+      if (idAttr)
+      {
+        // Take note of the first fontset available in case we can't load the fontset requested
+        if (firstFontset.empty())
+          firstFontset = idAttr;
+
+        if (StringUtils::EqualsNoCase(fontSet, idAttr))
+        {
+          // Found the requested fontset, so load the fonts and return
+          CLog::Log(LOGINFO, "Loading <fontset> with name '%s' from '%s'", fontSet.c_str(),
+                     fontsetFilePath.c_str());
+          LoadFonts(fontsetElement->FirstChild("font"));
+          return true;
+        }
+      }
+      fontsetElement = fontsetElement->NextSiblingElement("fontset");
+    }
+  }
+  return false;
+}
+
+void GUIFontManager::LoadFonts(const std::string& fontSet)
+{
+  std::string firstFontset;
+  // Try to load the fontset from Font.xml
+  const std::string fontsetFilePath = g_SkinInfo->GetSkinPath("Font.xml", &m_skinResolution);
+  if (LoadFontsFromFile(fontsetFilePath, fontSet, firstFontset))
+    return;
+
+  // If we got here, then the requested fontset was not found in the skin's Font.xml file
+  // Look at additional fontsets that are defined in .xml files in the skin's fonts directory
+  CFileItemList xmlFileItems;
+  CDirectory::GetDirectory(CSpecialProtocol::TranslatePath("special://skin/fonts"), xmlFileItems,
+                           ".xml", DIR_FLAG_BYPASS_CACHE);
+  for (int i = 0; i < xmlFileItems.Size(); i++)
+    if (LoadFontsFromFile(xmlFileItems[i]->GetPath(), fontSet, firstFontset))
+      return;
+
+  // Requested fontset was not found, try the first
+  if (!firstFontset.empty())
+  {
+    CLog::Log(LOGWARNING,
+               "Fontset with name '%s' was not found, "
+               "defaulting to first fontset '%s' ",
+               fontSet.c_str(), firstFontset.c_str());
+    LoadFonts(firstFontset);
+  }
+  else
+    CLog::Log(LOGERROR, "No valid <fontset> found in '%s' or in xml files in fonts directory",
+               fontsetFilePath.c_str());
+}
+
+void GUIFontManager::LoadFonts(const TiXmlNode* fontNode)
+{
+  while (fontNode)
+  {
+    std::string fontName;
+    std::string fileName;
+    int iSize = 20;
+    float aspect = 1.0f;
+    float lineSpacing = 1.0f;
+    UTILS::COLOR::Color shadowColor = 0;
+    UTILS::COLOR::Color textColor = 0;
+    int iStyle = FONT_STYLE_NORMAL;
+
+    XMLUtils::GetString(fontNode, "name", fontName);
+    XMLUtils::GetInt(fontNode, "size", iSize);
+    XMLUtils::GetFloat(fontNode, "linespacing", lineSpacing);
+    XMLUtils::GetFloat(fontNode, "aspect", aspect);
+    CGUIControlFactory::GetColor(fontNode, "shadow", shadowColor);
+    CGUIControlFactory::GetColor(fontNode, "color", textColor);
+    XMLUtils::GetString(fontNode, "filename", fileName);
+    GetStyle(fontNode, iStyle);
+
+    if (!fontName.empty() && URIUtils::HasExtension(fileName, ".ttf"))
+    {
+      //! @todo Why do we tolower() this shit?
+      std::string strFontFileName = fileName;
+      StringUtils::ToLower(strFontFileName);
+      LoadTTF(fontName, strFontFileName, textColor, shadowColor, iSize, iStyle, false, lineSpacing,
+              aspect);
+    }
+    fontNode = fontNode->NextSibling("font");
+  }
+}
+
+void GUIFontManager::GetStyle(const TiXmlNode* fontNode, int& iStyle)
+{
+  std::string style;
+  iStyle = FONT_STYLE_NORMAL;
+  if (XMLUtils::GetString(fontNode, "style", style))
+  {
+    std::vector<std::string> styles = StringUtils::Tokenize(style, " ");
+    for (std::vector<std::string>::const_iterator i = styles.begin(); i != styles.end(); ++i)
+    {
+      if (*i == "bold")
+        iStyle |= FONT_STYLE_BOLD;
+      else if (*i == "italics")
+        iStyle |= FONT_STYLE_ITALICS;
+      else if (*i == "bolditalics") // backward compatibility
+        iStyle |= (FONT_STYLE_BOLD | FONT_STYLE_ITALICS);
+      else if (*i == "uppercase")
+        iStyle |= FONT_STYLE_UPPERCASE;
+      else if (*i == "lowercase")
+        iStyle |= FONT_STYLE_LOWERCASE;
+      else if (*i == "capitalize")
+        iStyle |= FONT_STYLE_CAPITALIZE;
+      else if (*i == "lighten")
+        iStyle |= FONT_STYLE_LIGHT;
+    }
+  }
+}
+
+void GUIFontManager::SettingOptionsFontsFiller(const SettingConstPtr& setting,
+                                               std::vector<StringSettingOption>& list,
+                                               std::string& current,
+                                               void* data)
+{
+  CFileItemList itemsRoot;
+  CFileItemList items;
+
+  // Find font files
+  XFILE::CDirectory::GetDirectory(UTILS::FONT::FONTPATH::SYSTEM, itemsRoot,
+                                  UTILS::FONT::SUPPORTED_EXTENSIONS_MASK,
+                                  XFILE::DIR_FLAG_NO_FILE_DIRS | XFILE::DIR_FLAG_NO_FILE_INFO);
+  XFILE::CDirectory::GetDirectory(UTILS::FONT::FONTPATH::USER, items,
+                                  UTILS::FONT::SUPPORTED_EXTENSIONS_MASK,
+                                  XFILE::DIR_FLAG_NO_FILE_DIRS | XFILE::DIR_FLAG_NO_FILE_INFO);
+
+  for (std::reverse_iterator<VECFILEITEMS::const_iterator> itItem = itemsRoot.rbegin(); itItem != itemsRoot.rend(); ++itItem)
+    items.AddFront(*itItem, 0);
+
+  for (int i = 0; i < items.Size(); ++i)
+  {
+    CFileItemPtr item = items[i];
+    if (item->m_bIsFolder)
+      continue;
+
+    list.push_back(StringSettingOption(item->GetLabel(), item->GetLabel()));
+  }
+}
+
+void GUIFontManager::Initialize()
+{
+  CSingleLock lock(m_critSection);
+  LoadUserFonts();
+}
+
+void GUIFontManager::LoadUserFonts()
+{
+  if (!XFILE::CDirectory::Exists(UTILS::FONT::FONTPATH::USER))
+    return;
+
+  CLog::Log(LOGDEBUG, "Updating user fonts cache...");
+  CXBMCTinyXML xmlDoc;
+  std::string userFontCacheFilepath =
+      URIUtils::AddFileToFolder(UTILS::FONT::FONTPATH::USER, XML_FONTCACHE_FILENAME);
+  if (LoadXMLData(userFontCacheFilepath, xmlDoc))
+  {
+    // Load in cache the fonts metadata previously stored in the XML
+    TiXmlElement* pRootElement = xmlDoc.RootElement();
+    if (pRootElement)
+    {
+      const TiXmlNode* fontNode = pRootElement->FirstChild("font");
+      while (fontNode)
+      {
+        std::string filename;
+        XMLUtils::GetString(fontNode, "filename", filename);
+
+        std::set<std::string> familyNames;
+        for (const TiXmlElement* fnChildNode = fontNode->FirstChildElement("familyname");
+             fnChildNode; fnChildNode = fnChildNode->NextSiblingElement("familyname"))
+        {
+          familyNames.insert(fnChildNode->GetText());
+        }
+
+        m_userFontsCache.push_back(FontMetadata(filename, familyNames));
+        fontNode = fontNode->NextSibling("font");
+      }
+    }
+  }
+
+  bool isCacheChanged = false;
+  size_t previousCacheSize = m_userFontsCache.size();
+  CFileItemList dirItems;
+  // Get the current files list from user fonts folder
+  XFILE::CDirectory::GetDirectory(UTILS::FONT::FONTPATH::USER, dirItems,
+                                  UTILS::FONT::SUPPORTED_EXTENSIONS_MASK,
+                                  XFILE::DIR_FLAG_NO_FILE_DIRS | XFILE::DIR_FLAG_NO_FILE_INFO);
+  dirItems.SetFastLookup(true);
+
+  // Remove files that no longer exist from cache
+  std::vector<FontMetadata>::iterator it = m_userFontsCache.begin();
+  while (it != m_userFontsCache.end())
+  {
+    const std::string filePath = UTILS::FONT::FONTPATH::USER + (*it).m_filename;
+    if (!dirItems.Contains(filePath))
+    {
+      it = m_userFontsCache.erase(it);
+    }
+    else
+    {
+      CFileItemPtr item = dirItems.Get(filePath);
+      dirItems.Remove(item.get());
+      ++it;
+    }
+  }
+  isCacheChanged = previousCacheSize != m_userFontsCache.size();
+  previousCacheSize = m_userFontsCache.size();
+
+  // Add new files in cache and generate the metadata
+  //!@todo FIXME: this "for" loop should be replaced with the more performant
+  //! parallel execution std::for_each(std::execution::par, ...
+  //! to halving loading times of fonts list, maybe with C++17 with appropriate
+  //! fix to include parallel execution or future C++20
+  for (int i = 0; i < dirItems.Size(); ++i)
+  {
+    CFileItemPtr item = dirItems[i];
+    std::string filepath = item->GetPath();
+    if (item->m_bIsFolder)
+      continue;
+
+    std::set<std::string> familyNames;
+    if (UTILS::FONT::GetFontFamilyNames(filepath, familyNames))
+    {
+      m_userFontsCache.push_back(FontMetadata(item->GetLabel(), familyNames));
+    }
+  }
+  isCacheChanged = isCacheChanged || previousCacheSize != m_userFontsCache.size();
+
+  // If the cache is changed save an updated XML cache file
+  if (isCacheChanged)
+  {
+    CXBMCTinyXML xmlDoc;
+    TiXmlDeclaration decl("1.0", "UTF-8", "yes");
+    xmlDoc.InsertEndChild(decl);
+    TiXmlElement xmlMainElement("fonts");
+
+    TiXmlNode* fontsNode = xmlDoc.InsertEndChild(xmlMainElement);
+    if (fontsNode)
+    {
+      for (std::vector<FontMetadata>::iterator fontMetadata = m_userFontsCache.begin(); fontMetadata != m_userFontsCache.end(); ++fontMetadata)
+      {
+        TiXmlElement fontElement("font");
+        TiXmlNode* fontNode = fontsNode->InsertEndChild(fontElement);
+        XMLUtils::SetString(fontNode, "filename", fontMetadata->m_filename);
+        for (std::set<std::string>::const_iterator familyName = fontMetadata->m_familyNames.begin(); familyName != fontMetadata->m_familyNames.end(); ++familyName)
+        {
+          XMLUtils::SetString(fontNode, "familyname", *familyName);
+        }
+      }
+      if (!xmlDoc.SaveFile(userFontCacheFilepath))
+        CLog::Log(LOGERROR, "Failed to save fonts cache file \"%s\"", userFontCacheFilepath.c_str());
+    }
+    else
+    {
+      CLog::Log(LOGERROR, "Failed to create XML \"fonts\" node");
+    }
+  }
+  CLog::Log(LOGDEBUG, "Updating user fonts cache... DONE");
+}
+
+std::vector<std::string> GUIFontManager::GetUserFontsFamilyNames()
+{
+  // We ensure to have unique font family names and sorted alphabetically
+  // Duplicated family names can happens for example when a font have each style
+  // on different files
+  std::set<std::string, sortstringbyname> familyNames;
+  for (std::vector<FontMetadata>::const_iterator fontMetadata = m_userFontsCache.begin(); fontMetadata != m_userFontsCache.end(); ++fontMetadata)
+  {
+    for (std::set<std::string>::const_iterator familyName = fontMetadata->m_familyNames.begin(); familyName != fontMetadata->m_familyNames.end(); ++familyName)
+    {
+      familyNames.insert(*familyName);
+    }
+  }
+  return std::vector<std::string>(familyNames.begin(), familyNames.end());
 }

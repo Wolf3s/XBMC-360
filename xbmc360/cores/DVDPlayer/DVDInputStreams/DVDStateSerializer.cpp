@@ -1,5 +1,5 @@
 #include "DllDvdNav.h"
-#include "guilib/tinyxml/tinyxml.h"
+#include <tinyxml.h>
 
 #include "DVDStateSerializer.h"
 #include <sstream>

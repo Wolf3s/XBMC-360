@@ -5,7 +5,7 @@
 
 #include "DVDDemuxFFmpeg.h"
 //#include "DVDDemuxShoutcast.h"
-#ifdef HAS_FILESYSTEM
+#if defined(HAS_FILESYSTEM) && !defined(TARGET_X360)
 #include "DVDDemuxHTSP.h"
 #endif
 
@@ -30,7 +30,7 @@ CDVDDemux* CDVDFactoryDemuxer::CreateDemuxer(CDVDInputStream* pInputStream)
 		}
 	}
 */
-#ifdef HAS_FILESYSTEM
+#if defined(HAS_FILESYSTEM) && !defined(TARGET_X360)
 	if(pInputStream->IsStreamType(DVDSTREAM_TYPE_HTSP))
 	{
 		auto_ptr<CDVDDemuxHTSP> demuxer(new CDVDDemuxHTSP());

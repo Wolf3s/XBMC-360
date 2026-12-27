@@ -1,117 +1,129 @@
-#pragma once
-
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-// XBPython - Python scripting manager for XBMC-360
-// Manages interpreter lifecycle, script threads, and player callbacks.
+#pragma once
 
-#include "XBPyThread.h"
-#include "cores/IPlayer.h"
-#include "utils/CriticalSection.h"
+#include "cores/IPlayerCallback.h"
+#include "interfaces/IAnnouncer.h"
+#include "interfaces/generic/ILanguageInvocationHandler.h"
+#include "threads/CriticalSection.h"
+#include "threads/Event.h"
+#include "threads/Thread.h"
 
-#include <string>
+#include <memory>
 #include <vector>
 
-typedef struct {
-	int id;
-	bool bDone;
-	std::string strFile;
-	XBPyThread* pyThread;
+class CPythonInvoker;
+class CVariant;
+
+typedef struct
+{
+  int id;
+  bool bDone;
+  CPythonInvoker* pyThread;
 } PyElem;
 
-typedef std::vector<PyElem> PyList;
+class LibraryLoader;
 
-typedef struct {
-	int (*func)(void *);
-	void *arg;
-} PyPendingCall;
-
-class XBPython : public IPlayerCallback
+namespace XBMCAddon
 {
-public:
-	XBPython();
-	virtual ~XBPython();
+namespace xbmc
+{
+class Monitor;
+}
+} // namespace XBMCAddon
 
-	void Initialize();
-	void Finalize();
-	void FinalizeImmediate();
-	void FreeResources();
-	void Process();
-
-	int  ScriptsSize();
-	int  GetPythonScriptId(int scriptPosition);
-	int  evalFile(const char* src);
-	int  evalFile(const char* src, unsigned int argc, const char** argv);
-	int  evalString(const char* src, unsigned int argc = 0, const char** argv = NULL);
-
-	bool isRunning(int scriptId);
-	bool isStopping(int scriptId);
-	void setDone(int id);
-	void stopScript(int scriptId);
-
-	// Returns NULL if script doesn't exist or has no filename
-	const char* getFileName(int scriptId);
-	// Returns -1 if no scripts exist with specified filename
-	int  getScriptId(const char* strFile);
-
-	PyThreadState* getMainThreadState() { return m_mainThreadState; }
-
-	// Player callback registration (called from CPythonPlayer)
-	void RegisterPythonPlayerCallBack(IPlayerCallback* pCallback);
-	void UnregisterPythonPlayerCallBack(IPlayerCallback* pCallback);
-	void PulseGlobalEvent();
-	void WaitForEvent(HANDLE hEvent, DWORD timeout);
-	// Python 3 only runs Py_AddPendingCall() callbacks on the thread that
-	// initialised the interpreter (the app thread), so callbacks meant for
-	// scripts are queued here and run on a script thread by MakePendingCalls()
-	int  AddPendingCall(int (*func)(void *), void *arg);
-	int  MakePendingCalls();
-
-	// Player event forwarding (called from CApplication)
-	virtual void OnPlayBackEnded();
-	virtual void OnPlayBackStarted();
-	virtual void OnPlayBackPaused();
-	virtual void OnPlayBackResumed();
-	virtual void OnPlayBackStopped();
-	virtual void OnQueueNextItem() {}; // unimplemented
-
-	bool bStartup;
-	bool bLogin;
-
-private:
-	bool FileExist(const char* strFile);
-
-	int              m_nextId;
-	PyThreadState*   m_mainThreadState;
-	bool             m_bInitialized;
-	int              m_iDllScriptCounter;
-	unsigned int     m_finalizeTime;
-	bool             m_bFinalizeScheduled;
-
-	CCriticalSection m_critSection;
-	HANDLE           m_globalEvent;
-	CCriticalSection m_critPendingCalls;
-	std::vector<PyPendingCall> m_vecPendingCalls;
-	PyList           m_vecPyList;
-	std::vector<IPlayerCallback*> m_vecPlayerCallbackList;
+template<class T>
+struct LockableType : public T, public CCriticalSection
+{
+  bool hadSomethingRemoved;
 };
 
-extern XBPython g_pythonParser;
+typedef LockableType<std::vector<void*> > PlayerCallbackList;
+typedef LockableType<std::vector<XBMCAddon::xbmc::Monitor*> > MonitorCallbackList;
+typedef LockableType<std::vector<PyElem> > PyList;
+typedef std::vector<LibraryLoader*> PythonExtensionLibraries;
+
+class XBPython : public IPlayerCallback,
+                 public ANNOUNCEMENT::IAnnouncer,
+                 public ILanguageInvocationHandler
+{
+public:
+  XBPython();
+  virtual ~XBPython();
+  virtual void OnPlayBackEnded();
+  virtual void OnPlayBackStarted(const CFileItem& file);
+  virtual void OnPlayBackPaused();
+  virtual void OnPlayBackResumed();
+  virtual void OnPlayBackStopped();
+  virtual void OnPlayBackError();
+  virtual void OnPlayBackSpeedChanged(int iSpeed);
+  virtual void OnPlayBackSeek(int64_t iTime, int64_t seekOffset);
+  virtual void OnPlayBackSeekChapter(int iChapter);
+  virtual void OnQueueNextItem();
+
+  virtual void Announce(ANNOUNCEMENT::AnnouncementFlag flag,
+                const std::string& sender,
+                const std::string& message,
+                const CVariant& data);
+  void RegisterPythonPlayerCallBack(IPlayerCallback* pCallback);
+  void UnregisterPythonPlayerCallBack(IPlayerCallback* pCallback);
+  void RegisterPythonMonitorCallBack(XBMCAddon::xbmc::Monitor* pCallback);
+  void UnregisterPythonMonitorCallBack(XBMCAddon::xbmc::Monitor* pCallback);
+  void OnSettingsChanged(const std::string& strings);
+  void OnScreensaverActivated();
+  void OnScreensaverDeactivated();
+  void OnDPMSActivated();
+  void OnDPMSDeactivated();
+  void OnScanStarted(const std::string& library);
+  void OnScanFinished(const std::string& library);
+  void OnCleanStarted(const std::string& library);
+  void OnCleanFinished(const std::string& library);
+  void OnNotification(const std::string& sender,
+                      const std::string& method,
+                      const std::string& data);
+
+  virtual void Process();
+  virtual void PulseGlobalEvent();
+  virtual void Uninitialize();
+  virtual bool OnScriptInitialized(ILanguageInvoker* invoker);
+  virtual void OnScriptStarted(ILanguageInvoker* invoker);
+  virtual void NotifyScriptAborting(ILanguageInvoker* invoker);
+  virtual void OnExecutionEnded(ILanguageInvoker* invoker);
+  virtual void OnScriptFinalized(ILanguageInvoker* invoker);
+  virtual ILanguageInvoker* CreateInvoker();
+
+  bool WaitForEvent(CEvent& hEvent, unsigned int milliseconds);
+
+private:
+#if defined(_XBOX) && !defined(TARGET_X360)
+  void UnloadExtensionLibs();
+  void Finalize();
+
+  unsigned int m_endtime;
+  LibraryLoader* m_pDll;
+#endif
+
+  static bool m_bInitialized; // whether global python runtime was already initialized
+
+  CCriticalSection m_critSection;
+  void* m_mainThreadState;
+  int m_iDllScriptCounter; // to keep track of the total scripts running that need the dll
+
+  //Vector with list of threads used for running scripts
+  PyList m_vecPyList;
+  PlayerCallbackList m_vecPlayerCallbackList;
+  MonitorCallbackList m_vecMonitorCallbackList;
+
+  // any global events that scripts should be using
+  CEvent m_globalEvent;
+
+  // in order to finalize and unload the python library, need to save all the extension libraries that are
+  // loaded by it and unload them first (not done by finalize)
+  PythonExtensionLibraries m_extensions;
+};

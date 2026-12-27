@@ -6,6 +6,10 @@
  * future DLL-loader migration only requires re-binding this class.
  */
 
+#ifdef TARGET_X360
+#include "system.h"
+#endif
+
 #define DVDNAV_COMPILE
 /* use the locally installed (XBMC-adapted) header copies next to this file,
    matching the original xbmc4xbox DllDvdNav include layout */

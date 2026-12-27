@@ -2,7 +2,7 @@
 #include "CodecFactory.h"
 //#include "settings\GUISettings.h"
 #include "FileItem.h"
-#include "utils\SingleLock.h"
+#include "threads/SingleLock.h"
 #include "utils\Log.h"
 
 #define INTERNAL_BUFFER_LENGTH  sizeof(float)*2*44100  // Float samples, 2 channels, 44100 samples per sec = 1 second
@@ -65,11 +65,11 @@ bool CAudioDecoder::Create(const CFileItem &file, __int64 seekOffset, unsigned i
 		filecache = g_guiSettings.GetInt("cacheaudio.lan");
 */
 	// Create our codec
-	m_codec = CodecFactory::CreateCodecDemux(file.GetPath(), file.GetMimeType(), filecache * 1024);
+	m_codec = CodecFactory::CreateCodecDemux(file.GetDynPath(), file.GetMimeType(), filecache * 1024);
 
-	if (!m_codec || !m_codec->Init(file.GetPath(), filecache * 1024))
+	if (!m_codec || !m_codec->Init(file.GetDynPath(), filecache * 1024))
 	{
-		CLog::Log(LOGERROR, "CAudioDecoder: Unable to Init Codec while loading file %s", file.GetPath().c_str());
+		CLog::Log(LOGERROR, "CAudioDecoder: Unable to Init Codec while loading file %s", file.GetDynPath().c_str());
 		Destroy();
 		return false;
 	}
@@ -94,7 +94,7 @@ void CAudioDecoder::GetDataFormat(unsigned int *channels, unsigned int *samplera
 	if (bitspersample) *bitspersample = m_codec->m_BitsPerSample;
 }
 
-__int64 CAudioDecoder::TotalTime()
+__int64 CAudioDecoder::TotalTime() const
 {
 	if (m_codec)
 		return m_codec->m_TotalTime;

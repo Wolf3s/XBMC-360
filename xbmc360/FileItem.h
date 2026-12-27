@@ -1,330 +1,803 @@
-#ifndef CFILEITEM_H
-#define CFILEITEM_H
-
 /*
- *      Copyright (C) 2005-2013 Team XBMC
- *      http://xbmc.org
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
  *
- *  This Program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2, or (at your option)
- *  any later version.
- *
- *  This Program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with XBMC; see the file COPYING.  If not, see
- *  <http://www.gnu.org/licenses/>.
- *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
  */
 
-#define STARTOFFSET_RESUME (-1)
+#pragma once
 
-#include "MediaSource.h"
-#include "guilib\GUIListItem.h"
-#include "utils\SingleLock.h"
+/*!
+ \file FileItem.h
+ \brief
+ */
+
+#include "LockType.h"
 #include "XBDateTime.h"
-#include "SortFileItem.h"
-#include "URL.h"
-#include "music\tags\MusicInfoTag.h"
+#include "guilib/GUIListItem.h"
+#include "threads/CriticalSection.h"
+#include "utils/IArchivable.h"
+#include "utils/ISerializable.h"
+#include "utils/ISortable.h"
+#include "utils/SortUtils.h"
+#include "video/VideoDatabase.h" // VideoDbContentType
+
 #include <map>
+#include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
-class CVideoInfoTag;
-class CPictureInfoTag;
+namespace ADDON
+{
+class IAddon;
+}
 
 namespace MUSIC_INFO
 {
-	class CMusicInfoTag;
+  class CMusicInfoTag;
 }
+class CProgramInfoTag;
+class CVideoInfoTag;
+class CPictureInfoTag;
 
-class CFileItem : public CGUIListItem
-{
-public:
-	CFileItem(void);
-	CFileItem(const CFileItem& item);
-	CFileItem(const CGUIListItem& item);
-	CFileItem(const CStdString& strLabel);
-	CFileItem(const CStdString& strPath, bool bIsFolder);
-	CFileItem(const CMediaSource& share);
-	virtual ~CFileItem(void);
+class CAlbum;
+class CArtist;
+class CSong;
+class CGenre;
 
-	virtual CGUIListItem *Clone() const { return new CFileItem(*this); };
+class CURL;
+class CVariant;
 
-	const CStdString &GetPath() const { return m_strPath; };
-	void SetPath(const CStdString &path) { m_strPath = path; };
-	void Reset();
-	const CFileItem& operator=(const CFileItem& item);
-	virtual bool IsFileItem() const { return true; };
+class CFileItemList;
+class CCueDocument;
+typedef boost::shared_ptr<CCueDocument> CCueDocumentPtr;
 
-	bool IsVideo() const;
-	bool IsAudio() const;
-	bool IsPicture() const;
-	bool IsXEX() const;
-	bool IsPythonScript() const;
-	bool IsParentFolder() const;
-	bool SortsOnTop() const { return m_specialSort == SORT_ON_TOP; }
-	bool SortsOnBottom() const { return m_specialSort == SORT_ON_BOTTOM; }
-	void SetSpecialSort(SPECIAL_SORT sort) { m_specialSort = sort; }
-	bool IsVirtualDirectoryRoot() const;
-	bool IsReadOnly() const;
-	bool IsRemovable() const;
-	bool IsHD() const;
-	bool IsNFO() const;
-	bool IsPlayList() const;
-	bool IsSmartPlayList() const;
-	bool IsFileFolder() const;
-	bool IsInternetStream() const { return false; } ; // TODO
-	bool IsStack() const { return false; } ; // TODO - Stack file support not ported
-	bool IsDVDImage() const;
-	bool IsDVDFile(bool bVobs = true, bool bIfos = true) const;
-	bool IsDVD() const;
-	bool IsRemote() const;
-	bool IsVideoDb() const { return false; } ; // TODO - VideoDb not ported
-	bool IsMusicDb() const { return false; } ; // TODO - MusicDb not ported
-	bool IsLiveTV() const { return false; } ; // TODO - LiveTV not ported
-	bool IsPlugin() const { return false; } ; // TODO - Plugins not ported
-	bool IsSamePath(const CFileItem *item) const;
+/* special startoffset used to indicate that we wish to resume */
+#define STARTOFFSET_RESUME (-1)
 
-	bool IsRAR() const;
-	bool IsZIP() const;
-	bool IsCBZ() const;
-	bool IsCBR() const;
-	bool IsMultiPath() const;
+class CMediaSource;
 
-	// --- Thumb/fanart helpers (signatures mirrored 1:1 from xbmc4xbox) -------
-	CStdString GetCachedVideoThumb() const;
-	CStdString GetCachedProgramThumb() const;
-	CStdString GetCachedProfileThumb() const;
-	CStdString GetCachedMusicThumb() const;
-	CStdString GetCachedPictureThumb() const;
-	CStdString GetCachedEpisodeThumb() const;
-	CStdString GetCachedFanart() const;
-	static CStdString GetCachedThumb(const CStdString &path, const CStdString &path2, bool split = false);
+class CBookmark;
 
-	void SetCachedVideoThumb();
-	void SetCachedMusicThumb();
-	void SetCachedPictureThumb();
-	void SetCachedProgramThumb();
-	void SetUserVideoThumb();
-	void SetUserMusicThumb(bool alwaysCheckRemote = false);
-	void SetUserProgramThumb();
-	void SetMusicThumb(bool alwaysCheckRemote = true);
-	CStdString GetPreviouslyCachedMusicThumb() const;
-	bool CacheLocalFanart() const;
+enum EFileFolderType {
+  EFILEFOLDER_TYPE_ALWAYS     = 1<<0,
+  EFILEFOLDER_TYPE_ONCLICK    = 1<<1,
+  EFILEFOLDER_TYPE_ONBROWSE   = 1<<2,
 
-	virtual void SetLabel(const CStdString &strLabel);
-	void SetFileSizeLabel();
-	void FillInDefaultIcon();
-	void RemoveExtension();
-	void SetLabelPreformated(bool bYesNo) { m_bLabelPreformated = bYesNo; }
-	bool IsLabelPreformated() const { return m_bLabelPreformated; }
-	CURL GetAsUrl() const;
-
-	// Returns the content type of this item if known. will lookup for http streams
-	const CStdString& GetMimeType(bool lookup = true) const;
-
-	// Sets the mime-type if known beforehand
-	void SetMimeType(const CStdString& mimetype) { m_mimetype = mimetype; }
-
-	inline bool HasMusicInfoTag() const
-	{
-		return m_musicInfoTag != NULL;
-	}
-
-	MUSIC_INFO::CMusicInfoTag* GetMusicInfoTag();
-
-	inline const MUSIC_INFO::CMusicInfoTag* GetMusicInfoTag() const
-	{
-		return m_musicInfoTag;
-	}
-
-	bool LoadMusicTag();
-
-	inline bool HasVideoInfoTag() const
-	{
-		return m_videoInfoTag != NULL;
-	}
-
-	CVideoInfoTag* GetVideoInfoTag();
-
-	inline const CVideoInfoTag* GetVideoInfoTag() const
-	{
-		return m_videoInfoTag;
-	}
-
-	inline bool HasPictureInfoTag() const
-	{
-		return m_pictureInfoTag != NULL;
-	}
-
-	CPictureInfoTag* GetPictureInfoTag();
-
-	inline const CPictureInfoTag* GetPictureInfoTag() const
-	{
-		return m_pictureInfoTag;
-	}
-
-public:
-	bool m_bIsShareOrDrive; // Is this a root share/drive
-	int m_iDriveType; // If \e m_bIsShareOrDrive is \e true, use to get the share type. Types see: CMediaSource::m_iDriveType
-	CDateTime m_dateTime; // File creation date & time
-	__int64 m_dwSize; // File size (0 for folders)
-	CStdString m_strTitle;
-
-	int m_iprogramCount;
-	int m_idepth;
-	int m_lStartOffset;
-	int m_lEndOffset;
-	LockType m_iLockMode;
-	CStdString m_strLockCode;
-	int m_iHasLock; // 0 - no lock 1 - lock, but unlocked 2 - locked
-	int m_iBadPwdCount;
-
-//private: // FIXME - Make private again!
-	CStdString m_strPath; // Complete path to item
-	bool m_bIsParentFolder;
-	bool m_bLabelPreformated;
-	SPECIAL_SORT m_specialSort;
-
-	CStdString m_mimetype;
-	MUSIC_INFO::CMusicInfoTag* m_musicInfoTag;
-	CVideoInfoTag* m_videoInfoTag;
-	CPictureInfoTag* m_pictureInfoTag;
+  EFILEFOLDER_MASK_ALL        = 0xff,
+  EFILEFOLDER_MASK_ONCLICK    = EFILEFOLDER_TYPE_ALWAYS
+                              | EFILEFOLDER_TYPE_ONCLICK,
+  EFILEFOLDER_MASK_ONBROWSE   = EFILEFOLDER_TYPE_ALWAYS
+                              | EFILEFOLDER_TYPE_ONCLICK
+                              | EFILEFOLDER_TYPE_ONBROWSE,
 };
 
-/////////////////////////////////////////////////////////////////////////////////
-/////
-///// CFileItemList
-/////
-//////////////////////////////////////////////////////////////////////////////////
+/*!
+  \brief Represents a file on a share
+  \sa CFileItemList
+  */
+class CFileItem :
+  public CGUIListItem, public IArchivable, public ISerializable, public ISortable
+{
+public:
+  CFileItem(void);
+  CFileItem(const CFileItem& item);
+  explicit CFileItem(const CGUIListItem& item);
+  explicit CFileItem(const std::string& strLabel);
+  explicit CFileItem(const char* strLabel);
+  CFileItem(const CURL& path, bool bIsFolder);
+  CFileItem(const std::string& strPath, bool bIsFolder);
+  explicit CFileItem(const CSong& song);
+  CFileItem(const CSong& song, const MUSIC_INFO::CMusicInfoTag& music);
+  CFileItem(const CURL &path, const CAlbum& album);
+  CFileItem(const std::string &path, const CAlbum& album);
+  explicit CFileItem(const CArtist& artist);
+  explicit CFileItem(const CGenre& genre);
+  explicit CFileItem(const MUSIC_INFO::CMusicInfoTag& music);
+  explicit CFileItem(const CProgramInfoTag& program);
+  explicit CFileItem(const CVideoInfoTag& movie);
+  explicit CFileItem(const CMediaSource& share);
+  explicit CFileItem(boost::shared_ptr<const ADDON::IAddon> addonInfo);
 
-// A shared pointer to CFileItem
-typedef std::shared_ptr<CFileItem> CFileItemPtr;
+  virtual ~CFileItem(void);
+  virtual CGUIListItem* Clone() const { return new CFileItem(*this); }
 
-// A vector of pointer to CFileItem
+  const CURL GetURL() const;
+  void SetURL(const CURL& url);
+  bool IsURL(const CURL& url) const;
+  const std::string& GetPath() const { return m_strPath; }
+  void SetPath(const std::string& path) { m_strPath = path; }
+  bool IsPath(const std::string& path, bool ignoreURLOptions = false) const;
+
+  const CURL GetDynURL() const;
+  void SetDynURL(const CURL& url);
+  const std::string &GetDynPath() const;
+  void SetDynPath(const std::string &path);
+
+  /*! \brief reset class to it's default values as per construction.
+   Free's all allocated memory.
+   \sa Initialize
+   */
+  void Reset();
+  CFileItem& operator=(const CFileItem& item);
+  virtual void Archive(CArchive& ar);
+  virtual void Serialize(CVariant& value) const;
+  virtual void ToSortable(SortItem &sortable, Field field) const;
+  void ToSortable(SortItem &sortable, const Fields &fields) const;
+  virtual bool IsFileItem() const { return true; }
+
+  bool Exists(bool bUseCache = true) const;
+
+  /*!
+   \brief Check whether an item is an optical media folder or its parent.
+    This will return the non-empty path to the playable entry point of the media
+    one or two levels down (VIDEO_TS.IFO for DVDs or index.bdmv for BDs).
+    The returned path will be empty if folder does not meet this criterion.
+   \return non-empty string if item is optical media folder, empty otherwise.
+   */
+  std::string GetOpticalMediaPath() const;
+  /*!
+   \brief Check whether an item is a video item. Note that this returns true for
+    anything with a video info tag, so that may include eg. folders.
+   \return true if item is video, false otherwise.
+   */
+  bool IsVideo() const;
+
+  bool IsDiscStub() const;
+
+  /*!
+   \brief Check whether an item is a picture item. Note that this returns true for
+    anything with a picture info tag, so that may include eg. folders.
+   \return true if item is picture, false otherwise.
+   */
+  bool IsPicture() const;
+  bool IsLyrics() const;
+  bool IsSubtitle() const;
+
+  /*!
+   \brief Check whether an item is an audio item. Note that this returns true for
+    anything with a music info tag, so that may include eg. folders.
+   \return true if item is audio, false otherwise.
+   */
+  bool IsAudio() const;
+
+  /*!
+   \brief Check whether an item is 'deleted' (for example, a trashed pvr recording).
+   \return true if item is 'deleted', false otherwise.
+   */
+  bool IsDeleted() const;
+
+  /*!
+   \brief Check whether an item is an audio book item.
+   \return true if item is audiobook, false otherwise.
+   */
+  bool IsAudioBook() const;
+
+  bool IsCUESheet() const;
+  bool IsInternetStream(const bool bStrictCheck = false) const;
+  bool IsStreamedFilesystem() const;
+  bool IsPlayList() const;
+  bool IsSmartPlayList() const;
+  bool IsLibraryFolder() const;
+  bool IsPythonScript() const;
+  bool IsXBE() const;
+  bool IsDefaultXBE() const;
+  bool IsPlugin() const;
+  bool IsScript() const;
+  bool IsAddonsPath() const;
+  bool IsSourcesPath() const;
+  bool IsShortCut() const;
+  bool IsNFO() const;
+  bool IsVideoExtras() const;
+  bool IsDiscImage() const;
+  bool IsOpticalMediaFile() const;
+  bool IsDVDFile(bool bVobs = true, bool bIfos = true) const;
+  bool IsBDFile() const;
+  bool IsRAR() const;
+  bool IsAPK() const;
+  bool IsZIP() const;
+  bool IsCBZ() const;
+  bool IsCBR() const;
+  bool IsISO9660() const;
+  bool IsCDDA() const;
+  bool IsDVD() const;
+  bool IsOnDVD() const;
+  bool IsOnLAN() const;
+  bool IsHD() const;
+  bool IsNfs() const;
+  bool IsRemote() const;
+  bool IsSmb() const;
+  bool IsURL() const;
+  bool IsStack() const;
+  bool IsFavourite() const;
+  bool IsMultiPath() const;
+  bool IsMusicDb() const;
+  bool IsProgramDb() const;
+  bool IsVideoDb() const;
+  bool IsType(const char *ext) const;
+  bool IsVirtualDirectoryRoot() const;
+  bool IsReadOnly() const;
+  bool CanQueue() const;
+  void SetCanQueue(bool bYesNo);
+  bool IsParentFolder() const;
+  bool IsFileFolder(EFileFolderType types = EFILEFOLDER_MASK_ALL) const;
+  bool IsMemoryUnit() const;
+  bool IsRemovable() const;
+  bool IsLiveTV() const;
+  bool IsRSS() const;
+  bool IsAndroidApp() const;
+
+  bool HasVideoVersions() const;
+  bool HasVideoExtras() const;
+
+  void RemoveExtension();
+  void CleanString();
+  void FillInDefaultIcon();
+  void SetFileSizeLabel();
+  virtual void SetLabel(const std::string &strLabel);
+  VideoDbContentType::Type GetVideoContentType() const;
+  bool IsLabelPreformatted() const { return m_bLabelPreformatted; }
+  void SetLabelPreformatted(bool bYesNo) { m_bLabelPreformatted=bYesNo; }
+  bool SortsOnTop() const { return m_specialSort == SortSpecialOnTop; }
+  bool SortsOnBottom() const { return m_specialSort == SortSpecialOnBottom; }
+  void SetSpecialSort(SortSpecial sort) { m_specialSort = sort; }
+
+  inline bool HasMusicInfoTag() const
+  {
+    return m_musicInfoTag != NULL;
+  }
+
+  MUSIC_INFO::CMusicInfoTag* GetMusicInfoTag();
+
+  inline const MUSIC_INFO::CMusicInfoTag* GetMusicInfoTag() const
+  {
+    return m_musicInfoTag;
+  }
+
+  bool HasProgramInfoTag() const;
+
+  CProgramInfoTag* GetProgramInfoTag();
+
+  const CProgramInfoTag* GetProgramInfoTag() const;
+
+  bool HasVideoInfoTag() const;
+
+  CVideoInfoTag* GetVideoInfoTag();
+
+  const CVideoInfoTag* GetVideoInfoTag() const;
+
+  /*!
+   \brief return the item to play. will be almost 'this', but can be different (e.g. "Play recording" from PVR EPG grid window)
+   \return the item to play
+   */
+  CFileItem GetItemToPlay() const;
+
+  /*!
+   \brief Test if this item has a valid resume point set.
+   \return True if this item has a resume point and it is set, false otherwise.
+   */
+  bool IsResumePointSet() const;
+
+  /*!
+   \brief Return the current resume time.
+   \return The time in seconds from the start to resume playing from.
+   */
+  double GetCurrentResumeTime() const;
+
+  /*!
+   \brief Return the current resume time and part.
+   \param startOffset will be filled with the resume time offset in seconds if item has a resume point set, is unchanged otherwise
+   \param partNumber will be filled with the part number if item has a resume point set, is unchanged otherwise
+   \return True if the item has a resume point set, false otherwise.
+   */
+  bool GetCurrentResumeTimeAndPartNumber(int64_t& startOffset, int& partNumber) const;
+
+  /*!
+   * \brief Test if this item type can be resumed.
+   * \return True if this item is a folder and has at least one child with a partway resume bookmark
+   * or at least one unwatched child or if it is not a folder, if it has a partway resume bookmark,
+   * false otherwise.
+   */
+  bool IsResumable() const;
+
+  /*!
+   * \brief Get the offset where start the playback.
+   * \return The offset value as ms.
+   *         Can return also special value -1, see define STARTOFFSET_RESUME.
+   */
+  int64_t GetStartOffset() const { return m_lStartOffset; }
+
+  /*!
+   * \brief Set the offset where start the playback.
+   * \param offset Set the offset value as ms,
+                   or the special value STARTOFFSET_RESUME.
+   */
+  void SetStartOffset(const int64_t offset) { m_lStartOffset = offset; }
+
+  /*!
+   * \brief Get the end offset.
+   * \return The offset value as ms.
+   */
+  int64_t GetEndOffset() const { return m_lEndOffset; }
+
+  /*!
+   * \brief Set the end offset.
+   * \param offset Set the offset as ms.
+   */
+  void SetEndOffset(const int64_t offset) { m_lEndOffset = offset; }
+
+  inline bool HasPictureInfoTag() const
+  {
+    return m_pictureInfoTag != NULL;
+  }
+
+  inline const CPictureInfoTag* GetPictureInfoTag() const
+  {
+    return m_pictureInfoTag;
+  }
+
+  bool HasAddonInfo() const { return m_addonInfo != NULL; }
+  const boost::shared_ptr<const ADDON::IAddon> GetAddonInfo() const { return m_addonInfo; }
+
+  CPictureInfoTag* GetPictureInfoTag();
+
+  // Gets the cached thumb filename (no existence checks)
+  std::string GetGameSaveThumb() const;
+
+  /*!
+   \brief Get the local fanart for this item if it exists
+   \return path to the local fanart for this item, or empty if none exists
+   \sa GetFolderThumb, GetTBNFile
+   */
+  std::string GetLocalFanart() const;
+
+  /*!
+   \brief Assemble the base filename of local artwork for an item,
+   accounting for archives, stacks and multi-paths, and BDMV/VIDEO_TS folders.
+   `useFolder` is set to false
+   \return the path to the base filename for artwork lookup.
+   \sa GetLocalArt
+   */
+  std::string GetLocalArtBaseFilename() const;
+  /*!
+   \brief Assemble the base filename of local artwork for an item,
+   accounting for archives, stacks and multi-paths, and BDMV/VIDEO_TS folders.
+   \param useFolder whether to look in the folder for the art file. Defaults to false.
+   \return the path to the base filename for artwork lookup.
+   \sa GetLocalArt
+   */
+  std::string GetLocalArtBaseFilename(bool& useFolder) const;
+
+  /*! \brief Assemble the filename of a particular piece of local artwork for an item.
+             No file existence check is typically performed.
+   \param artFile the art file to search for.
+   \param useFolder whether to look in the folder for the art file. Defaults to false.
+   \return the path to the local artwork.
+   \sa FindLocalArt
+   */
+  std::string GetLocalArt(const std::string& artFile, bool useFolder = false) const;
+
+  /*! \brief Assemble the filename of a particular piece of local artwork for an item,
+             and check for file existence.
+   \param artFile the art file to search for.
+   \param useFolder whether to look in the folder for the art file. Defaults to false.
+   \return the path to the local artwork if it exists, empty otherwise.
+   \sa GetLocalArt
+   */
+  std::string FindLocalArt(const std::string &artFile, bool useFolder) const;
+
+  /*! \brief Whether or not to skip searching for local art.
+   \return true if local art should be skipped for this item, false otherwise.
+   \sa GetLocalArt, FindLocalArt
+   */
+  bool SkipLocalArt() const;
+
+  /*! \brief Get the thumb for the item, but hide it to prevent spoilers if
+             the user has set 'Show information for unwatched items' appropriately.
+   \param item the item to get the thumb image for.
+   \return fanart or spoiler overlay if item is an unwatched episode, thumb art otherwise.
+   */
+  std::string GetThumbHideIfUnwatched(const CFileItem* item) const;
+
+  // Gets the .tbn file associated with this item
+  std::string GetTBNFile() const;
+  // Gets the folder image associated with this item (defaults to folder.jpg)
+  std::string GetFolderThumb(const std::string &folderJPG = "folder.jpg") const;
+  // Gets the correct movie title
+  std::string GetMovieName(bool bUseFolderNames = false) const;
+
+  /*! \brief Find the base movie path (i.e. the item the user expects us to use to lookup the movie)
+   For folder items, with "use foldernames for lookups" it returns the folder.
+   Regardless of settings, for VIDEO_TS/BDMV it returns the parent of the VIDEO_TS/BDMV folder (if present)
+
+   \param useFolderNames whether we're using foldernames for lookups
+   \return the base movie folder
+   */
+  std::string GetBaseMoviePath(bool useFolderNames) const;
+
+  // Gets the user thumb, if it exists
+  std::string GetUserMusicThumb(bool alwaysCheckRemote = false, bool fallbackToFolder = false) const;
+
+  /*! \brief Get the path where we expect local metadata to reside.
+   For a folder, this is just the existing path (eg tvshow folder)
+   For a file, this is the parent path, with exceptions made for VIDEO_TS and BDMV files
+
+   Three cases are handled:
+
+     /foo/bar/movie_name/file_name          -> /foo/bar/movie_name/
+     /foo/bar/movie_name/VIDEO_TS/file_name -> /foo/bar/movie_name/
+     /foo/bar/movie_name/BDMV/file_name     -> /foo/bar/movie_name/
+
+     \sa URIUtils::GetParentPath
+   */
+  std::string GetLocalMetadataPath() const;
+
+  // finds a matching local trailer file
+  std::string FindTrailer() const;
+
+  bool LoadMusicTag();
+
+  /*! \brief Load detailed data for an item constructed with only a path and a folder flag
+   Fills item's video info tag, sets item properties.
+
+   \return true on success, false otherwise.
+   */
+  bool LoadDetails();
+
+  /* Returns the content type of this item if known */
+  const std::string& GetMimeType() const { return m_mimetype; }
+
+  /* sets the mime-type if known beforehand */
+  void SetMimeType(const std::string& mimetype) { m_mimetype = mimetype; } ;
+
+  /*! \brief Resolve the MIME type based on file extension or a web lookup
+   If m_mimetype is already set (non-empty), this function has no effect. For
+   http:// and shout:// streams, this will query the stream (blocking operation).
+   Set lookup=false to skip any internet lookups and always return immediately.
+   */
+  void FillInMimeType(bool lookup = true);
+
+  /*!
+  \brief Some sources do not support HTTP HEAD request to determine i.e. mime type
+  \return false if HEAD requests have to be avoided
+  */
+  bool ContentLookup() { return m_doContentLookup; }
+
+  /*!
+   \brief (Re)set the mime-type for internet files if allowed (m_doContentLookup)
+   Some sources do not support HTTP HEAD request to determine i.e. mime type
+   */
+  void SetMimeTypeForInternetFile();
+
+  /*!
+   *\brief Lookup via HTTP HEAD request might not be needed, use this setter to
+   * disable ContentLookup.
+   */
+  void SetContentLookup(bool enable) { m_doContentLookup = enable; }
+
+  /* general extra info about the contents of the item, not for display */
+  void SetExtraInfo(const std::string& info) { m_extrainfo = info; }
+  const std::string& GetExtraInfo() const { return m_extrainfo; }
+
+  /*! \brief Update an item with information from another item
+   We take metadata information from the given item and supplement the current item
+   with that info.  If tags exist in the new item we use the entire tag information.
+   Properties are appended, and labels, thumbnail and icon are updated if non-empty
+   in the given item.
+   \param item the item used to supplement information
+   \param replaceLabels whether to replace labels (defaults to true)
+   */
+  void UpdateInfo(const CFileItem &item, bool replaceLabels = true);
+
+  /*! \brief Merge an item with information from another item
+  We take metadata/art information from the given item and supplement the current
+  item with that info. If tags exist in the new item we only merge the missing
+  tag information. Properties are appended, and labels are updated if non-empty
+  in the given item.
+  */
+  void MergeInfo(const CFileItem &item);
+
+  bool IsSamePath(const CFileItem *item) const;
+
+  bool IsAlbum() const;
+
+  /*! \brief Sets details using the information from the CProgramInfoTag object
+   Sets the programinfotag and uses its information to set the label and path.
+   \param program program details to use and set
+   */
+  void SetFromProgramInfoTag(const CProgramInfoTag &program);
+
+  /*! \brief Sets details using the information from the CVideoInfoTag object
+   Sets the videoinfotag and uses its information to set the label and path.
+   \param video video details to use and set
+   */
+  void SetFromVideoInfoTag(const CVideoInfoTag &video);
+
+  /*! \brief Sets details using the information from the CMusicInfoTag object
+  Sets the musicinfotag and uses its information to set the label and path.
+  \param music music details to use and set
+  */
+  void SetFromMusicInfoTag(const MUSIC_INFO::CMusicInfoTag &music);
+
+  /*! \brief Sets details using the information from the CAlbum object
+   Sets the album in the music info tag and uses its information to set the
+   label and album-specific properties.
+   \param album album details to use and set
+   */
+  void SetFromAlbum(const CAlbum &album);
+  /*! \brief Sets details using the information from the CSong object
+   Sets the song in the music info tag and uses its information to set the
+   label, path, song-specific properties and artwork.
+   \param song song details to use and set
+   */
+  void SetFromSong(const CSong &song);
+
+  bool m_bIsShareOrDrive;    ///< is this a root share/drive
+  int m_iDriveType;     ///< If \e m_bIsShareOrDrive is \e true, use to get the share type. Types see: CMediaSource::m_iDriveType
+  CDateTime m_dateTime;             ///< file creation date & time
+  int64_t m_dwSize;             ///< file size (0 for folders)
+  std::string m_strDVDLabel;
+  std::string m_strTitle;
+  int m_iprogramCount;
+  int m_idepth;
+  int m_lStartPartNumber;
+  LockType m_iLockMode;
+  std::string m_strLockCode;
+  int m_iHasLock; // 0 - no lock 1 - lock, but unlocked 2 - locked
+  int m_iBadPwdCount;
+
+  void SetCueDocument(const CCueDocumentPtr& cuePtr);
+  void LoadEmbeddedCue();
+  bool HasCueDocument() const;
+  bool LoadTracksFromCueDocument(CFileItemList& scannedItems);
+private:
+  /*! \brief initialize all members of this class (not CGUIListItem members) to default values.
+   Called from constructors, and from Reset()
+   \sa Reset, CGUIListItem
+   */
+  void Initialize();
+
+  /*! \brief Recalculate item's MIME type if it is not set or is set to "application/octet-stream".
+   Resolve the MIME type based on file extension or a web lookup.
+   \sa FillInMimeType
+   */
+  void UpdateMimeType(bool lookup = true);
+
+  /*!
+   \brief Return the current resume point for this item.
+   \return The resume point.
+   */
+  CBookmark GetResumePoint() const;
+
+  std::string m_strPath;            ///< complete path to item
+  std::string m_strDynPath;
+
+  SortSpecial m_specialSort;
+  bool m_bIsParentFolder;
+  bool m_bCanQueue;
+  bool m_bLabelPreformatted;
+  std::string m_mimetype;
+  std::string m_extrainfo;
+  bool m_doContentLookup;
+  MUSIC_INFO::CMusicInfoTag* m_musicInfoTag;
+  CProgramInfoTag* m_programInfoTag;
+  CVideoInfoTag* m_videoInfoTag;
+  CPictureInfoTag* m_pictureInfoTag;
+  boost::shared_ptr<const ADDON::IAddon> m_addonInfo;
+  bool m_bIsAlbum;
+  int64_t m_lStartOffset;
+  int64_t m_lEndOffset;
+
+  CCueDocumentPtr m_cueDocument;
+};
+
+/*!
+  \brief A shared pointer to CFileItem
+  \sa CFileItem
+  */
+typedef boost::shared_ptr<CFileItem> CFileItemPtr;
+
+/*!
+  \brief A vector of pointer to CFileItem
+  \sa CFileItem
+  */
 typedef std::vector< CFileItemPtr > VECFILEITEMS;
 
-// Iterator for VECFILEITEMS
+/*!
+  \brief Iterator for VECFILEITEMS
+  \sa CFileItemList
+  */
 typedef std::vector< CFileItemPtr >::iterator IVECFILEITEMS;
 
-// A map of pointers to CFileItem
-typedef std::map<CStdString, CFileItemPtr > MAPFILEITEMS;
+/*!
+  \brief A map of pointers to CFileItem
+  \sa CFileItem
+  */
+typedef std::map<std::string, CFileItemPtr > MAPFILEITEMS;
 
-// Iterator for MAPFILEITEMS
-typedef std::map<CStdString, CFileItemPtr >::iterator IMAPFILEITEMS;
-
-// Pair for MAPFILEITEMS
-typedef std::pair<CStdString, CFileItemPtr > MAPFILEITEMSPAIR;
+/*!
+  \brief Pair for MAPFILEITEMS
+  \sa MAPFILEITEMS
+  */
+typedef std::pair<std::string, CFileItemPtr > MAPFILEITEMSPAIR;
 
 typedef bool (*FILEITEMLISTCOMPARISONFUNC) (const CFileItemPtr &pItem1, const CFileItemPtr &pItem2);
 typedef void (*FILEITEMFILLFUNC) (CFileItemPtr &item);
 
-// Represents a list of files
+/*!
+  \brief Represents a list of files
+  \sa CFileItemList, CFileItem
+  */
 class CFileItemList : public CFileItem
 {
 public:
-	enum CACHE_TYPE { CACHE_NEVER = 0, CACHE_IF_SLOW, CACHE_ALWAYS };
+  enum CACHE_TYPE { CACHE_NEVER = 0, CACHE_IF_SLOW, CACHE_ALWAYS };
 
-	CFileItemList();
-	CFileItemList(const CStdString& strPath);
-	virtual ~CFileItemList();
+  CFileItemList();
+  explicit CFileItemList(const std::string& strPath);
+  virtual ~CFileItemList();
+  virtual void Archive(CArchive& ar);
+  CFileItemPtr operator[] (int iItem);
+  const CFileItemPtr operator[] (int iItem) const;
+  CFileItemPtr operator[] (const std::string& strPath);
+  const CFileItemPtr operator[] (const std::string& strPath) const;
+  void Clear();
+  void ClearItems();
+  void Add(CFileItemPtr item);
+  void AddFront(const CFileItemPtr &pItem, int itemPosition);
+  void Remove(CFileItem* pItem);
+  void Remove(int iItem);
+  CFileItemPtr Get(int iItem) const;
+  const VECFILEITEMS& GetList() const { return m_items; }
+  CFileItemPtr Get(const std::string& strPath) const;
+  int Size() const;
+  bool IsEmpty() const;
+  void Append(const CFileItemList& itemlist);
+  void Assign(const CFileItemList& itemlist, bool append = false);
+  bool Copy  (const CFileItemList& item, bool copyItems = true);
+  void Reserve(size_t iCount);
+  void Sort(SortBy sortBy, SortOrder sortOrder, SortAttribute sortAttributes = SortAttributeNone);
+  /* \brief Sorts the items based on the given sorting options
 
-	CFileItemPtr operator[] (int iItem);
-	const CFileItemPtr operator[] (int iItem) const;
-	CFileItemPtr operator[] (const CStdString& strPath);
-	const CFileItemPtr operator[] (const CStdString& strPath) const;
+  In contrast to Sort (see above) this does not change the internal
+  state by storing the sorting method and order used and therefore
+  will always execute the sorting even if the list of items has
+  already been sorted with the same options before.
+  */
+  void Sort(SortDescription sortDescription);
+  void Randomize();
+  void FillInDefaultIcons();
+  int GetFolderCount() const;
+  int GetFileCount() const;
+  int GetSelectedCount() const;
+  int GetObjectCount() const;
+  void FilterCueItems();
+  void RemoveExtensions();
+  void SetIgnoreURLOptions(bool ignoreURLOptions);
+  void SetFastLookup(bool fastLookup);
+  bool Contains(const std::string& fileName) const;
+  bool GetFastLookup() const { return m_fastLookup; }
 
-	void Add(const CFileItemPtr &pItem);
-	void AddFront(const CFileItemPtr &pItem, int itemPosition);
-	void Remove(CFileItem* pItem);
-	void Remove(int iItem);
-	void Swap(unsigned int item1, unsigned int item2);
+  /*! \brief stack a CFileItemList
+   By default we stack all items (files and folders) in a CFileItemList
+   \param stackFiles whether to stack all items or just collapse folders (defaults to true)
+   \sa StackFiles,StackFolders
+   */
+  void Stack(bool stackFiles = true);
 
-	CFileItemPtr Get(int iItem);
-	const CFileItemPtr Get(int iItem) const;
-	CFileItemPtr Get(const CStdString& strPath);
-	const CFileItemPtr Get(const CStdString& strPath) const;
+  SortOrder GetSortOrder() const { return m_sortDescription.sortOrder; }
+  SortBy GetSortMethod() const { return m_sortDescription.sortBy; }
+  void SetSortOrder(SortOrder sortOrder) { m_sortDescription.sortOrder = sortOrder; }
+  void SetSortMethod(SortBy sortBy) { m_sortDescription.sortBy = sortBy; }
 
-	SORT_ORDER GetSortOrder() const { return m_sortOrder; }
-	SORT_METHOD GetSortMethod() const { return m_sortMethod; }
+  /*! \brief load a CFileItemList out of the cache
 
-	void Clear();
-	void ClearItems();
-	int Size() const;
-	bool IsEmpty() const;
-	bool Copy (const CFileItemList& item);
-	void Sort(SORT_METHOD sortMethod, SORT_ORDER sortOrder);
-	void Sort(FILEITEMLISTCOMPARISONFUNC func);
-	void Randomize();
-	void Append(const CFileItemList& itemlist);
-	void Assign(const CFileItemList& itemlist, bool append = false);
+   The file list may be cached based on which window we're viewing in, as different
+   windows will be listing different portions of the same URL (eg viewing music files
+   versus viewing video files)
 
-	bool GetReplaceListing() const { return m_replaceListing; };
-	const std::vector<SORT_METHOD_DETAILS> &GetSortDetails() const { return m_sortDetails; };
+   \param windowID id of the window that's loading this list (defaults to 0)
+   \return true if we loaded from the cache, false otherwise.
+   \sa Save,RemoveDiscCache
+   */
+  bool Load(int windowID = 0);
 
-	void FillInDefaultIcons();
+  /*! \brief save a CFileItemList to the cache
 
-	void SetCachedMusicThumbs();
+   The file list may be cached based on which window we're viewing in, as different
+   windows will be listing different portions of the same URL (eg viewing music files
+   versus viewing video files)
 
-	void SetFastLookup(bool fastLookup);
-	bool GetFastLookup() const { return m_fastLookup; };
-	bool Contains(const CStdString& fileName) const;
+   \param windowID id of the window that's saving this list (defaults to 0)
+   \return true if successful, false otherwise.
+   \sa Load,RemoveDiscCache
+   */
+  bool Save(int windowID = 0);
+  void SetCacheToDisc(CACHE_TYPE cacheToDisc) { m_cacheToDisc = cacheToDisc; }
+  bool CacheToDiscAlways() const { return m_cacheToDisc == CACHE_ALWAYS; }
+  bool CacheToDiscIfSlow() const { return m_cacheToDisc == CACHE_IF_SLOW; }
+  /*! \brief remove a previously cached CFileItemList from the cache
 
-	void ClearSortState();
-	bool CacheToDiscAlways() const { return m_cacheToDisc == CACHE_ALWAYS; }
-	void SetCacheToDisc(CACHE_TYPE cacheToDisc) { m_cacheToDisc = cacheToDisc; }
-	bool CacheToDiscIfSlow() const { return m_cacheToDisc == CACHE_IF_SLOW; }
+   The file list may be cached based on which window we're viewing in, as different
+   windows will be listing different portions of the same URL (eg viewing music files
+   versus viewing video files)
 
-	// windowID id of the window that's saving this list (defaults to 0)
-	// return true if successful, false otherwise.
-	bool Save(int windowID = 0);
+   \param windowID id of the window whose cache we which to remove (defaults to 0)
+   \sa Save,Load
+   */
+  void RemoveDiscCache(int windowID = 0) const;
+  void RemoveDiscCache(const std::string& cachefile) const;
+  void RemoveDiscCacheCRC(const std::string& crc) const;
+  bool AlwaysCache() const;
 
-	// Update an item in the item list
-	// param item the new item, which we match based on path to an existing item in the list
-	// return true if the item exists in the list (and was thus updated), false otherwise.
-	bool UpdateItem(const CFileItem *item);
+  void Swap(unsigned int item1, unsigned int item2);
 
-	bool HasSortDetails() const { return m_sortDetails.size() != 0; };
+  /*! \brief Update an item in the item list
+   \param item the new item, which we match based on path to an existing item in the list
+   \return true if the item exists in the list (and was thus updated), false otherwise.
+   */
+  bool UpdateItem(const CFileItem *item);
 
-	// windowID id of the window that's loading this list (defaults to 0)
-	// return true if we loaded from the cache, false otherwise.
-	// sa Save,RemoveDiscCache
-	bool Load(int windowID = 0);
+  void AddSortMethod(SortBy sortBy, int buttonLabel, const LABEL_MASKS &labelMasks, SortAttribute sortAttributes = SortAttributeNone);
+  void AddSortMethod(SortBy sortBy, SortAttribute sortAttributes, int buttonLabel, const LABEL_MASKS &labelMasks);
+  void AddSortMethod(SortDescription sortDescription, int buttonLabel, const LABEL_MASKS &labelMasks);
+  bool HasSortDetails() const { return m_sortDetails.size() != 0; }
+  const std::vector<GUIViewSortDetails> &GetSortDetails() const { return m_sortDetails; }
 
-	void FillInDefaultIcon();
+  /*! \brief Specify whether this list should be sorted with folders separate from files
+   By default we sort with folders listed (and sorted separately) except for those sort modes
+   which should be explicitly sorted with folders interleaved with files (eg SORT_METHOD_FILES).
+   With this set the folder state will be ignored, allowing folders and files to sort interleaved.
+   \param sort whether to ignore the folder state.
+   */
+  void SetSortIgnoreFolders(bool sort) { m_sortIgnoreFolders = sort; }
+  bool GetReplaceListing() const { return m_replaceListing; }
+  void SetReplaceListing(bool replace);
+  void SetContent(const std::string& content) { m_content = content; }
+  const std::string& GetContent() const { return m_content; }
 
-	void RemoveDiscCache(int windowID = 0) const;
+  void ClearSortState();
 
-	int GetObjectCount() const;
-	int GetFolderCount() const;
-	int GetFileCount() const;
-	int GetSelectedCount() const;
-
-	bool AlwaysCache() const;
-
-	void SetContent(const CStdString& content) { m_content = content; }
-	const CStdString& GetContent() const { return m_content; }
+  VECFILEITEMS::iterator begin() { return m_items.begin(); }
+  VECFILEITEMS::iterator end() { return m_items.end(); }
+  VECFILEITEMS::iterator erase(VECFILEITEMS::iterator first, VECFILEITEMS::iterator last);
+  VECFILEITEMS::const_iterator begin() const { return m_items.begin(); }
+  VECFILEITEMS::const_iterator end() const { return m_items.end(); }
+  VECFILEITEMS::const_iterator cbegin() const { return m_items.begin(); }
+  VECFILEITEMS::const_iterator cend() const { return m_items.end(); }
+  std::reverse_iterator<VECFILEITEMS::const_iterator> rbegin() const { return m_items.rbegin(); }
+  std::reverse_iterator<VECFILEITEMS::const_iterator> rend() const { return m_items.rend(); }
 
 private:
-	void FillSortFields(FILEITEMFILLFUNC func);
+  void Sort(FILEITEMLISTCOMPARISONFUNC func);
+  void FillSortFields(FILEITEMFILLFUNC func);
+  std::string GetDiscFileCache(int windowID) const;
 
-	VECFILEITEMS m_items;
-	MAPFILEITEMS m_map;
+  /*!
+   \brief stack files in a CFileItemList
+   \sa Stack
+   */
+  void StackFiles();
 
-	bool m_fastLookup;
-	SORT_METHOD m_sortMethod;
-	SORT_ORDER m_sortOrder;
-	CACHE_TYPE m_cacheToDisc;
-	bool m_replaceListing;
-	CStdString m_content;
+  /*!
+   \brief stack folders in a CFileItemList
+   \sa Stack
+   */
+  void StackFolders();
 
-	std::vector<SORT_METHOD_DETAILS> m_sortDetails;
+  VECFILEITEMS m_items;
+  MAPFILEITEMS m_map;
+  bool m_ignoreURLOptions;
+  bool m_fastLookup;
+  SortDescription m_sortDescription;
+  bool m_sortIgnoreFolders;
+  CACHE_TYPE m_cacheToDisc;
+  bool m_replaceListing;
+  std::string m_content;
 
-	CCriticalSection m_lock;
+  std::vector<GUIViewSortDetails> m_sortDetails;
+
+  mutable CCriticalSection m_lock;
 };
-
-#endif //CFILEITEM_H

@@ -1,461 +1,428 @@
-#include "include.h"
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
 #include "GUIAudioManager.h"
-#include "Key.h"
-#include "AudioContext.h"
-#include "GUISound.h"
-#include "GUISettings.h"
-#include "ButtonTranslator.h"
-#include "utils\SingleLock.h"
-#include "utils\URIUtils.h"
-#include "FileSystem\Directory.h"
 
-using namespace std;
-using namespace XFILE;
+#include "ServiceBroker.h"
+#include "addons/AddonManager.h"
+#include "addons/Skin.h"
+#include "addons/addoninfo/AddonType.h"
+#include "guilib/GUISound.h"
+#include "filesystem/Directory.h"
+#include "input/ButtonTranslator.h"
+#include "input/actions/Action.h"
+#include "input/actions/ActionIDs.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
+#include "settings/lib/Setting.h"
+#include "utils/URIUtils.h"
+#include "utils/XBMCTinyXML.h"
+#include "utils/log.h"
 
-CGUIAudioManager g_audioManager;
+using namespace KODI;
 
 CGUIAudioManager::CGUIAudioManager()
+  : m_settings(CServiceBroker::GetSettingsComponent()->GetSettings())
 {
-	m_actionSound = NULL;
-	m_bEnabled = true;
-	m_iVolume = 0;
+  m_bEnabled = false;
+
+  std::set<std::string> settingSet;
+  settingSet.insert(CSettings::SETTING_LOOKANDFEEL_SOUNDSKIN);
+  settingSet.insert(CSettings::SETTING_AUDIOOUTPUT_GUISOUNDVOLUME);
+  m_settings->RegisterCallback(this, settingSet);
 }
 
 CGUIAudioManager::~CGUIAudioManager()
 {
+  m_settings->UnregisterCallback(this);
 }
+
+void CGUIAudioManager::OnSettingChanged(const boost::shared_ptr<const CSetting>& setting)
+{
+  if (setting == NULL)
+    return;
+
+  const std::string &settingId = setting->GetId();
+  if (settingId == CSettings::SETTING_LOOKANDFEEL_SOUNDSKIN)
+  {
+    Enable(true);
+    Load();
+  }
+}
+
+bool CGUIAudioManager::OnSettingUpdate(const boost::shared_ptr<CSetting>& setting,
+                                       const char* oldSettingId,
+                                       const TiXmlNode* oldSettingNode)
+{
+  if (setting == NULL)
+    return false;
+
+  if (setting->GetId() == CSettings::SETTING_LOOKANDFEEL_SOUNDSKIN)
+  {
+    //Migrate the old settings
+    if (boost::static_pointer_cast<CSettingString>(setting)->GetValue() == "SKINDEFAULT")
+      boost::static_pointer_cast<CSettingString>(setting)->Reset();
+    else if (boost::static_pointer_cast<CSettingString>(setting)->GetValue() == "OFF")
+      boost::static_pointer_cast<CSettingString>(setting)->SetValue("");
+  }
+  if (setting->GetId() == CSettings::SETTING_AUDIOOUTPUT_GUISOUNDVOLUME)
+  {
+    int vol = m_settings->GetInt(CSettings::SETTING_AUDIOOUTPUT_GUISOUNDVOLUME);
+    SetVolume(0.01f * vol);
+  }
+  return true;
+}
+
 
 void CGUIAudioManager::Initialize()
 {
-	CSingleLock lock(m_cs);
 }
 
 void CGUIAudioManager::DeInitialize()
 {
-	CSingleLock lock(m_cs);
-	
-	if(m_actionSound) // Wait for finish when an action sound is playing
-		while(m_actionSound->IsPlaying()) {}
-
-	Stop();
+  CSingleLock lock(m_cs);
+  UnLoad();
 }
 
 void CGUIAudioManager::Stop()
 {
-	CSingleLock lock(m_cs);
-	
-	if(m_actionSound)
-	{
-		delete m_actionSound;
-		m_actionSound=NULL;
-	}
+  CSingleLock lock(m_cs);
+  for (windowSoundMap::const_iterator windowSound = m_windowSoundMap.begin(); windowSound != m_windowSoundMap.end(); ++windowSound)
+  {
+    if (windowSound->second.initSound)
+      windowSound->second.initSound->Stop();
+    if (windowSound->second.deInitSound)
+      windowSound->second.deInitSound->Stop();
+  }
 
-	for(windowSoundsMap::iterator it = m_windowSounds.begin(); it != m_windowSounds.end();it++)
-	{
-		CGUISound* sound=it->second;
-		
-		if(sound->IsPlaying())
-			sound->Stop();
-
-		delete sound;
-	}
-	
-	m_windowSounds.clear();
-
-	for(pythonSoundsMap::iterator it1 = m_pythonSounds.begin(); it1 != m_pythonSounds.end();it1++)
-	{
-		CGUISound* sound=it1->second;
-		
-		if(sound->IsPlaying())
-			sound->Stop();
-
-		delete sound;
-	}
-	
-	m_pythonSounds.clear();
-
-	for(soundCacheMap::iterator it2 = m_soundCache.begin(); it2 != m_soundCache.end();it2++)
-	{
-		CGUISound* sound=it2->second;
-		
-		if(sound->IsPlaying())
-			sound->Stop();
-
-		delete sound;
-	}
-	
-	m_soundCache.clear();
+  for (pythonSoundsMap::const_iterator pythonSound = m_pythonSounds.begin(); pythonSound != m_pythonSounds.end(); ++pythonSound)
+  {
+    pythonSound->second->Stop();
+  }
 }
 
-// Clear any unused audio buffers
-void CGUIAudioManager::FreeUnused()
-{
-	CSingleLock lock(m_cs);
-
-	// Free the sound from the last action
-	if (m_actionSound && !m_actionSound->IsPlaying())
-	{
-		delete m_actionSound;
-		m_actionSound=NULL;
-	}
-
-	// Free sounds from windows
-	windowSoundsMap::iterator it = m_windowSounds.begin();
-	
-	while(it != m_windowSounds.end())
-	{
-		CGUISound* sound = it->second;
-		
-		if(!sound->IsPlaying())
-		{
-			delete sound;
-			m_windowSounds.erase(it++);
-		}
-		else ++it;
-	}
-
-	// Free sounds from python
-	pythonSoundsMap::iterator it1 = m_pythonSounds.begin();
-
-	while (it1 != m_pythonSounds.end())
-	{
-		CGUISound* sound=it1->second;
-		if(!sound->IsPlaying())
-		{
-			delete sound;
-			m_pythonSounds.erase(it1++);
-		}
-		else ++it1;
-	}
-}
-
-// Play a sound associated with a CAction
+// \brief Play a sound associated with a CAction
 void CGUIAudioManager::PlayActionSound(const CAction& action)
 {
-	if(!m_bEnabled)
-		return;
+  CSingleLock lock(m_cs);
 
-	CSingleLock lock(m_cs);
+  // it's not possible to play gui sounds when passthrough is active
+  if (!m_bEnabled)
+    return;
 
-	actionSoundMap::iterator it = m_actionSoundMap.find(action.GetID());
+  const CGUIAudioManager::actionSoundMap::iterator it = m_actionSoundMap.find(action.GetID());
+  if (it == m_actionSoundMap.end())
+    return;
 
-	if(it == m_actionSoundMap.end())
-		return;
-
-	if (m_actionSound)
-	{
-		delete m_actionSound;
-		m_actionSound = NULL;
-	}
-
-	// Check the preloaded cache first
-	soundCacheMap::iterator cacheIt = m_soundCache.find(it->second);
-	if(cacheIt != m_soundCache.end())
-	{
-		cacheIt->second->SetVolume(m_iVolume);
-		cacheIt->second->Play();
-		return;
-	}
-
-	m_actionSound = new CGUISound();
-
-	if(!m_actionSound->Load(it->second, m_iVolume))
-	{
-		delete m_actionSound;
-		m_actionSound = NULL;
-		return;
-	}
-
-	m_actionSound->Play();
+  if (it->second && it->second->LoadOnDemand())
+  {
+    int vol = m_settings->GetInt(CSettings::SETTING_AUDIOOUTPUT_GUISOUNDVOLUME);
+    it->second->SetVolume(0.01f * vol);
+    it->second->Play();
+  }
 }
 
-// Play a sound associated with a window and its event
+// \brief Play a sound associated with a window and its event
 // Events: SOUND_INIT, SOUND_DEINIT
 void CGUIAudioManager::PlayWindowSound(int id, WINDOW_SOUND event)
 {
-	if(!m_bEnabled)
-		return;
+  CSingleLock lock(m_cs);
 
-	CSingleLock lock(m_cs);
+  // it's not possible to play gui sounds when passthrough is active
+  if (!m_bEnabled)
+    return;
 
-	windowSoundMap::iterator it = m_windowSoundMap.find(id);
+  const CGUIAudioManager::windowSoundMap::iterator it = m_windowSoundMap.find(id);
+  if (it==m_windowSoundMap.end())
+    return;
 
-	if(it == m_windowSoundMap.end())
-		return;
+  boost::shared_ptr<CGUISound> sound;
+  switch (event)
+  {
+    case SOUND_INIT:
+      sound = it->second.initSound;
+      break;
+    case SOUND_DEINIT:
+      sound = it->second.deInitSound;
+      break;
+  }
 
-	CWindowSounds sounds=it->second;
-	CStdString strFile;
+  if (!sound)
+    return;
 
-	switch(event)
-	{
-		case SOUND_INIT:
-			strFile = sounds.strInitFile;
-			break;
-		case SOUND_DEINIT:
-			strFile = sounds.strDeInitFile;
-			break;
-	}
+  if (!sound->LoadOnDemand())
+    return;
 
-	if(strFile.IsEmpty())
-		return;
-
-	// Check preloaded cache first to avoid disk I/O during window activation
-	soundCacheMap::iterator cacheIt = m_soundCache.find(strFile);
-	if(cacheIt != m_soundCache.end())
-	{
-		CGUISound* cached = cacheIt->second;
-		if(cached->IsPlaying())
-			cached->Stop();
-
-		cached->SetVolume(m_iVolume);
-		cached->Play();
-		return;
-	}
-
-	// One sound buffer for each window
-	windowSoundsMap::iterator itsb = m_windowSounds.find(id);
-	
-	if(itsb != m_windowSounds.end())
-	{
-		CGUISound* sound = itsb->second;
-		
-		if(sound->IsPlaying())
-			sound->Stop();
-		
-		delete sound;
-
-		m_windowSounds.erase(itsb++);
-	}
-
-	CGUISound* sound = new CGUISound();
-
-	if(!sound->Load(URIUtils::AddFileToFolder(m_strMediaDir, strFile), m_iVolume))
-	{
-		delete sound;
-		return;
-	}
-
-	m_windowSounds.insert(pair<int, CGUISound*>(id, sound));
-	sound->Play();
+  int vol = m_settings->GetInt(CSettings::SETTING_AUDIOOUTPUT_GUISOUNDVOLUME);
+  sound->SetVolume(0.01f * vol);
+  sound->Play();
 }
 
-// Play a sound given by filename
-void CGUIAudioManager::PlayPythonSound(const CStdString& strFileName)
+// \brief Play a sound given by filename
+void CGUIAudioManager::PlayPythonSound(const std::string& strFileName, bool useCached /*= true*/)
 {
-	CSingleLock lock(m_cs);
+  CSingleLock lock(m_cs);
 
-	// If we already loaded the sound, just play it
-	pythonSoundsMap::iterator itsb = m_pythonSounds.find(strFileName);
+  // it's not possible to play gui sounds when passthrough is active
+  if (!m_bEnabled)
+    return;
 
-	if (itsb != m_pythonSounds.end())
-	{
-		CGUISound* sound=itsb->second;
+  // If we already loaded the sound, just play it
+  const CGUIAudioManager::pythonSoundsMap::iterator itsb = m_pythonSounds.find(strFileName);
+  if (itsb != m_pythonSounds.end())
+  {
+    const boost::shared_ptr<CGUISound> &sound = itsb->second;
+    if (useCached && sound->LoadOnDemand())
+    {
+      sound->Play();
+      return;
+    }
+    else
+    {
+      m_pythonSounds.erase(itsb);
+    }
+  }
 
-		if(sound->IsPlaying())
-			sound->Stop();
+  boost::shared_ptr<CGUISound> sound = LoadSound(strFileName);
+  if (!sound)
+    return;
 
-		sound->Play();
-
-		return;
-	}
-
-	CGUISound* sound = new CGUISound();
-	
-	if(!sound->Load(strFileName, m_iVolume))
-	{
-		delete sound;
-		return;
-	}
-
-	m_pythonSounds.insert(pair<CStdString, CGUISound*>(strFileName, sound));
-	sound->Play();
+  int vol = m_settings->GetInt(CSettings::SETTING_AUDIOOUTPUT_GUISOUNDVOLUME);
+  sound->SetVolume(0.01f * vol);
+  sound->Play();
+  m_pythonSounds.insert(std::pair<std::string, boost::shared_ptr<CGUISound> >(strFileName, sound));
 }
 
-// Load the config file (sounds.xml) for nav sounds
-// Can be located in a folder "sounds" in the skin or from a
-// subfolder of the folder "sounds" in the root directory of xbmc
+void CGUIAudioManager::UnLoad()
+{
+  m_windowSoundMap.clear();
+  m_pythonSounds.clear();
+  m_actionSoundMap.clear();
+  m_soundCache.clear();
+}
+
+
+std::string GetSoundSkinPath()
+{
+  boost::shared_ptr<CSettingString> setting = boost::static_pointer_cast<CSettingString>(CServiceBroker::GetSettingsComponent()->GetSettings()->GetSetting(CSettings::SETTING_LOOKANDFEEL_SOUNDSKIN));
+  std::string value = setting->GetValue();
+  if (value.empty())
+    return "";
+
+  ADDON::AddonPtr addon;
+  if (!CServiceBroker::GetAddonMgr().GetAddon(value, addon, ADDON::AddonType::RESOURCE_UISOUNDS,
+                                              ADDON::OnlyEnabled::CHOICE_YES))
+  {
+    CLog::Log(LOGINFO, "Unknown sounds addon '%s'. Setting default sounds.", value.c_str());
+    setting->Reset();
+  }
+  return URIUtils::AddFileToFolder("resource://", setting->GetValue());
+}
+
+
+// \brief Load the config file (sounds.xml) for nav sounds
 bool CGUIAudioManager::Load()
 {
-	m_actionSoundMap.clear();
-	m_windowSoundMap.clear();
+  CSingleLock lock(m_cs);
+  UnLoad();
 
-	if(g_guiSettings.GetString("lookandfeel.soundskin")=="OFF")
-		return true;
+  m_strMediaDir = GetSoundSkinPath();
+  if (m_strMediaDir.empty())
+    return true;
 
-	CStdString strSoundsXml = g_graphicsContext.GetMediaDir() + "\\sounds\\sounds.xml";
+  Enable(true);
+  std::string strSoundsXml = URIUtils::AddFileToFolder(m_strMediaDir, "sounds.xml");
 
-	// Load our xml file
-	TiXmlDocument xmlDoc;
+  //  Load our xml file
+  CXBMCTinyXML xmlDoc;
 
-	CLog::Log(LOGINFO, "Loading %s", strSoundsXml.c_str());
+  CLog::Log(LOGINFO, "Loading %s", strSoundsXml.c_str());
 
-	// Load the config file
-	if(!xmlDoc.LoadFile(strSoundsXml))
-	{
-		CLog::Log(LOGNOTICE, "%s, Line %d\n%s", strSoundsXml.c_str(), xmlDoc.ErrorRow(), xmlDoc.ErrorDesc());
-		return false;
-	}
+  //  Load the config file
+  if (!xmlDoc.LoadFile(strSoundsXml))
+  {
+    CLog::Log(LOGINFO, "%s, Line %i\n%s", strSoundsXml.c_str(), xmlDoc.ErrorRow(), xmlDoc.ErrorDesc());
+    return false;
+  }
 
-	TiXmlElement* pRoot = xmlDoc.RootElement();
-	CStdString strValue = pRoot->Value();
+  TiXmlElement* pRoot = xmlDoc.RootElement();
+  std::string strValue = pRoot->Value();
+  if ( strValue != "sounds")
+  {
+    CLog::Log(LOGINFO, "%s Doesn't contain <sounds>", strSoundsXml.c_str());
+    return false;
+  }
 
-	if(strValue != "sounds")
-	{
-		CLog::Log(LOGNOTICE, "%s Doesn't contain <sounds>", strSoundsXml.c_str());
-		return false;
-	}
+  //  Load sounds for actions
+  TiXmlElement* pActions = pRoot->FirstChildElement("actions");
+  if (pActions)
+  {
+    TiXmlNode* pAction = pActions->FirstChild("action");
 
-	// Load sounds for actions
-	TiXmlElement* pActions = pRoot->FirstChildElement("actions");
-	if(pActions)
-	{
-		TiXmlNode* pAction = pActions->FirstChild("action");
+    while (pAction)
+    {
+      TiXmlNode* pIdNode = pAction->FirstChild("name");
+      int id = ACTION_NONE;    // action identity
+      if (pIdNode && pIdNode->FirstChild())
+      {
+        CButtonTranslator::TranslateActionString(pIdNode->FirstChild()->Value(), id);
+      }
 
-		while(pAction)
-		{
-			TiXmlNode* pIdNode = pAction->FirstChild("name");
-			int id = 0; // Action identity
+      TiXmlNode* pFileNode = pAction->FirstChild("file");
+      std::string strFile;
+      if (pFileNode && pFileNode->FirstChild())
+        strFile += pFileNode->FirstChild()->Value();
 
-			if(pIdNode && pIdNode->FirstChild())
-			{
-				CButtonTranslator::TranslateActionString(pIdNode->FirstChild()->Value(), id);
-			}
+      if (id != ACTION_NONE && !strFile.empty())
+      {
+        std::string filename = URIUtils::AddFileToFolder(m_strMediaDir, strFile);
+        boost::shared_ptr<CGUISound> sound = LoadSound(filename);
+        if (sound)
+          m_actionSoundMap.insert(std::pair<int, boost::shared_ptr<CGUISound> >(id, sound));
+      }
 
-			TiXmlNode* pFileNode = pAction->FirstChild("file");
-			CStdString strFile;
-			
-			if(pFileNode && pFileNode->FirstChild())
-				strFile+=pFileNode->FirstChild()->Value();
+      pAction = pAction->NextSibling();
+    }
+  }
 
-			if(id > 0 && !strFile.IsEmpty())
-				m_actionSoundMap.insert(pair<int, CStdString>(id, strFile));
+  //  Load window specific sounds
+  TiXmlElement* pWindows = pRoot->FirstChildElement("windows");
+  if (pWindows)
+  {
+    TiXmlNode* pWindow = pWindows->FirstChild("window");
 
-			pAction = pAction->NextSibling();
-		}
-	}
+    while (pWindow)
+    {
+      int id = 0;
 
-	// Load window specific sounds
-	TiXmlElement* pWindows = pRoot->FirstChildElement("windows");
-	if(pWindows)
-	{
-		TiXmlNode* pWindow = pWindows->FirstChild("window");
+      TiXmlNode* pIdNode = pWindow->FirstChild("name");
+      if (pIdNode)
+      {
+        if (pIdNode->FirstChild())
+          id = CButtonTranslator::TranslateWindow(pIdNode->FirstChild()->Value());
+      }
 
-		while(pWindow)
-		{
-			int id = 0;
+      CWindowSounds sounds;
+      sounds.initSound   = LoadWindowSound(pWindow, "activate"  );
+      sounds.deInitSound = LoadWindowSound(pWindow, "deactivate");
 
-			TiXmlNode* pIdNode = pWindow->FirstChild("name");
-			if(pIdNode)
-			{
-				if(pIdNode->FirstChild())
-				id = CButtonTranslator::TranslateWindow(pIdNode->FirstChild()->Value());
-			}
+      if (id > 0)
+        m_windowSoundMap.insert(std::pair<int, CWindowSounds>(id, sounds));
 
-			CWindowSounds sounds;
-			LoadWindowSound(pWindow, "activate", sounds.strInitFile);
-			LoadWindowSound(pWindow, "deactivate", sounds.strDeInitFile);
+      pWindow = pWindow->NextSibling();
+    }
+  }
 
-			if(id > 0)
-				m_windowSoundMap.insert(pair<int, CWindowSounds>(id, sounds));
-
-			pWindow = pWindow->NextSibling();
-		}
-	}
-	return true;
+  return true;
 }
 
-// Load a window node of the config file (sounds.xml)
-bool CGUIAudioManager::LoadWindowSound(TiXmlNode* pWindowNode, const CStdString& strIdentifier, CStdString& strFile)
+boost::shared_ptr<CGUISound> CGUIAudioManager::LoadSound(const std::string& filename)
 {
-	if(!pWindowNode)
-		return false;
+  CSingleLock lock(m_cs);
+  const CGUIAudioManager::soundCache::iterator it = m_soundCache.find(filename);
+  if (it != m_soundCache.end())
+  {
+    boost::shared_ptr<CGUISound> sound = it->second.lock();
+    if (sound)
+      return sound;
+    else
+      m_soundCache.erase(it); // cleanup orphaned cache entry
+  }
 
-	TiXmlNode* pFileNode = pWindowNode->FirstChild(strIdentifier);
-	if(pFileNode && pFileNode->FirstChild())
-	{
-		strFile = pFileNode->FirstChild()->Value();
-		return true;
-	}
+  boost::shared_ptr<CGUISound> sound(new CGUISound(filename));
+  if (!sound->Load())
+    return boost::shared_ptr<CGUISound>();
 
-	return false;
+  m_soundCache[filename] = sound;
+
+  return sound;
 }
 
-// Preload all sound files referenced in sounds.xml into cache
-void CGUIAudioManager::PreloadSounds()
+// \brief Load a window node of the config file (sounds.xml)
+boost::shared_ptr<CGUISound> CGUIAudioManager::LoadWindowSound(TiXmlNode* pWindowNode,
+                                                            const std::string& strIdentifier)
 {
-	CSingleLock lock(m_cs);
+  if (!pWindowNode)
+    return boost::shared_ptr<CGUISound>();
 
-	// Preload window sounds (init/deinit)
-	for(windowSoundMap::iterator it = m_windowSoundMap.begin(); it != m_windowSoundMap.end(); it++)
-	{
-		if(!it->second.strInitFile.IsEmpty() && m_soundCache.find(it->second.strInitFile) == m_soundCache.end())
-		{
-			CGUISound* sound = new CGUISound();
-			if(sound->Load(it->second.strInitFile, m_iVolume))
-				m_soundCache.insert(pair<CStdString, CGUISound*>(it->second.strInitFile, sound));
-			else
-				delete sound;
-		}
+  TiXmlNode* pFileNode = pWindowNode->FirstChild(strIdentifier);
+  if (pFileNode && pFileNode->FirstChild())
+    return LoadSound(URIUtils::AddFileToFolder(m_strMediaDir, pFileNode->FirstChild()->Value()));
 
-		if(!it->second.strDeInitFile.IsEmpty() && m_soundCache.find(it->second.strDeInitFile) == m_soundCache.end())
-		{
-			CGUISound* sound = new CGUISound();
-			if(sound->Load(it->second.strDeInitFile, m_iVolume))
-				m_soundCache.insert(pair<CStdString, CGUISound*>(it->second.strDeInitFile, sound));
-			else
-				delete sound;
-		}
-	}
-
-	// Preload action sounds
-	for(actionSoundMap::iterator it = m_actionSoundMap.begin(); it != m_actionSoundMap.end(); it++)
-	{
-		if(!it->second.IsEmpty() && m_soundCache.find(it->second) == m_soundCache.end())
-		{
-			CGUISound* sound = new CGUISound();
-			if(sound->Load(it->second, m_iVolume))
-				m_soundCache.insert(pair<CStdString, CGUISound*>(it->second, sound));
-			else
-				delete sound;
-		}
-	}
+  return boost::shared_ptr<CGUISound>();
 }
 
-// Enable/Disable nav sounds
+// \brief Enable/Disable nav sounds
 void CGUIAudioManager::Enable(bool bEnable)
 {
-	// Enable/Disable has no effect if nav sounds are turned off
-	if(g_guiSettings.GetString("lookandfeel.soundskin")=="OFF")
-		return;
+  // always deinit audio when we don't want gui sounds
+  if (CServiceBroker::GetSettingsComponent()->GetSettings()->GetString(CSettings::SETTING_LOOKANDFEEL_SOUNDSKIN).empty())
+    bEnable = false;
 
-	m_bEnabled = bEnable;
+  CSingleLock lock(m_cs);
+  m_bEnabled = bEnable;
 }
 
-// Sets the volume of all playing sounds
-void CGUIAudioManager::SetVolume(int iLevel)
+// \brief Sets the volume of all playing sounds
+void CGUIAudioManager::SetVolume(float level)
 {
-	CSingleLock lock(m_cs);
+  CSingleLock lock(m_cs);
 
-	m_iVolume = iLevel;
+  {
+    for (actionSoundMap::const_iterator actionSound = m_actionSoundMap.begin(); actionSound != m_actionSoundMap.end(); ++actionSound)
+    {
+      if (actionSound->second)
+        actionSound->second->SetVolume(level);
+    }
+  }
 
-	if(m_actionSound)
-		m_actionSound->SetVolume(iLevel);
+  for (windowSoundMap::const_iterator windowSound = m_windowSoundMap.begin(); windowSound != m_windowSoundMap.end(); ++windowSound)
+  {
+    if (windowSound->second.initSound)
+      windowSound->second.initSound->SetVolume(level);
+    if (windowSound->second.deInitSound)
+      windowSound->second.deInitSound->SetVolume(level);
+  }
 
-	windowSoundsMap::iterator it = m_windowSounds.begin();
-	while(it!=m_windowSounds.end())
-	{
-		if(it->second)
-			it->second->SetVolume(iLevel);
-
-		++it;
-	}
-
-	pythonSoundsMap::iterator it1 = m_pythonSounds.begin();
-	while (it1 != m_pythonSounds.end())
-	{
-		if(it1->second)
-			it1->second->SetVolume(iLevel);
-
-		++it1;
-	}
+  {
+    for (pythonSoundsMap::const_iterator pythonSound = m_pythonSounds.begin(); pythonSound != m_pythonSounds.end(); ++pythonSound)
+    {
+      if (pythonSound->second)
+        pythonSound->second->SetVolume(level);
+    }
+  }
 }
+
+void CGUIAudioManager::FreeUnused()
+{
+  CSingleLock lock(m_cs);
+
+  // Free buffer for non-playing action sounds
+  for (actionSoundMap::iterator actionSound = m_actionSoundMap.begin(); actionSound != m_actionSoundMap.end(); ++actionSound)
+  {
+    if (!actionSound->second->IsPlaying())
+      actionSound->second->FreeBuffer();
+  }
+
+  // Free buffer for non-playing window sounds
+  for (windowSoundMap::iterator windowSound = m_windowSoundMap.begin(); windowSound != m_windowSoundMap.end(); ++windowSound)
+  {
+    if (windowSound->second.initSound && !windowSound->second.initSound->IsPlaying())
+      windowSound->second.initSound->FreeBuffer();
+    if (windowSound->second.deInitSound && !windowSound->second.deInitSound->IsPlaying())
+      windowSound->second.deInitSound->FreeBuffer();
+  }
+
+  // Free buffer for non-playing python sounds
+  for (pythonSoundsMap::iterator pythonSound = m_pythonSounds.begin(); pythonSound != m_pythonSounds.end(); ++pythonSound)
+  {
+    if (!pythonSound->second->IsPlaying())
+      pythonSound->second->FreeBuffer();
+  }
+}
+

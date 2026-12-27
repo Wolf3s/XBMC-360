@@ -1,71 +1,88 @@
-#ifndef H_CGUIAUDIOMANAGER
-#define H_CGUIAUDIOMANAGER
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
 
-#include "utils\SingleLock.h"
-#include "utils\StdString.h"
-#include "tinyxml\tinyxml.h"
+#pragma once
 
-// Forward definitions
+#include "GUIComponent.h"
+#include "settings/lib/ISettingCallback.h"
+#include "threads/CriticalSection.h"
+
+#include <map>
+#include <memory>
+#include <string>
+
+// forward definitions
 class CAction;
+class CSettings;
+class TiXmlNode;
 class CGUISound;
 
 enum WINDOW_SOUND { SOUND_INIT = 0, SOUND_DEINIT };
 
-class CGUIAudioManager
+class CGUIAudioManager : public ISettingCallback
 {
-	class CWindowSounds
-	{
-		public:
-		CStdString strInitFile;
-		CStdString strDeInitFile;
-	};
+  class CWindowSounds
+  {
+  public:
+    boost::shared_ptr<CGUISound> initSound;
+    boost::shared_ptr<CGUISound> deInitSound;
+  };
 
 public:
-	CGUIAudioManager();
-	virtual ~CGUIAudioManager();
+  CGUIAudioManager();
+  virtual ~CGUIAudioManager();
 
-	void Initialize();
-	void DeInitialize();
+  virtual void OnSettingChanged(const boost::shared_ptr<const CSetting>& setting);
+  virtual bool OnSettingUpdate(const boost::shared_ptr<CSetting>& setting,
+                       const char* oldSettingId,
+                       const TiXmlNode* oldSettingNode);
 
-	bool Load();
+  void Initialize();
+  void DeInitialize();
 
-	void PlayActionSound(const CAction& action);
-	void PlayWindowSound(int id, WINDOW_SOUND event);
-	void PlayPythonSound(const CStdString& strFileName);
+  bool Load();
+  void UnLoad();
 
-	void PreloadSounds();
-	void FreeUnused();
 
-	void Enable(bool bEnable);
-	void SetVolume(int iLevel);
-	void Stop();
+  void PlayActionSound(const CAction& action);
+  void PlayWindowSound(int id, WINDOW_SOUND event);
+  void PlayPythonSound(const std::string& strFileName, bool useCached = true);
+
+  void Enable(bool bEnable);
+  void SetVolume(float level);
+  void Stop();
+
+  /*!
+  \brief Used on Xbox to clear buffer of inactive sounds.
+  */
+  void FreeUnused();
 
 private:
-	bool LoadWindowSound(TiXmlNode* pWindowNode, const CStdString& strIdentifier, CStdString& strFile);
+  // Construction parameters
+  boost::shared_ptr<CSettings> m_settings;
 
-	typedef std::map<int, CStdString> actionSoundMap;
-	typedef std::map<int, CWindowSounds> windowSoundMap;
+  typedef std::map<const std::string, boost::weak_ptr<CGUISound> > soundCache;
+  typedef std::map<int, boost::shared_ptr<CGUISound> > actionSoundMap;
+  typedef std::map<int, CWindowSounds> windowSoundMap;
+  typedef std::map<const std::string, boost::shared_ptr<CGUISound> > pythonSoundsMap;
 
-	typedef std::map<CStdString, CGUISound*> pythonSoundsMap;
-	typedef std::map<int, CGUISound*> windowSoundsMap;
+  soundCache          m_soundCache;
+  actionSoundMap      m_actionSoundMap;
+  windowSoundMap      m_windowSoundMap;
+  pythonSoundsMap     m_pythonSounds;
 
-	actionSoundMap m_actionSoundMap;
-	windowSoundMap m_windowSoundMap;
+  std::string          m_strMediaDir;
+  bool                m_bEnabled;
 
-	int m_iVolume;
-	CGUISound* m_actionSound;
-	windowSoundsMap m_windowSounds;
-	pythonSoundsMap m_pythonSounds;
+  CCriticalSection    m_cs;
 
-	typedef std::map<CStdString, CGUISound*> soundCacheMap;
-	soundCacheMap m_soundCache;
-
-	CStdString m_strMediaDir;
-	bool m_bEnabled;
-
-	CCriticalSection m_cs;
+  boost::shared_ptr<CGUISound> LoadSound(const std::string& filename);
+  boost::shared_ptr<CGUISound> LoadWindowSound(TiXmlNode* pWindowNode,
+                                            const std::string& strIdentifier);
 };
 
-extern CGUIAudioManager g_audioManager;
-
-#endif //H_CGUIAUDIOMANAGER

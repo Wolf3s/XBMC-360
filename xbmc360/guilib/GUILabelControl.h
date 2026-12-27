@@ -1,53 +1,80 @@
-#ifndef GUILIB_GUILABELCONTROL_H
-#define GUILIB_GUILABELCONTROL_H
+/*
+ *  Copyright (C) 2005-2018 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#pragma once
+
+/*!
+\file GUILabelControl.h
+\brief
+*/
 
 #include "GUIControl.h"
 #include "GUILabel.h"
+#include "guilib/guiinfo/GUIInfoLabel.h"
 
-class CGUILabelControl : public CGUIControl
+/*!
+ \ingroup controls
+ \brief
+ */
+class CGUILabelControl :
+      public CGUIControl
 {
 public:
-	CGUILabelControl(int parentID, int controlID, float posX, float posY, float width, float height, const CLabelInfo& labelInfo, bool wrapMultiLine, bool bHasPath);
-	virtual ~CGUILabelControl(void);
-	virtual CGUILabelControl *Clone() const { return new CGUILabelControl(*this); };
+  CGUILabelControl(int parentID, int controlID, float posX, float posY, float width, float height, const CLabelInfo& labelInfo, bool wrapMultiLine, bool bHasPath);
+  virtual ~CGUILabelControl(void);
+  virtual CGUILabelControl* Clone() const { return new CGUILabelControl(*this); }
 
-	virtual void Render();
-	virtual void UpdateInfo(const CGUIListItem *item = NULL);
-	virtual bool CanFocus() const;
-	virtual bool OnMessage(CGUIMessage& message);
-	virtual CStdString GetDescription() const;
-	virtual float GetWidth() const;
+  virtual void Process(unsigned int currentTime, CDirtyRegionList &dirtyregions);
+  virtual void Render();
+  virtual void UpdateInfo(const CGUIListItem *item = NULL);
+  virtual bool CanFocus() const;
+  virtual bool OnMessage(CGUIMessage& message);
+  virtual std::string GetDescription() const;
+  virtual float GetWidth() const;
+  virtual void SetWidth(float width);
+  virtual CRect CalcRenderRegion() const;
 
-	const CLabelInfo& GetLabelInfo() const { return m_label.GetLabelInfo(); };
-	void SetLabel(const std::string &strLabel);
-	void ShowCursor(bool bShow = true);
-	void SetCursorPos(int iPos);
-	int GetCursorPos() const { return m_iCursorPos;};
-	void SetInfo(const CGUIInfoLabel&labelInfo);
-	void SetWidthControl(float minWidth, bool bScroll);
-	void SetAlignment(uint32_t align);
-	void SetHighlight(unsigned int start, unsigned int end);
+  const CLabelInfo& GetLabelInfo() const { return m_label.GetLabelInfo(); }
+  void SetLabel(const std::string &strLabel);
+  void ShowCursor(bool bShow = true);
+  void SetCursorPos(int iPos);
+  int GetCursorPos() const { return m_iCursorPos; }
+  void SetInfo(const KODI::GUILIB::GUIINFO::CGUIInfoLabel&labelInfo);
+  void SetWidthControl(float minWidth, bool bScroll);
+  void SetAlignment(uint32_t align);
+  void SetHighlight(unsigned int start, unsigned int end);
+  void SetSelection(unsigned int start, unsigned int end);
 
 protected:
-	void UpdateColors();
-	CStdString ShortenPath(const CStdString &path);
+  virtual bool UpdateColors(const CGUIListItem* item);
+  std::string ShortenPath(const std::string &path);
 
-	CGUILabel m_label;
+  /*! \brief Return the maximum width of this label control.
+   \return Return the width of the control if available, else the width of the current text.
+   */
+  float GetMaxWidth() const { return m_width ? m_width : m_label.GetTextWidth(); }
 
-	bool m_bHasPath;
-	bool m_bShowCursor;
-	int m_iCursorPos;
-	unsigned int m_dwCounter;
+  CGUILabel m_label;
 
-	// Stuff for autowidth
-	bool m_autoWidth;
-	float m_minWidth;
+  bool m_bHasPath;
+  bool m_bShowCursor;
+  int m_iCursorPos;
+  unsigned int m_dwCounter;
 
-	// Multi-info stuff
-	CGUIInfoLabel m_infoLabel;
+  // stuff for autowidth
+  float m_minWidth;
 
-	unsigned int m_startHighlight;
-	unsigned int m_endHighlight;
+  // multi-info stuff
+  KODI::GUILIB::GUIINFO::CGUIInfoLabel m_infoLabel;
+
+  unsigned int m_startHighlight;
+  unsigned int m_endHighlight;
+  unsigned int m_startSelection;
+  unsigned int m_endSelection;
 };
 
-#endif //GUILIB_GUILABELCONTROL_H
