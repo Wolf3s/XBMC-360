@@ -68,7 +68,7 @@ set FAILED=0
 :: --- Libraries ---
 
 echo [1/13] Building ffmpeg...
-"%MSBUILD%" "libraries\ffmpeg\vcproj\ffmpeg_msvc.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\ffmpeg\vcproj\ffmpeg_msvc.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: ffmpeg
     set FAILED=1
@@ -76,7 +76,7 @@ if errorlevel 1 (
 
 echo.
 echo [2/13] Building freetype...
-"%MSBUILD%" "libraries\freetype\freetype.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\freetype\freetype.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: freetype
     set FAILED=1
@@ -84,7 +84,7 @@ if errorlevel 1 (
 
 echo.
 echo [3/13] Building libcurl...
-"%MSBUILD%" "libraries\libcurl\libcurl.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libcurl\libcurl.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libcurl
     set FAILED=1
@@ -92,7 +92,7 @@ if errorlevel 1 (
 
 echo.
 echo [4/13] Building libsmb2...
-"%MSBUILD%" "libraries\libsmb2\libsmb2.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libsmb2\libsmb2.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libsmb2
     set FAILED=1
@@ -100,7 +100,7 @@ if errorlevel 1 (
 
 echo.
 echo [5/13] Building libPlatinum (UPnP)...
-"%MSBUILD%" "libraries\libUPnP\libPlatinum.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libUPnP\libPlatinum.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libPlatinum
     set FAILED=1
@@ -108,7 +108,7 @@ if errorlevel 1 (
 
 echo.
 echo [6/13] Building sqlite3...
-"%MSBUILD%" "libraries\sqlite3\sqlite3.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\sqlite3\sqlite3.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: sqlite3
     set FAILED=1
@@ -116,7 +116,7 @@ if errorlevel 1 (
 
 echo.
 echo [7/13] Building libiconv...
-"%MSBUILD%" "libraries\libiconv\libiconv.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libiconv\libiconv.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libiconv
     set FAILED=1
@@ -124,7 +124,7 @@ if errorlevel 1 (
 
 echo.
 echo [8/13] Building libid3tag...
-"%MSBUILD%" "libraries\libid3tag\libid3tag.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libid3tag\libid3tag.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libid3tag
     set FAILED=1
@@ -132,7 +132,7 @@ if errorlevel 1 (
 
 echo.
 echo [9/15] Building libmicrohttpd...
-"%MSBUILD%" "libraries\libmicrohttpd\libmicrohttpd.vcxproj" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libmicrohttpd\libmicrohttpd.vcxproj" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libmicrohttpd
     set FAILED=1
@@ -140,7 +140,7 @@ if errorlevel 1 (
 
 echo.
 echo [10/15] Building libPython...
-"%MSBUILD%" "libraries\libPython\libPython.vcxproj" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libPython\libPython.vcxproj" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libPython
     set FAILED=1
@@ -150,7 +150,7 @@ if errorlevel 1 (
 
 echo.
 echo [11/17] Building libdvdread...
-"%MSBUILD%" "libraries\libdvdread\libdvdread.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libdvdread\libdvdread.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libdvdread
     set FAILED=1
@@ -158,7 +158,7 @@ if errorlevel 1 (
 
 echo.
 echo [12/17] Building libdvdnav...
-"%MSBUILD%" "libraries\libdvdnav\libdvdnav.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libdvdnav\libdvdnav.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libdvdnav
     set FAILED=1
@@ -166,7 +166,7 @@ if errorlevel 1 (
 
 echo.
 echo [13/17] Building libjpeg...
-"%MSBUILD%" "libraries\libjpeg\libjpeg.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+"%MSBUILD%" "lib\libjpeg\libjpeg.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
 if errorlevel 1 (
     echo FAILED: libjpeg
     set FAILED=1
