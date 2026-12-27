@@ -122,7 +122,7 @@
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <PreprocessorDefinitions>_DEBUG;_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;_ITERATOR_DEBUG_LEVEL=0;_HAS_ITERATOR_DEBUGGING=0;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
       <CallAttributedProfiling>Callcap</CallAttributedProfiling>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;xbmc\contrib;xbmc\contrib\tinyxml;xbmc\contrib\fribidi;xbmc\contrib\pcre;xbmc\contrib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <CompileAs>CompileAsCpp</CompileAs>
@@ -155,7 +155,7 @@
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PreprocessorDefinitions>_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;NDEBUG;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
       <CallAttributedProfiling>Callcap</CallAttributedProfiling>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;xbmc\contrib;xbmc\contrib\tinyxml;xbmc\contrib\fribidi;xbmc\contrib\pcre;xbmc\contrib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <CompileAs>CompileAsCpp</CompileAs>
@@ -188,7 +188,7 @@
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <PreprocessorDefinitions>_DEBUG;_XBOX;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;_ITERATOR_DEBUG_LEVEL=0;_HAS_ITERATOR_DEBUGGING=0;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
       <CallAttributedProfiling>Callcap</CallAttributedProfiling>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;xbmc\contrib;xbmc\contrib\tinyxml;xbmc\contrib\fribidi;xbmc\contrib\pcre;xbmc\contrib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
     </ClCompile>
@@ -213,7 +213,7 @@
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PreprocessorDefinitions>NDEBUG;_XBOX;PROFILE;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
       <CallAttributedProfiling>Callcap</CallAttributedProfiling>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;xbmc\contrib;xbmc\contrib\tinyxml;xbmc\contrib\fribidi;xbmc\contrib\pcre;xbmc\contrib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
     </ClCompile>
@@ -245,7 +245,7 @@
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PreprocessorDefinitions>NDEBUG;_XBOX;PROFILE;FASTCAP;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;xbmc\contrib;xbmc\contrib\tinyxml;xbmc\contrib\fribidi;xbmc\contrib\pcre;xbmc\contrib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
     </ClCompile>
@@ -272,7 +272,7 @@
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PreprocessorDefinitions>NDEBUG;_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;xbmc\contrib;xbmc\contrib\tinyxml;xbmc\contrib\fribidi;xbmc\contrib\pcre;xbmc\contrib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <InlineAssemblyOptimization>true</InlineAssemblyOptimization>
       <PreschedulingOptimization>true</PreschedulingOptimization>
@@ -318,7 +318,7 @@
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PreprocessorDefinitions>NDEBUG;_XBOX;LTCG;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;xbmc\contrib;xbmc\contrib\tinyxml;xbmc\contrib\fribidi;xbmc\contrib\pcre;xbmc\contrib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
     </ClCompile>
@@ -436,179 +436,179 @@
     <ClInclude Include="xbmc\ContextMenuItem.h" />
     <ClInclude Include="xbmc\ContextMenuManager.h" />
     <ClInclude Include="xbmc\ContextMenus.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\bidi-types.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\common.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\config.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\debug.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-arabic.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-begindecls.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-bidi-types-list.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-bidi-types.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-bidi.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-brackets.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-char-sets-list.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-char-sets.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-common.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-config.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-deprecated.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-enddecls.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-flags.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-joining-types-list.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-joining-types.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-joining.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-mirroring.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-shape.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-types.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-unicode-version.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-unicode.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\joining-types.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\run.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\stdint.h" />
-    <ClInclude Include="xbmc\contrib\jsoncpp\json\json-forwards.h" />
-    <ClInclude Include="xbmc\contrib\jsoncpp\json\json.h" />
+    <ClInclude Include="lib\fribidi\bidi-types.h" />
+    <ClInclude Include="lib\fribidi\common.h" />
+    <ClInclude Include="lib\fribidi\config.h" />
+    <ClInclude Include="lib\fribidi\debug.h" />
+    <ClInclude Include="lib\fribidi\fribidi-arabic.h" />
+    <ClInclude Include="lib\fribidi\fribidi-begindecls.h" />
+    <ClInclude Include="lib\fribidi\fribidi-bidi-types-list.h" />
+    <ClInclude Include="lib\fribidi\fribidi-bidi-types.h" />
+    <ClInclude Include="lib\fribidi\fribidi-bidi.h" />
+    <ClInclude Include="lib\fribidi\fribidi-brackets.h" />
+    <ClInclude Include="lib\fribidi\fribidi-char-sets-list.h" />
+    <ClInclude Include="lib\fribidi\fribidi-char-sets.h" />
+    <ClInclude Include="lib\fribidi\fribidi-common.h" />
+    <ClInclude Include="lib\fribidi\fribidi-config.h" />
+    <ClInclude Include="lib\fribidi\fribidi-deprecated.h" />
+    <ClInclude Include="lib\fribidi\fribidi-enddecls.h" />
+    <ClInclude Include="lib\fribidi\fribidi-flags.h" />
+    <ClInclude Include="lib\fribidi\fribidi-joining-types-list.h" />
+    <ClInclude Include="lib\fribidi\fribidi-joining-types.h" />
+    <ClInclude Include="lib\fribidi\fribidi-joining.h" />
+    <ClInclude Include="lib\fribidi\fribidi-mirroring.h" />
+    <ClInclude Include="lib\fribidi\fribidi-shape.h" />
+    <ClInclude Include="lib\fribidi\fribidi-types.h" />
+    <ClInclude Include="lib\fribidi\fribidi-unicode-version.h" />
+    <ClInclude Include="lib\fribidi\fribidi-unicode.h" />
+    <ClInclude Include="lib\fribidi\fribidi.h" />
+    <ClInclude Include="lib\fribidi\joining-types.h" />
+    <ClInclude Include="lib\fribidi\run.h" />
+    <ClInclude Include="lib\fribidi\stdint.h" />
+    <ClInclude Include="lib\jsoncpp\json\json-forwards.h" />
+    <ClInclude Include="lib\jsoncpp\json\json.h" />
     <ClInclude Include="xbmc\contrib\kissfft\_kiss_fft_guts.h" />
     <ClInclude Include="xbmc\contrib\kissfft\kiss_fft.h" />
     <ClInclude Include="xbmc\contrib\kissfft\kiss_fftr.h" />
-    <ClInclude Include="xbmc\contrib\pcre\config.h" />
-    <ClInclude Include="xbmc\contrib\pcre\pcre.h" />
-    <ClInclude Include="xbmc\contrib\pcre\pcre_internal.h" />
-    <ClInclude Include="xbmc\contrib\pcre\ucp.h" />
-    <ClInclude Include="xbmc\contrib\pcre\ucpinternal.h" />
-    <ClInclude Include="xbmc\contrib\pcre\ucptable.h" />
-    <ClInclude Include="xbmc\contrib\taglib\aifffile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\aiffproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\apefile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\apefooter.h" />
-    <ClInclude Include="xbmc\contrib\taglib\apeitem.h" />
-    <ClInclude Include="xbmc\contrib\taglib\apeproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\apetag.h" />
-    <ClInclude Include="xbmc\contrib\taglib\asfattribute.h" />
-    <ClInclude Include="xbmc\contrib\taglib\asffile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\asfpicture.h" />
-    <ClInclude Include="xbmc\contrib\taglib\asfproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\asftag.h" />
-    <ClInclude Include="xbmc\contrib\taglib\asfutils.h" />
-    <ClInclude Include="xbmc\contrib\taglib\attachedpictureframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\audioproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\chapterframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\commentsframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\eventtimingcodesframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\fileref.h" />
-    <ClInclude Include="xbmc\contrib\taglib\flacfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\flacmetadatablock.h" />
-    <ClInclude Include="xbmc\contrib\taglib\flacpicture.h" />
-    <ClInclude Include="xbmc\contrib\taglib\flacproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\flacunknownmetadatablock.h" />
-    <ClInclude Include="xbmc\contrib\taglib\generalencapsulatedobjectframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v1genres.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v1tag.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v2.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v2extendedheader.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v2footer.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v2frame.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v2framefactory.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v2header.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v2synchdata.h" />
-    <ClInclude Include="xbmc\contrib\taglib\id3v2tag.h" />
-    <ClInclude Include="xbmc\contrib\taglib\infotag.h" />
-    <ClInclude Include="xbmc\contrib\taglib\itfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\itproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\modfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\modfilebase.h" />
-    <ClInclude Include="xbmc\contrib\taglib\modfileprivate.h" />
-    <ClInclude Include="xbmc\contrib\taglib\modproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\modtag.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mp4atom.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mp4coverart.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mp4file.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mp4item.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mp4properties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mp4tag.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpcfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpcproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\attachedpictureframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\chapterframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\commentsframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\eventtimingcodesframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\generalencapsulatedobjectframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\ownershipframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\podcastframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\popularimeterframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\privateframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\relativevolumeframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\synchronizedlyricsframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\tableofcontentsframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\textidentificationframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\uniquefileidentifierframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\unknownframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\unsynchronizedlyricsframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\urllinkframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpegfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpegheader.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpegproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\mpegutils.h" />
-    <ClInclude Include="xbmc\contrib\taglib\oggfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\oggflacfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\oggpage.h" />
-    <ClInclude Include="xbmc\contrib\taglib\oggpageheader.h" />
-    <ClInclude Include="xbmc\contrib\taglib\opusfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\opusproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\ownershipframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\podcastframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\popularimeterframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\privateframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\relativevolumeframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\rifffile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\riffutils.h" />
-    <ClInclude Include="xbmc\contrib\taglib\s3mfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\s3mproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\speexfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\speexproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\synchronizedlyricsframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tableofcontentsframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tag.h" />
-    <ClInclude Include="xbmc\contrib\taglib\taglib.h" />
-    <ClInclude Include="xbmc\contrib\taglib\taglib_config.h" />
-    <ClInclude Include="xbmc\contrib\taglib\taglib_export.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tagunion.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tagutils.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tbytevector.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tbytevectorlist.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tbytevectorstream.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tdebug.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tdebuglistener.h" />
-    <ClInclude Include="xbmc\contrib\taglib\textidentificationframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tfilestream.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tiostream.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tlist.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tmap.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tpropertymap.h" />
-    <ClInclude Include="xbmc\contrib\taglib\trefcounter.h" />
-    <ClInclude Include="xbmc\contrib\taglib\trueaudiofile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\trueaudioproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tstring.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tstringlist.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tutils.h" />
-    <ClInclude Include="xbmc\contrib\taglib\tzlib.h" />
-    <ClInclude Include="xbmc\contrib\taglib\uniquefileidentifierframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\unknownframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\unsynchronizedlyricsframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\urllinkframe.h" />
-    <ClInclude Include="xbmc\contrib\taglib\vorbisfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\vorbisproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\wavfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\wavpackfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\wavpackproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\wavproperties.h" />
-    <ClInclude Include="xbmc\contrib\taglib\xingheader.h" />
-    <ClInclude Include="xbmc\contrib\taglib\xiphcomment.h" />
-    <ClInclude Include="xbmc\contrib\taglib\xmfile.h" />
-    <ClInclude Include="xbmc\contrib\taglib\xmproperties.h" />
-    <ClInclude Include="xbmc\contrib\tinyxml\tinyxml.h" />
-    <ClInclude Include="xbmc\contrib\utf8-cpp\checked.h" />
-    <ClInclude Include="xbmc\contrib\utf8-cpp\core.h" />
+    <ClInclude Include="lib\pcre\config.h" />
+    <ClInclude Include="lib\pcre\pcre.h" />
+    <ClInclude Include="lib\pcre\pcre_internal.h" />
+    <ClInclude Include="lib\pcre\ucp.h" />
+    <ClInclude Include="lib\pcre\ucpinternal.h" />
+    <ClInclude Include="lib\pcre\ucptable.h" />
+    <ClInclude Include="lib\taglib\aifffile.h" />
+    <ClInclude Include="lib\taglib\aiffproperties.h" />
+    <ClInclude Include="lib\taglib\apefile.h" />
+    <ClInclude Include="lib\taglib\apefooter.h" />
+    <ClInclude Include="lib\taglib\apeitem.h" />
+    <ClInclude Include="lib\taglib\apeproperties.h" />
+    <ClInclude Include="lib\taglib\apetag.h" />
+    <ClInclude Include="lib\taglib\asfattribute.h" />
+    <ClInclude Include="lib\taglib\asffile.h" />
+    <ClInclude Include="lib\taglib\asfpicture.h" />
+    <ClInclude Include="lib\taglib\asfproperties.h" />
+    <ClInclude Include="lib\taglib\asftag.h" />
+    <ClInclude Include="lib\taglib\asfutils.h" />
+    <ClInclude Include="lib\taglib\attachedpictureframe.h" />
+    <ClInclude Include="lib\taglib\audioproperties.h" />
+    <ClInclude Include="lib\taglib\chapterframe.h" />
+    <ClInclude Include="lib\taglib\commentsframe.h" />
+    <ClInclude Include="lib\taglib\eventtimingcodesframe.h" />
+    <ClInclude Include="lib\taglib\fileref.h" />
+    <ClInclude Include="lib\taglib\flacfile.h" />
+    <ClInclude Include="lib\taglib\flacmetadatablock.h" />
+    <ClInclude Include="lib\taglib\flacpicture.h" />
+    <ClInclude Include="lib\taglib\flacproperties.h" />
+    <ClInclude Include="lib\taglib\flacunknownmetadatablock.h" />
+    <ClInclude Include="lib\taglib\generalencapsulatedobjectframe.h" />
+    <ClInclude Include="lib\taglib\id3v1genres.h" />
+    <ClInclude Include="lib\taglib\id3v1tag.h" />
+    <ClInclude Include="lib\taglib\id3v2.h" />
+    <ClInclude Include="lib\taglib\id3v2extendedheader.h" />
+    <ClInclude Include="lib\taglib\id3v2footer.h" />
+    <ClInclude Include="lib\taglib\id3v2frame.h" />
+    <ClInclude Include="lib\taglib\id3v2framefactory.h" />
+    <ClInclude Include="lib\taglib\id3v2header.h" />
+    <ClInclude Include="lib\taglib\id3v2synchdata.h" />
+    <ClInclude Include="lib\taglib\id3v2tag.h" />
+    <ClInclude Include="lib\taglib\infotag.h" />
+    <ClInclude Include="lib\taglib\itfile.h" />
+    <ClInclude Include="lib\taglib\itproperties.h" />
+    <ClInclude Include="lib\taglib\modfile.h" />
+    <ClInclude Include="lib\taglib\modfilebase.h" />
+    <ClInclude Include="lib\taglib\modfileprivate.h" />
+    <ClInclude Include="lib\taglib\modproperties.h" />
+    <ClInclude Include="lib\taglib\modtag.h" />
+    <ClInclude Include="lib\taglib\mp4atom.h" />
+    <ClInclude Include="lib\taglib\mp4coverart.h" />
+    <ClInclude Include="lib\taglib\mp4file.h" />
+    <ClInclude Include="lib\taglib\mp4item.h" />
+    <ClInclude Include="lib\taglib\mp4properties.h" />
+    <ClInclude Include="lib\taglib\mp4tag.h" />
+    <ClInclude Include="lib\taglib\mpcfile.h" />
+    <ClInclude Include="lib\taglib\mpcproperties.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\attachedpictureframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\chapterframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\commentsframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\eventtimingcodesframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\generalencapsulatedobjectframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\ownershipframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\podcastframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\popularimeterframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\privateframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\relativevolumeframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\synchronizedlyricsframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\tableofcontentsframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\textidentificationframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\uniquefileidentifierframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\unknownframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\unsynchronizedlyricsframe.h" />
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\urllinkframe.h" />
+    <ClInclude Include="lib\taglib\mpegfile.h" />
+    <ClInclude Include="lib\taglib\mpegheader.h" />
+    <ClInclude Include="lib\taglib\mpegproperties.h" />
+    <ClInclude Include="lib\taglib\mpegutils.h" />
+    <ClInclude Include="lib\taglib\oggfile.h" />
+    <ClInclude Include="lib\taglib\oggflacfile.h" />
+    <ClInclude Include="lib\taglib\oggpage.h" />
+    <ClInclude Include="lib\taglib\oggpageheader.h" />
+    <ClInclude Include="lib\taglib\opusfile.h" />
+    <ClInclude Include="lib\taglib\opusproperties.h" />
+    <ClInclude Include="lib\taglib\ownershipframe.h" />
+    <ClInclude Include="lib\taglib\podcastframe.h" />
+    <ClInclude Include="lib\taglib\popularimeterframe.h" />
+    <ClInclude Include="lib\taglib\privateframe.h" />
+    <ClInclude Include="lib\taglib\relativevolumeframe.h" />
+    <ClInclude Include="lib\taglib\rifffile.h" />
+    <ClInclude Include="lib\taglib\riffutils.h" />
+    <ClInclude Include="lib\taglib\s3mfile.h" />
+    <ClInclude Include="lib\taglib\s3mproperties.h" />
+    <ClInclude Include="lib\taglib\speexfile.h" />
+    <ClInclude Include="lib\taglib\speexproperties.h" />
+    <ClInclude Include="lib\taglib\synchronizedlyricsframe.h" />
+    <ClInclude Include="lib\taglib\tableofcontentsframe.h" />
+    <ClInclude Include="lib\taglib\tag.h" />
+    <ClInclude Include="lib\taglib\taglib.h" />
+    <ClInclude Include="lib\taglib\taglib_config.h" />
+    <ClInclude Include="lib\taglib\taglib_export.h" />
+    <ClInclude Include="lib\taglib\tagunion.h" />
+    <ClInclude Include="lib\taglib\tagutils.h" />
+    <ClInclude Include="lib\taglib\tbytevector.h" />
+    <ClInclude Include="lib\taglib\tbytevectorlist.h" />
+    <ClInclude Include="lib\taglib\tbytevectorstream.h" />
+    <ClInclude Include="lib\taglib\tdebug.h" />
+    <ClInclude Include="lib\taglib\tdebuglistener.h" />
+    <ClInclude Include="lib\taglib\textidentificationframe.h" />
+    <ClInclude Include="lib\taglib\tfile.h" />
+    <ClInclude Include="lib\taglib\tfilestream.h" />
+    <ClInclude Include="lib\taglib\tiostream.h" />
+    <ClInclude Include="lib\taglib\tlist.h" />
+    <ClInclude Include="lib\taglib\tmap.h" />
+    <ClInclude Include="lib\taglib\tpropertymap.h" />
+    <ClInclude Include="lib\taglib\trefcounter.h" />
+    <ClInclude Include="lib\taglib\trueaudiofile.h" />
+    <ClInclude Include="lib\taglib\trueaudioproperties.h" />
+    <ClInclude Include="lib\taglib\tstring.h" />
+    <ClInclude Include="lib\taglib\tstringlist.h" />
+    <ClInclude Include="lib\taglib\tutils.h" />
+    <ClInclude Include="lib\taglib\tzlib.h" />
+    <ClInclude Include="lib\taglib\uniquefileidentifierframe.h" />
+    <ClInclude Include="lib\taglib\unknownframe.h" />
+    <ClInclude Include="lib\taglib\unsynchronizedlyricsframe.h" />
+    <ClInclude Include="lib\taglib\urllinkframe.h" />
+    <ClInclude Include="lib\taglib\vorbisfile.h" />
+    <ClInclude Include="lib\taglib\vorbisproperties.h" />
+    <ClInclude Include="lib\taglib\wavfile.h" />
+    <ClInclude Include="lib\taglib\wavpackfile.h" />
+    <ClInclude Include="lib\taglib\wavpackproperties.h" />
+    <ClInclude Include="lib\taglib\wavproperties.h" />
+    <ClInclude Include="lib\taglib\xingheader.h" />
+    <ClInclude Include="lib\taglib\xiphcomment.h" />
+    <ClInclude Include="lib\taglib\xmfile.h" />
+    <ClInclude Include="lib\taglib\xmproperties.h" />
+    <ClInclude Include="lib\tinyxml\tinyxml.h" />
+    <ClInclude Include="lib\utf8-cpp\checked.h" />
+    <ClInclude Include="lib\utf8-cpp\core.h" />
     <ClInclude Include="xbmc\cores\AudioEngine\Engines\Ac97DirectSound.h" />
     <ClInclude Include="xbmc\cores\AudioEngine\Engines\AsyncDirectSound.h" />
     <ClInclude Include="xbmc\cores\AudioEngine\Engines\IDirectSoundRenderer.h" />
@@ -1673,446 +1673,446 @@
     <ClCompile Include="xbmc\ContextMenus.cpp">
       <ObjectFileName>$(IntDir)ContextMenus.obj</ObjectFileName>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-arabic.c">
+    <ClCompile Include="lib\fribidi\fribidi-arabic.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-bidi-types.c">
+    <ClCompile Include="lib\fribidi\fribidi-bidi-types.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-bidi.c">
+    <ClCompile Include="lib\fribidi\fribidi-bidi.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-brackets.c">
+    <ClCompile Include="lib\fribidi\fribidi-brackets.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-deprecated.c">
+    <ClCompile Include="lib\fribidi\fribidi-deprecated.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-joining-types.c">
+    <ClCompile Include="lib\fribidi\fribidi-joining-types.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-joining.c">
+    <ClCompile Include="lib\fribidi\fribidi-joining.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-mirroring.c">
+    <ClCompile Include="lib\fribidi\fribidi-mirroring.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-run.c">
+    <ClCompile Include="lib\fribidi\fribidi-run.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-shape.c">
+    <ClCompile Include="lib\fribidi\fribidi-shape.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi.c">
+    <ClCompile Include="lib\fribidi\fribidi.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>HAVE_CONFIG_H;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\jsoncpp\jsoncpp.cpp" />
+    <ClCompile Include="lib\jsoncpp\jsoncpp.cpp" />
     <ClCompile Include="xbmc\contrib\kissfft\kiss_fft.c">
       <CompileAs>CompileAsC</CompileAs>
     </ClCompile>
     <ClCompile Include="xbmc\contrib\kissfft\kiss_fftr.c">
       <CompileAs>CompileAsC</CompileAs>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_chartables.c">
+    <ClCompile Include="lib\pcre\pcre_chartables.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_compile.c">
+    <ClCompile Include="lib\pcre\pcre_compile.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_config.c">
+    <ClCompile Include="lib\pcre\pcre_config.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_dfa_exec.c">
+    <ClCompile Include="lib\pcre\pcre_dfa_exec.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_exec.c">
+    <ClCompile Include="lib\pcre\pcre_exec.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_fullinfo.c">
+    <ClCompile Include="lib\pcre\pcre_fullinfo.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_get.c">
+    <ClCompile Include="lib\pcre\pcre_get.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_globals.c">
+    <ClCompile Include="lib\pcre\pcre_globals.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_info.c">
+    <ClCompile Include="lib\pcre\pcre_info.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_maketables.c">
+    <ClCompile Include="lib\pcre\pcre_maketables.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_newline.c">
+    <ClCompile Include="lib\pcre\pcre_newline.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_ord2utf8.c">
+    <ClCompile Include="lib\pcre\pcre_ord2utf8.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_refcount.c">
+    <ClCompile Include="lib\pcre\pcre_refcount.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_study.c">
+    <ClCompile Include="lib\pcre\pcre_study.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_tables.c">
+    <ClCompile Include="lib\pcre\pcre_tables.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_try_flipped.c">
+    <ClCompile Include="lib\pcre\pcre_try_flipped.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_ucp_searchfuncs.c">
+    <ClCompile Include="lib\pcre\pcre_ucp_searchfuncs.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_valid_utf8.c">
+    <ClCompile Include="lib\pcre\pcre_valid_utf8.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_version.c">
+    <ClCompile Include="lib\pcre\pcre_version.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_xclass.c">
+    <ClCompile Include="lib\pcre\pcre_xclass.c">
       <CompileAs>CompileAsC</CompileAs>
       <PreprocessorDefinitions>PCRE_STATIC;HAVE_CONFIG_H;SUPPORT_UCP;SUPPORT_UTF8;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apefile.cpp">
+    <ClCompile Include="lib\taglib\ape\apefile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apefooter.cpp">
+    <ClCompile Include="lib\taglib\ape\apefooter.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apeitem.cpp">
+    <ClCompile Include="lib\taglib\ape\apeitem.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apeproperties.cpp">
+    <ClCompile Include="lib\taglib\ape\apeproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apetag.cpp">
+    <ClCompile Include="lib\taglib\ape\apetag.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asfattribute.cpp">
+    <ClCompile Include="lib\taglib\asf\asfattribute.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asffile.cpp">
+    <ClCompile Include="lib\taglib\asf\asffile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asfpicture.cpp">
+    <ClCompile Include="lib\taglib\asf\asfpicture.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asfproperties.cpp">
+    <ClCompile Include="lib\taglib\asf\asfproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asftag.cpp">
+    <ClCompile Include="lib\taglib\asf\asftag.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\audioproperties.cpp">
+    <ClCompile Include="lib\taglib\audioproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\fileref.cpp">
+    <ClCompile Include="lib\taglib\fileref.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacfile.cpp">
+    <ClCompile Include="lib\taglib\flac\flacfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacmetadatablock.cpp">
+    <ClCompile Include="lib\taglib\flac\flacmetadatablock.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacpicture.cpp">
+    <ClCompile Include="lib\taglib\flac\flacpicture.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacproperties.cpp">
+    <ClCompile Include="lib\taglib\flac\flacproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacunknownmetadatablock.cpp">
+    <ClCompile Include="lib\taglib\flac\flacunknownmetadatablock.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\it\itfile.cpp">
+    <ClCompile Include="lib\taglib\it\itfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\it\itproperties.cpp">
+    <ClCompile Include="lib\taglib\it\itproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mod\modfile.cpp">
+    <ClCompile Include="lib\taglib\mod\modfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mod\modfilebase.cpp">
+    <ClCompile Include="lib\taglib\mod\modfilebase.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mod\modproperties.cpp">
+    <ClCompile Include="lib\taglib\mod\modproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mod\modtag.cpp">
+    <ClCompile Include="lib\taglib\mod\modtag.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4atom.cpp">
+    <ClCompile Include="lib\taglib\mp4\mp4atom.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4coverart.cpp">
+    <ClCompile Include="lib\taglib\mp4\mp4coverart.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4file.cpp">
+    <ClCompile Include="lib\taglib\mp4\mp4file.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4item.cpp">
+    <ClCompile Include="lib\taglib\mp4\mp4item.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4properties.cpp">
+    <ClCompile Include="lib\taglib\mp4\mp4properties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4tag.cpp">
+    <ClCompile Include="lib\taglib\mp4\mp4tag.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpc\mpcfile.cpp">
+    <ClCompile Include="lib\taglib\mpc\mpcfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpc\mpcproperties.cpp">
+    <ClCompile Include="lib\taglib\mpc\mpcproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v1\id3v1genres.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v1\id3v1genres.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v1\id3v1tag.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v1\id3v1tag.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\attachedpictureframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\attachedpictureframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\chapterframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\chapterframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\commentsframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\commentsframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\eventtimingcodesframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\eventtimingcodesframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\generalencapsulatedobjectframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\generalencapsulatedobjectframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\ownershipframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\ownershipframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\podcastframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\podcastframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\popularimeterframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\popularimeterframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\privateframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\privateframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\relativevolumeframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\relativevolumeframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\synchronizedlyricsframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\synchronizedlyricsframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\tableofcontentsframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\tableofcontentsframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\textidentificationframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\textidentificationframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\uniquefileidentifierframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\uniquefileidentifierframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\unknownframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\unknownframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\unsynchronizedlyricsframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\unsynchronizedlyricsframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\urllinkframe.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\urllinkframe.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2extendedheader.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2extendedheader.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2footer.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2footer.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2frame.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2frame.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2framefactory.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2framefactory.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2header.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2header.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2synchdata.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2synchdata.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2tag.cpp">
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2tag.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\mpegfile.cpp">
+    <ClCompile Include="lib\taglib\mpeg\mpegfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\mpegheader.cpp">
+    <ClCompile Include="lib\taglib\mpeg\mpegheader.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\mpegproperties.cpp">
+    <ClCompile Include="lib\taglib\mpeg\mpegproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\xingheader.cpp">
+    <ClCompile Include="lib\taglib\mpeg\xingheader.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\flac\oggflacfile.cpp">
+    <ClCompile Include="lib\taglib\ogg\flac\oggflacfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\oggfile.cpp">
+    <ClCompile Include="lib\taglib\ogg\oggfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\oggpage.cpp">
+    <ClCompile Include="lib\taglib\ogg\oggpage.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\oggpageheader.cpp">
+    <ClCompile Include="lib\taglib\ogg\oggpageheader.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\opus\opusfile.cpp">
+    <ClCompile Include="lib\taglib\ogg\opus\opusfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\opus\opusproperties.cpp">
+    <ClCompile Include="lib\taglib\ogg\opus\opusproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\speex\speexfile.cpp">
+    <ClCompile Include="lib\taglib\ogg\speex\speexfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\speex\speexproperties.cpp">
+    <ClCompile Include="lib\taglib\ogg\speex\speexproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\vorbis\vorbisfile.cpp">
+    <ClCompile Include="lib\taglib\ogg\vorbis\vorbisfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\vorbis\vorbisproperties.cpp">
+    <ClCompile Include="lib\taglib\ogg\vorbis\vorbisproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\xiphcomment.cpp">
+    <ClCompile Include="lib\taglib\ogg\xiphcomment.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\aiff\aifffile.cpp">
+    <ClCompile Include="lib\taglib\riff\aiff\aifffile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\aiff\aiffproperties.cpp">
+    <ClCompile Include="lib\taglib\riff\aiff\aiffproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\rifffile.cpp">
+    <ClCompile Include="lib\taglib\riff\rifffile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\wav\infotag.cpp">
+    <ClCompile Include="lib\taglib\riff\wav\infotag.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\wav\wavfile.cpp">
+    <ClCompile Include="lib\taglib\riff\wav\wavfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\wav\wavproperties.cpp">
+    <ClCompile Include="lib\taglib\riff\wav\wavproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\s3m\s3mfile.cpp">
+    <ClCompile Include="lib\taglib\s3m\s3mfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\s3m\s3mproperties.cpp">
+    <ClCompile Include="lib\taglib\s3m\s3mproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\tag.cpp">
+    <ClCompile Include="lib\taglib\tag.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\tagunion.cpp">
+    <ClCompile Include="lib\taglib\tagunion.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\tagutils.cpp">
+    <ClCompile Include="lib\taglib\tagutils.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tbytevector.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tbytevector.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tbytevectorlist.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tbytevectorlist.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tbytevectorstream.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tbytevectorstream.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tdebug.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tdebug.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tdebuglistener.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tdebuglistener.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tfile.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tfilestream.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tfilestream.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tiostream.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tiostream.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tpropertymap.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tpropertymap.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\trefcounter.cpp">
+    <ClCompile Include="lib\taglib\toolkit\trefcounter.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tstring.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tstring.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tstringlist.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tstringlist.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tzlib.cpp">
+    <ClCompile Include="lib\taglib\toolkit\tzlib.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\trueaudio\trueaudiofile.cpp">
+    <ClCompile Include="lib\taglib\trueaudio\trueaudiofile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\trueaudio\trueaudioproperties.cpp">
+    <ClCompile Include="lib\taglib\trueaudio\trueaudioproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\wavpack\wavpackfile.cpp">
+    <ClCompile Include="lib\taglib\wavpack\wavpackfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\wavpack\wavpackproperties.cpp">
+    <ClCompile Include="lib\taglib\wavpack\wavpackproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\xm\xmfile.cpp">
+    <ClCompile Include="lib\taglib\xm\xmfile.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\xm\xmproperties.cpp">
+    <ClCompile Include="lib\taglib\xm\xmproperties.cpp">
       <PreprocessorDefinitions>HAVE_WIN_ATOMIC;HAVE_ZLIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\tinyxml\tinyxml.cpp" />
-    <ClCompile Include="xbmc\contrib\tinyxml\tinyxmlerror.cpp" />
-    <ClCompile Include="xbmc\contrib\tinyxml\tinyxmlparser.cpp" />
+    <ClCompile Include="lib\tinyxml\tinyxml.cpp" />
+    <ClCompile Include="lib\tinyxml\tinyxmlerror.cpp" />
+    <ClCompile Include="lib\tinyxml\tinyxmlparser.cpp" />
     <ClCompile Include="xbmc\cores\AudioEngine\Engines\Ac97DirectSound.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
@@ -3152,20 +3152,20 @@
     <ClCompile Include="xbmc\xbox\XBKernalExports.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="xbmc\contrib\fribidi\arabic-misc.tab.i" />
-    <None Include="xbmc\contrib\fribidi\arabic-shaping.tab.i" />
-    <None Include="xbmc\contrib\fribidi\bidi-type.tab.i" />
-    <None Include="xbmc\contrib\fribidi\brackets-type.tab.i" />
-    <None Include="xbmc\contrib\fribidi\brackets.tab.i" />
-    <None Include="xbmc\contrib\fribidi\joining-type.tab.i" />
-    <None Include="xbmc\contrib\fribidi\mirroring.tab.i" />
+    <None Include="lib\fribidi\arabic-misc.tab.i" />
+    <None Include="lib\fribidi\arabic-shaping.tab.i" />
+    <None Include="lib\fribidi\bidi-type.tab.i" />
+    <None Include="lib\fribidi\brackets-type.tab.i" />
+    <None Include="lib\fribidi\brackets.tab.i" />
+    <None Include="lib\fribidi\joining-type.tab.i" />
+    <None Include="lib\fribidi\mirroring.tab.i" />
     <None Include="xbmc\contrib\kissfft\CMakeLists.txt" />
     <None Include="xbmc\contrib\kissfft\COPYING" />
-    <None Include="xbmc\contrib\pcre\LICENCE" />
-    <None Include="xbmc\contrib\taglib\COPYING.LGPL" />
-    <None Include="xbmc\contrib\taglib\COPYING.MPL" />
-    <None Include="xbmc\contrib\taglib\tlist.tcc" />
-    <None Include="xbmc\contrib\taglib\tmap.tcc" />
+    <None Include="lib\pcre\LICENCE" />
+    <None Include="lib\taglib\COPYING.LGPL" />
+    <None Include="lib\taglib\COPYING.MPL" />
+    <None Include="lib\taglib\tlist.tcc" />
+    <None Include="lib\taglib\tmap.tcc" />
     <None Include="xbmc\guilib\ReadMe.txt" />
     <None Include="xbmc\interfaces\json-rpc\schema\license.txt" />
     <None Include="xbmc\interfaces\json-rpc\schema\methods.json" />

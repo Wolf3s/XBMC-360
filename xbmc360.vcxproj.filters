@@ -61,100 +61,103 @@
     <Filter Include="contrib">
       <UniqueIdentifier>{44A05F13-B294-572E-80B4-BF8EEE5B0171}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\fribidi">
-      <UniqueIdentifier>{8B29026A-3FDF-5228-B0CE-E9945120CFD4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib\jsoncpp">
-      <UniqueIdentifier>{FF85C84A-0097-5EE8-B733-443D66C6996B}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="contrib\jsoncpp\json">
-      <UniqueIdentifier>{B6611318-4D9A-5A21-8DE8-E4FEFD0CF4AA}</UniqueIdentifier>
-    </Filter>
     <Filter Include="contrib\kissfft">
       <UniqueIdentifier>{F1C784C5-1A68-54D5-B38B-FE12C1F6FED1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\pcre">
+    <Filter Include="lib">
+      <UniqueIdentifier>{24C080CE-1A62-5D25-BEB1-BF52529720FE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="lib\fribidi">
+      <UniqueIdentifier>{8B29026A-3FDF-5228-B0CE-E9945120CFD4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="lib\jsoncpp">
+      <UniqueIdentifier>{FF85C84A-0097-5EE8-B733-443D66C6996B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="lib\jsoncpp\json">
+      <UniqueIdentifier>{B6611318-4D9A-5A21-8DE8-E4FEFD0CF4AA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="lib\pcre">
       <UniqueIdentifier>{B393A43B-E2F1-57B2-9C0E-CB5E608C61EB}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib">
+    <Filter Include="lib\taglib">
       <UniqueIdentifier>{F71F3CD1-DCD0-5E74-8DE2-68BA6F21931D}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\ape">
+    <Filter Include="lib\taglib\ape">
       <UniqueIdentifier>{1EDCF4B1-8C19-5B96-ACF5-1E7C738E37E5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\asf">
+    <Filter Include="lib\taglib\asf">
       <UniqueIdentifier>{1B3E94A7-BD58-5047-B55A-87EA4377250E}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\flac">
+    <Filter Include="lib\taglib\flac">
       <UniqueIdentifier>{3EFF4D93-8237-5456-B121-48CE425C6113}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\it">
+    <Filter Include="lib\taglib\it">
       <UniqueIdentifier>{3C64A477-4454-55F3-9E72-B76653BD71BF}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\mod">
+    <Filter Include="lib\taglib\mod">
       <UniqueIdentifier>{C21C1BEF-F469-5864-BBC9-2CF957692DC5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\mp4">
+    <Filter Include="lib\taglib\mp4">
       <UniqueIdentifier>{917DD6CC-5BC8-5914-8B5D-826F0D48A8B7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\mpc">
+    <Filter Include="lib\taglib\mpc">
       <UniqueIdentifier>{9DFF1AFA-D222-599E-B7D1-2C7CD8B11BEB}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\mpeg">
+    <Filter Include="lib\taglib\mpeg">
       <UniqueIdentifier>{26ED715D-DEA4-5540-8E9E-53E21ECAE201}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\mpeg\id3v1">
+    <Filter Include="lib\taglib\mpeg\id3v1">
       <UniqueIdentifier>{8397BDFD-BDC4-5BA8-890E-0B3E7F3C2CF3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\mpeg\id3v2">
+    <Filter Include="lib\taglib\mpeg\id3v2">
       <UniqueIdentifier>{26CB430C-7AF2-56C9-99B5-C45C40EC7CEA}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\mpeg\id3v2\frames">
+    <Filter Include="lib\taglib\mpeg\id3v2\frames">
       <UniqueIdentifier>{374D3B83-137A-508C-8F1D-B1FBD38A8F12}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\ogg">
+    <Filter Include="lib\taglib\ogg">
       <UniqueIdentifier>{82C5E1F4-4F2B-5859-AD0E-0702DC0F63E0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\ogg\flac">
+    <Filter Include="lib\taglib\ogg\flac">
       <UniqueIdentifier>{D0212EB0-7E47-5F2D-9835-F2FFDC3E0A76}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\ogg\opus">
+    <Filter Include="lib\taglib\ogg\opus">
       <UniqueIdentifier>{544F2873-59FE-529F-937C-709B91FB0B94}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\ogg\speex">
+    <Filter Include="lib\taglib\ogg\speex">
       <UniqueIdentifier>{26EA80A3-D11F-589E-A33B-4762A3A6C870}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\ogg\vorbis">
+    <Filter Include="lib\taglib\ogg\vorbis">
       <UniqueIdentifier>{5180C74F-DF7F-5C77-8901-E610C32B5A7E}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\riff">
+    <Filter Include="lib\taglib\riff">
       <UniqueIdentifier>{11CFE15F-8AEC-5CD3-87DF-8AC2AEE4B39C}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\riff\aiff">
+    <Filter Include="lib\taglib\riff\aiff">
       <UniqueIdentifier>{5F18725B-48B1-5C2A-B2FB-0D388EF5925E}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\riff\wav">
+    <Filter Include="lib\taglib\riff\wav">
       <UniqueIdentifier>{BA9CE0FD-F624-57A7-AE04-D33BEFE8927E}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\s3m">
+    <Filter Include="lib\taglib\s3m">
       <UniqueIdentifier>{E0E1CFE1-99E9-5255-860C-14E8E5B09A3E}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\toolkit">
+    <Filter Include="lib\taglib\toolkit">
       <UniqueIdentifier>{11DAEFE1-65BE-5219-9834-FD5291ADCF9B}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\trueaudio">
+    <Filter Include="lib\taglib\trueaudio">
       <UniqueIdentifier>{188FEAD8-2261-59DD-8937-8AD3F64BC6C2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\wavpack">
+    <Filter Include="lib\taglib\wavpack">
       <UniqueIdentifier>{1DCF1A5A-5D29-5505-BADD-4F44C4F54067}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\taglib\xm">
+    <Filter Include="lib\taglib\xm">
       <UniqueIdentifier>{E68D2C70-A408-5ECE-878C-91D002435EA3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\tinyxml">
+    <Filter Include="lib\tinyxml">
       <UniqueIdentifier>{0C66DAF9-9F78-58D5-B276-85E42E2A0460}</UniqueIdentifier>
     </Filter>
-    <Filter Include="contrib\utf8-cpp">
+    <Filter Include="lib\utf8-cpp">
       <UniqueIdentifier>{8080061C-06E8-5D4F-ABC1-A22F7561B46D}</UniqueIdentifier>
     </Filter>
     <Filter Include="cores">
@@ -783,98 +786,98 @@
     <ClInclude Include="xbmc\ContextMenuItem.h" />
     <ClInclude Include="xbmc\ContextMenuManager.h" />
     <ClInclude Include="xbmc\ContextMenus.h" />
-    <ClInclude Include="xbmc\contrib\fribidi\bidi-types.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\bidi-types.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\common.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\common.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\config.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\config.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\debug.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\debug.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-arabic.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-arabic.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-begindecls.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-begindecls.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-bidi-types-list.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-bidi-types-list.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-bidi-types.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-bidi-types.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-bidi.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-bidi.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-brackets.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-brackets.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-char-sets-list.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-char-sets-list.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-char-sets.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-char-sets.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-common.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-common.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-config.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-config.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-deprecated.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-deprecated.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-enddecls.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-enddecls.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-flags.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-flags.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-joining-types-list.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-joining-types-list.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-joining-types.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-joining-types.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-joining.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-joining.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-mirroring.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-mirroring.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-shape.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-shape.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-types.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-types.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-unicode-version.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-unicode-version.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi-unicode.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi-unicode.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\fribidi.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\fribidi.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\joining-types.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\joining-types.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\run.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\run.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\fribidi\stdint.h">
-      <Filter>contrib\fribidi</Filter>
+    <ClInclude Include="lib\fribidi\stdint.h">
+      <Filter>lib\fribidi</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\jsoncpp\json\json-forwards.h">
-      <Filter>contrib\jsoncpp\json</Filter>
+    <ClInclude Include="lib\jsoncpp\json\json-forwards.h">
+      <Filter>lib\jsoncpp\json</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\jsoncpp\json\json.h">
-      <Filter>contrib\jsoncpp\json</Filter>
+    <ClInclude Include="lib\jsoncpp\json\json.h">
+      <Filter>lib\jsoncpp\json</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\contrib\kissfft\_kiss_fft_guts.h">
       <Filter>contrib\kissfft</Filter>
@@ -885,422 +888,422 @@
     <ClInclude Include="xbmc\contrib\kissfft\kiss_fftr.h">
       <Filter>contrib\kissfft</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\pcre\config.h">
-      <Filter>contrib\pcre</Filter>
+    <ClInclude Include="lib\pcre\config.h">
+      <Filter>lib\pcre</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\pcre\pcre.h">
-      <Filter>contrib\pcre</Filter>
+    <ClInclude Include="lib\pcre\pcre.h">
+      <Filter>lib\pcre</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\pcre\pcre_internal.h">
-      <Filter>contrib\pcre</Filter>
+    <ClInclude Include="lib\pcre\pcre_internal.h">
+      <Filter>lib\pcre</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\pcre\ucp.h">
-      <Filter>contrib\pcre</Filter>
+    <ClInclude Include="lib\pcre\ucp.h">
+      <Filter>lib\pcre</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\pcre\ucpinternal.h">
-      <Filter>contrib\pcre</Filter>
+    <ClInclude Include="lib\pcre\ucpinternal.h">
+      <Filter>lib\pcre</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\pcre\ucptable.h">
-      <Filter>contrib\pcre</Filter>
+    <ClInclude Include="lib\pcre\ucptable.h">
+      <Filter>lib\pcre</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\aifffile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\aifffile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\aiffproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\aiffproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\apefile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\apefile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\apefooter.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\apefooter.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\apeitem.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\apeitem.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\apeproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\apeproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\apetag.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\apetag.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\asfattribute.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\asfattribute.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\asffile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\asffile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\asfpicture.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\asfpicture.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\asfproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\asfproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\asftag.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\asftag.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\asfutils.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\asfutils.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\attachedpictureframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\attachedpictureframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\audioproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\audioproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\chapterframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\chapterframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\commentsframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\commentsframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\eventtimingcodesframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\eventtimingcodesframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\fileref.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\fileref.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\flacfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\flacfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\flacmetadatablock.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\flacmetadatablock.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\flacpicture.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\flacpicture.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\flacproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\flacproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\flacunknownmetadatablock.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\flacunknownmetadatablock.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\generalencapsulatedobjectframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\generalencapsulatedobjectframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v1genres.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v1genres.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v1tag.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v1tag.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v2.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v2.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v2extendedheader.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v2extendedheader.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v2footer.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v2footer.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v2frame.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v2frame.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v2framefactory.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v2framefactory.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v2header.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v2header.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v2synchdata.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v2synchdata.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\id3v2tag.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\id3v2tag.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\infotag.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\infotag.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\itfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\itfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\itproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\itproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\modfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\modfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\modfilebase.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\modfilebase.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\modfileprivate.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\modfileprivate.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\modproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\modproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\modtag.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\modtag.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mp4atom.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mp4atom.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mp4coverart.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mp4coverart.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mp4file.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mp4file.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mp4item.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mp4item.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mp4properties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mp4properties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mp4tag.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mp4tag.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpcfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mpcfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpcproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mpcproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\attachedpictureframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\attachedpictureframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\chapterframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\chapterframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\commentsframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\commentsframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\eventtimingcodesframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\eventtimingcodesframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\generalencapsulatedobjectframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\generalencapsulatedobjectframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\ownershipframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\ownershipframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\podcastframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\podcastframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\popularimeterframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\popularimeterframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\privateframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\privateframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\relativevolumeframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\relativevolumeframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\synchronizedlyricsframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\synchronizedlyricsframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\tableofcontentsframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\tableofcontentsframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\textidentificationframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\textidentificationframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\uniquefileidentifierframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\uniquefileidentifierframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\unknownframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\unknownframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\unsynchronizedlyricsframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\unsynchronizedlyricsframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpeg\id3v2\frames\urllinkframe.h">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClInclude Include="lib\taglib\mpeg\id3v2\frames\urllinkframe.h">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpegfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mpegfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpegheader.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mpegheader.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpegproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mpegproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\mpegutils.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\mpegutils.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\oggfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\oggfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\oggflacfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\oggflacfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\oggpage.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\oggpage.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\oggpageheader.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\oggpageheader.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\opusfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\opusfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\opusproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\opusproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\ownershipframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\ownershipframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\podcastframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\podcastframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\popularimeterframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\popularimeterframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\privateframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\privateframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\relativevolumeframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\relativevolumeframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\rifffile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\rifffile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\riffutils.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\riffutils.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\s3mfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\s3mfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\s3mproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\s3mproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\speexfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\speexfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\speexproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\speexproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\synchronizedlyricsframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\synchronizedlyricsframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tableofcontentsframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tableofcontentsframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tag.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tag.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\taglib.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\taglib.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\taglib_config.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\taglib_config.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\taglib_export.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\taglib_export.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tagunion.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tagunion.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tagutils.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tagutils.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tbytevector.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tbytevector.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tbytevectorlist.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tbytevectorlist.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tbytevectorstream.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tbytevectorstream.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tdebug.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tdebug.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tdebuglistener.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tdebuglistener.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\textidentificationframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\textidentificationframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tfilestream.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tfilestream.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tiostream.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tiostream.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tlist.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tlist.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tmap.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tmap.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tpropertymap.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tpropertymap.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\trefcounter.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\trefcounter.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\trueaudiofile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\trueaudiofile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\trueaudioproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\trueaudioproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tstring.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tstring.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tstringlist.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tstringlist.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tutils.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tutils.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\tzlib.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\tzlib.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\uniquefileidentifierframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\uniquefileidentifierframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\unknownframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\unknownframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\unsynchronizedlyricsframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\unsynchronizedlyricsframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\urllinkframe.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\urllinkframe.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\vorbisfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\vorbisfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\vorbisproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\vorbisproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\wavfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\wavfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\wavpackfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\wavpackfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\wavpackproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\wavpackproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\wavproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\wavproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\xingheader.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\xingheader.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\xiphcomment.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\xiphcomment.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\xmfile.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\xmfile.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\taglib\xmproperties.h">
-      <Filter>contrib\taglib</Filter>
+    <ClInclude Include="lib\taglib\xmproperties.h">
+      <Filter>lib\taglib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\tinyxml\tinyxml.h">
-      <Filter>contrib\tinyxml</Filter>
+    <ClInclude Include="lib\tinyxml\tinyxml.h">
+      <Filter>lib\tinyxml</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\utf8-cpp\checked.h">
-      <Filter>contrib\utf8-cpp</Filter>
+    <ClInclude Include="lib\utf8-cpp\checked.h">
+      <Filter>lib\utf8-cpp</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\contrib\utf8-cpp\core.h">
-      <Filter>contrib\utf8-cpp</Filter>
+    <ClInclude Include="lib\utf8-cpp\core.h">
+      <Filter>lib\utf8-cpp</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\cores\AudioEngine\Engines\Ac97DirectSound.h">
       <Filter>cores\AudioEngine\Engines</Filter>
@@ -4332,41 +4335,41 @@
     <ClCompile Include="xbmc\ContextMenuItem.cpp" />
     <ClCompile Include="xbmc\ContextMenuManager.cpp" />
     <ClCompile Include="xbmc\ContextMenus.cpp" />
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-arabic.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-arabic.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-bidi-types.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-bidi-types.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-bidi.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-bidi.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-brackets.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-brackets.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-deprecated.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-deprecated.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-joining-types.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-joining-types.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-joining.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-joining.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-mirroring.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-mirroring.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-run.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-run.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi-shape.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi-shape.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\fribidi\fribidi.c">
-      <Filter>contrib\fribidi</Filter>
+    <ClCompile Include="lib\fribidi\fribidi.c">
+      <Filter>lib\fribidi</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\jsoncpp\jsoncpp.cpp">
-      <Filter>contrib\jsoncpp</Filter>
+    <ClCompile Include="lib\jsoncpp\jsoncpp.cpp">
+      <Filter>lib\jsoncpp</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\contrib\kissfft\kiss_fft.c">
       <Filter>contrib\kissfft</Filter>
@@ -4374,380 +4377,380 @@
     <ClCompile Include="xbmc\contrib\kissfft\kiss_fftr.c">
       <Filter>contrib\kissfft</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_chartables.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_chartables.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_compile.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_compile.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_config.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_config.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_dfa_exec.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_dfa_exec.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_exec.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_exec.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_fullinfo.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_fullinfo.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_get.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_get.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_globals.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_globals.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_info.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_info.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_maketables.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_maketables.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_newline.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_newline.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_ord2utf8.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_ord2utf8.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_refcount.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_refcount.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_study.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_study.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_tables.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_tables.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_try_flipped.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_try_flipped.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_ucp_searchfuncs.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_ucp_searchfuncs.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_valid_utf8.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_valid_utf8.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_version.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_version.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\pcre\pcre_xclass.c">
-      <Filter>contrib\pcre</Filter>
+    <ClCompile Include="lib\pcre\pcre_xclass.c">
+      <Filter>lib\pcre</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apefile.cpp">
-      <Filter>contrib\taglib\ape</Filter>
+    <ClCompile Include="lib\taglib\ape\apefile.cpp">
+      <Filter>lib\taglib\ape</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apefooter.cpp">
-      <Filter>contrib\taglib\ape</Filter>
+    <ClCompile Include="lib\taglib\ape\apefooter.cpp">
+      <Filter>lib\taglib\ape</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apeitem.cpp">
-      <Filter>contrib\taglib\ape</Filter>
+    <ClCompile Include="lib\taglib\ape\apeitem.cpp">
+      <Filter>lib\taglib\ape</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apeproperties.cpp">
-      <Filter>contrib\taglib\ape</Filter>
+    <ClCompile Include="lib\taglib\ape\apeproperties.cpp">
+      <Filter>lib\taglib\ape</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ape\apetag.cpp">
-      <Filter>contrib\taglib\ape</Filter>
+    <ClCompile Include="lib\taglib\ape\apetag.cpp">
+      <Filter>lib\taglib\ape</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asfattribute.cpp">
-      <Filter>contrib\taglib\asf</Filter>
+    <ClCompile Include="lib\taglib\asf\asfattribute.cpp">
+      <Filter>lib\taglib\asf</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asffile.cpp">
-      <Filter>contrib\taglib\asf</Filter>
+    <ClCompile Include="lib\taglib\asf\asffile.cpp">
+      <Filter>lib\taglib\asf</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asfpicture.cpp">
-      <Filter>contrib\taglib\asf</Filter>
+    <ClCompile Include="lib\taglib\asf\asfpicture.cpp">
+      <Filter>lib\taglib\asf</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asfproperties.cpp">
-      <Filter>contrib\taglib\asf</Filter>
+    <ClCompile Include="lib\taglib\asf\asfproperties.cpp">
+      <Filter>lib\taglib\asf</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\asf\asftag.cpp">
-      <Filter>contrib\taglib\asf</Filter>
+    <ClCompile Include="lib\taglib\asf\asftag.cpp">
+      <Filter>lib\taglib\asf</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\audioproperties.cpp">
-      <Filter>contrib\taglib</Filter>
+    <ClCompile Include="lib\taglib\audioproperties.cpp">
+      <Filter>lib\taglib</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\fileref.cpp">
-      <Filter>contrib\taglib</Filter>
+    <ClCompile Include="lib\taglib\fileref.cpp">
+      <Filter>lib\taglib</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacfile.cpp">
-      <Filter>contrib\taglib\flac</Filter>
+    <ClCompile Include="lib\taglib\flac\flacfile.cpp">
+      <Filter>lib\taglib\flac</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacmetadatablock.cpp">
-      <Filter>contrib\taglib\flac</Filter>
+    <ClCompile Include="lib\taglib\flac\flacmetadatablock.cpp">
+      <Filter>lib\taglib\flac</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacpicture.cpp">
-      <Filter>contrib\taglib\flac</Filter>
+    <ClCompile Include="lib\taglib\flac\flacpicture.cpp">
+      <Filter>lib\taglib\flac</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacproperties.cpp">
-      <Filter>contrib\taglib\flac</Filter>
+    <ClCompile Include="lib\taglib\flac\flacproperties.cpp">
+      <Filter>lib\taglib\flac</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\flac\flacunknownmetadatablock.cpp">
-      <Filter>contrib\taglib\flac</Filter>
+    <ClCompile Include="lib\taglib\flac\flacunknownmetadatablock.cpp">
+      <Filter>lib\taglib\flac</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\it\itfile.cpp">
-      <Filter>contrib\taglib\it</Filter>
+    <ClCompile Include="lib\taglib\it\itfile.cpp">
+      <Filter>lib\taglib\it</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\it\itproperties.cpp">
-      <Filter>contrib\taglib\it</Filter>
+    <ClCompile Include="lib\taglib\it\itproperties.cpp">
+      <Filter>lib\taglib\it</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mod\modfile.cpp">
-      <Filter>contrib\taglib\mod</Filter>
+    <ClCompile Include="lib\taglib\mod\modfile.cpp">
+      <Filter>lib\taglib\mod</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mod\modfilebase.cpp">
-      <Filter>contrib\taglib\mod</Filter>
+    <ClCompile Include="lib\taglib\mod\modfilebase.cpp">
+      <Filter>lib\taglib\mod</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mod\modproperties.cpp">
-      <Filter>contrib\taglib\mod</Filter>
+    <ClCompile Include="lib\taglib\mod\modproperties.cpp">
+      <Filter>lib\taglib\mod</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mod\modtag.cpp">
-      <Filter>contrib\taglib\mod</Filter>
+    <ClCompile Include="lib\taglib\mod\modtag.cpp">
+      <Filter>lib\taglib\mod</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4atom.cpp">
-      <Filter>contrib\taglib\mp4</Filter>
+    <ClCompile Include="lib\taglib\mp4\mp4atom.cpp">
+      <Filter>lib\taglib\mp4</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4coverart.cpp">
-      <Filter>contrib\taglib\mp4</Filter>
+    <ClCompile Include="lib\taglib\mp4\mp4coverart.cpp">
+      <Filter>lib\taglib\mp4</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4file.cpp">
-      <Filter>contrib\taglib\mp4</Filter>
+    <ClCompile Include="lib\taglib\mp4\mp4file.cpp">
+      <Filter>lib\taglib\mp4</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4item.cpp">
-      <Filter>contrib\taglib\mp4</Filter>
+    <ClCompile Include="lib\taglib\mp4\mp4item.cpp">
+      <Filter>lib\taglib\mp4</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4properties.cpp">
-      <Filter>contrib\taglib\mp4</Filter>
+    <ClCompile Include="lib\taglib\mp4\mp4properties.cpp">
+      <Filter>lib\taglib\mp4</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mp4\mp4tag.cpp">
-      <Filter>contrib\taglib\mp4</Filter>
+    <ClCompile Include="lib\taglib\mp4\mp4tag.cpp">
+      <Filter>lib\taglib\mp4</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpc\mpcfile.cpp">
-      <Filter>contrib\taglib\mpc</Filter>
+    <ClCompile Include="lib\taglib\mpc\mpcfile.cpp">
+      <Filter>lib\taglib\mpc</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpc\mpcproperties.cpp">
-      <Filter>contrib\taglib\mpc</Filter>
+    <ClCompile Include="lib\taglib\mpc\mpcproperties.cpp">
+      <Filter>lib\taglib\mpc</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v1\id3v1genres.cpp">
-      <Filter>contrib\taglib\mpeg\id3v1</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v1\id3v1genres.cpp">
+      <Filter>lib\taglib\mpeg\id3v1</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v1\id3v1tag.cpp">
-      <Filter>contrib\taglib\mpeg\id3v1</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v1\id3v1tag.cpp">
+      <Filter>lib\taglib\mpeg\id3v1</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\attachedpictureframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\attachedpictureframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\chapterframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\chapterframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\commentsframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\commentsframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\eventtimingcodesframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\eventtimingcodesframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\generalencapsulatedobjectframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\generalencapsulatedobjectframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\ownershipframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\ownershipframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\podcastframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\podcastframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\popularimeterframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\popularimeterframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\privateframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\privateframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\relativevolumeframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\relativevolumeframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\synchronizedlyricsframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\synchronizedlyricsframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\tableofcontentsframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\tableofcontentsframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\textidentificationframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\textidentificationframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\uniquefileidentifierframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\uniquefileidentifierframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\unknownframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\unknownframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\unsynchronizedlyricsframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\unsynchronizedlyricsframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\frames\urllinkframe.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2\frames</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\frames\urllinkframe.cpp">
+      <Filter>lib\taglib\mpeg\id3v2\frames</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2extendedheader.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2extendedheader.cpp">
+      <Filter>lib\taglib\mpeg\id3v2</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2footer.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2footer.cpp">
+      <Filter>lib\taglib\mpeg\id3v2</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2frame.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2frame.cpp">
+      <Filter>lib\taglib\mpeg\id3v2</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2framefactory.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2framefactory.cpp">
+      <Filter>lib\taglib\mpeg\id3v2</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2header.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2header.cpp">
+      <Filter>lib\taglib\mpeg\id3v2</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2synchdata.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2synchdata.cpp">
+      <Filter>lib\taglib\mpeg\id3v2</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\id3v2\id3v2tag.cpp">
-      <Filter>contrib\taglib\mpeg\id3v2</Filter>
+    <ClCompile Include="lib\taglib\mpeg\id3v2\id3v2tag.cpp">
+      <Filter>lib\taglib\mpeg\id3v2</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\mpegfile.cpp">
-      <Filter>contrib\taglib\mpeg</Filter>
+    <ClCompile Include="lib\taglib\mpeg\mpegfile.cpp">
+      <Filter>lib\taglib\mpeg</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\mpegheader.cpp">
-      <Filter>contrib\taglib\mpeg</Filter>
+    <ClCompile Include="lib\taglib\mpeg\mpegheader.cpp">
+      <Filter>lib\taglib\mpeg</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\mpegproperties.cpp">
-      <Filter>contrib\taglib\mpeg</Filter>
+    <ClCompile Include="lib\taglib\mpeg\mpegproperties.cpp">
+      <Filter>lib\taglib\mpeg</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\mpeg\xingheader.cpp">
-      <Filter>contrib\taglib\mpeg</Filter>
+    <ClCompile Include="lib\taglib\mpeg\xingheader.cpp">
+      <Filter>lib\taglib\mpeg</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\flac\oggflacfile.cpp">
-      <Filter>contrib\taglib\ogg\flac</Filter>
+    <ClCompile Include="lib\taglib\ogg\flac\oggflacfile.cpp">
+      <Filter>lib\taglib\ogg\flac</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\oggfile.cpp">
-      <Filter>contrib\taglib\ogg</Filter>
+    <ClCompile Include="lib\taglib\ogg\oggfile.cpp">
+      <Filter>lib\taglib\ogg</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\oggpage.cpp">
-      <Filter>contrib\taglib\ogg</Filter>
+    <ClCompile Include="lib\taglib\ogg\oggpage.cpp">
+      <Filter>lib\taglib\ogg</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\oggpageheader.cpp">
-      <Filter>contrib\taglib\ogg</Filter>
+    <ClCompile Include="lib\taglib\ogg\oggpageheader.cpp">
+      <Filter>lib\taglib\ogg</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\opus\opusfile.cpp">
-      <Filter>contrib\taglib\ogg\opus</Filter>
+    <ClCompile Include="lib\taglib\ogg\opus\opusfile.cpp">
+      <Filter>lib\taglib\ogg\opus</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\opus\opusproperties.cpp">
-      <Filter>contrib\taglib\ogg\opus</Filter>
+    <ClCompile Include="lib\taglib\ogg\opus\opusproperties.cpp">
+      <Filter>lib\taglib\ogg\opus</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\speex\speexfile.cpp">
-      <Filter>contrib\taglib\ogg\speex</Filter>
+    <ClCompile Include="lib\taglib\ogg\speex\speexfile.cpp">
+      <Filter>lib\taglib\ogg\speex</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\speex\speexproperties.cpp">
-      <Filter>contrib\taglib\ogg\speex</Filter>
+    <ClCompile Include="lib\taglib\ogg\speex\speexproperties.cpp">
+      <Filter>lib\taglib\ogg\speex</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\vorbis\vorbisfile.cpp">
-      <Filter>contrib\taglib\ogg\vorbis</Filter>
+    <ClCompile Include="lib\taglib\ogg\vorbis\vorbisfile.cpp">
+      <Filter>lib\taglib\ogg\vorbis</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\vorbis\vorbisproperties.cpp">
-      <Filter>contrib\taglib\ogg\vorbis</Filter>
+    <ClCompile Include="lib\taglib\ogg\vorbis\vorbisproperties.cpp">
+      <Filter>lib\taglib\ogg\vorbis</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\ogg\xiphcomment.cpp">
-      <Filter>contrib\taglib\ogg</Filter>
+    <ClCompile Include="lib\taglib\ogg\xiphcomment.cpp">
+      <Filter>lib\taglib\ogg</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\aiff\aifffile.cpp">
-      <Filter>contrib\taglib\riff\aiff</Filter>
+    <ClCompile Include="lib\taglib\riff\aiff\aifffile.cpp">
+      <Filter>lib\taglib\riff\aiff</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\aiff\aiffproperties.cpp">
-      <Filter>contrib\taglib\riff\aiff</Filter>
+    <ClCompile Include="lib\taglib\riff\aiff\aiffproperties.cpp">
+      <Filter>lib\taglib\riff\aiff</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\rifffile.cpp">
-      <Filter>contrib\taglib\riff</Filter>
+    <ClCompile Include="lib\taglib\riff\rifffile.cpp">
+      <Filter>lib\taglib\riff</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\wav\infotag.cpp">
-      <Filter>contrib\taglib\riff\wav</Filter>
+    <ClCompile Include="lib\taglib\riff\wav\infotag.cpp">
+      <Filter>lib\taglib\riff\wav</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\wav\wavfile.cpp">
-      <Filter>contrib\taglib\riff\wav</Filter>
+    <ClCompile Include="lib\taglib\riff\wav\wavfile.cpp">
+      <Filter>lib\taglib\riff\wav</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\riff\wav\wavproperties.cpp">
-      <Filter>contrib\taglib\riff\wav</Filter>
+    <ClCompile Include="lib\taglib\riff\wav\wavproperties.cpp">
+      <Filter>lib\taglib\riff\wav</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\s3m\s3mfile.cpp">
-      <Filter>contrib\taglib\s3m</Filter>
+    <ClCompile Include="lib\taglib\s3m\s3mfile.cpp">
+      <Filter>lib\taglib\s3m</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\s3m\s3mproperties.cpp">
-      <Filter>contrib\taglib\s3m</Filter>
+    <ClCompile Include="lib\taglib\s3m\s3mproperties.cpp">
+      <Filter>lib\taglib\s3m</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\tag.cpp">
-      <Filter>contrib\taglib</Filter>
+    <ClCompile Include="lib\taglib\tag.cpp">
+      <Filter>lib\taglib</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\tagunion.cpp">
-      <Filter>contrib\taglib</Filter>
+    <ClCompile Include="lib\taglib\tagunion.cpp">
+      <Filter>lib\taglib</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\tagutils.cpp">
-      <Filter>contrib\taglib</Filter>
+    <ClCompile Include="lib\taglib\tagutils.cpp">
+      <Filter>lib\taglib</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tbytevector.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tbytevector.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tbytevectorlist.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tbytevectorlist.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tbytevectorstream.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tbytevectorstream.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tdebug.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tdebug.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tdebuglistener.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tdebuglistener.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tfile.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tfile.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tfilestream.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tfilestream.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tiostream.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tiostream.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tpropertymap.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tpropertymap.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\trefcounter.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\trefcounter.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tstring.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tstring.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tstringlist.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tstringlist.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\toolkit\tzlib.cpp">
-      <Filter>contrib\taglib\toolkit</Filter>
+    <ClCompile Include="lib\taglib\toolkit\tzlib.cpp">
+      <Filter>lib\taglib\toolkit</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\trueaudio\trueaudiofile.cpp">
-      <Filter>contrib\taglib\trueaudio</Filter>
+    <ClCompile Include="lib\taglib\trueaudio\trueaudiofile.cpp">
+      <Filter>lib\taglib\trueaudio</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\trueaudio\trueaudioproperties.cpp">
-      <Filter>contrib\taglib\trueaudio</Filter>
+    <ClCompile Include="lib\taglib\trueaudio\trueaudioproperties.cpp">
+      <Filter>lib\taglib\trueaudio</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\wavpack\wavpackfile.cpp">
-      <Filter>contrib\taglib\wavpack</Filter>
+    <ClCompile Include="lib\taglib\wavpack\wavpackfile.cpp">
+      <Filter>lib\taglib\wavpack</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\wavpack\wavpackproperties.cpp">
-      <Filter>contrib\taglib\wavpack</Filter>
+    <ClCompile Include="lib\taglib\wavpack\wavpackproperties.cpp">
+      <Filter>lib\taglib\wavpack</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\xm\xmfile.cpp">
-      <Filter>contrib\taglib\xm</Filter>
+    <ClCompile Include="lib\taglib\xm\xmfile.cpp">
+      <Filter>lib\taglib\xm</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\taglib\xm\xmproperties.cpp">
-      <Filter>contrib\taglib\xm</Filter>
+    <ClCompile Include="lib\taglib\xm\xmproperties.cpp">
+      <Filter>lib\taglib\xm</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\tinyxml\tinyxml.cpp">
-      <Filter>contrib\tinyxml</Filter>
+    <ClCompile Include="lib\tinyxml\tinyxml.cpp">
+      <Filter>lib\tinyxml</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\tinyxml\tinyxmlerror.cpp">
-      <Filter>contrib\tinyxml</Filter>
+    <ClCompile Include="lib\tinyxml\tinyxmlerror.cpp">
+      <Filter>lib\tinyxml</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\contrib\tinyxml\tinyxmlparser.cpp">
-      <Filter>contrib\tinyxml</Filter>
+    <ClCompile Include="lib\tinyxml\tinyxmlparser.cpp">
+      <Filter>lib\tinyxml</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\cores\AudioEngine\Engines\Ac97DirectSound.cpp">
       <Filter>cores\AudioEngine\Engines</Filter>
@@ -7132,26 +7135,26 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <None Include="xbmc\contrib\fribidi\arabic-misc.tab.i">
-      <Filter>contrib\fribidi</Filter>
+    <None Include="lib\fribidi\arabic-misc.tab.i">
+      <Filter>lib\fribidi</Filter>
     </None>
-    <None Include="xbmc\contrib\fribidi\arabic-shaping.tab.i">
-      <Filter>contrib\fribidi</Filter>
+    <None Include="lib\fribidi\arabic-shaping.tab.i">
+      <Filter>lib\fribidi</Filter>
     </None>
-    <None Include="xbmc\contrib\fribidi\bidi-type.tab.i">
-      <Filter>contrib\fribidi</Filter>
+    <None Include="lib\fribidi\bidi-type.tab.i">
+      <Filter>lib\fribidi</Filter>
     </None>
-    <None Include="xbmc\contrib\fribidi\brackets-type.tab.i">
-      <Filter>contrib\fribidi</Filter>
+    <None Include="lib\fribidi\brackets-type.tab.i">
+      <Filter>lib\fribidi</Filter>
     </None>
-    <None Include="xbmc\contrib\fribidi\brackets.tab.i">
-      <Filter>contrib\fribidi</Filter>
+    <None Include="lib\fribidi\brackets.tab.i">
+      <Filter>lib\fribidi</Filter>
     </None>
-    <None Include="xbmc\contrib\fribidi\joining-type.tab.i">
-      <Filter>contrib\fribidi</Filter>
+    <None Include="lib\fribidi\joining-type.tab.i">
+      <Filter>lib\fribidi</Filter>
     </None>
-    <None Include="xbmc\contrib\fribidi\mirroring.tab.i">
-      <Filter>contrib\fribidi</Filter>
+    <None Include="lib\fribidi\mirroring.tab.i">
+      <Filter>lib\fribidi</Filter>
     </None>
     <None Include="xbmc\contrib\kissfft\CMakeLists.txt">
       <Filter>contrib\kissfft</Filter>
@@ -7159,20 +7162,20 @@
     <None Include="xbmc\contrib\kissfft\COPYING">
       <Filter>contrib\kissfft</Filter>
     </None>
-    <None Include="xbmc\contrib\pcre\LICENCE">
-      <Filter>contrib\pcre</Filter>
+    <None Include="lib\pcre\LICENCE">
+      <Filter>lib\pcre</Filter>
     </None>
-    <None Include="xbmc\contrib\taglib\COPYING.LGPL">
-      <Filter>contrib\taglib</Filter>
+    <None Include="lib\taglib\COPYING.LGPL">
+      <Filter>lib\taglib</Filter>
     </None>
-    <None Include="xbmc\contrib\taglib\COPYING.MPL">
-      <Filter>contrib\taglib</Filter>
+    <None Include="lib\taglib\COPYING.MPL">
+      <Filter>lib\taglib</Filter>
     </None>
-    <None Include="xbmc\contrib\taglib\tlist.tcc">
-      <Filter>contrib\taglib</Filter>
+    <None Include="lib\taglib\tlist.tcc">
+      <Filter>lib\taglib</Filter>
     </None>
-    <None Include="xbmc\contrib\taglib\tmap.tcc">
-      <Filter>contrib\taglib</Filter>
+    <None Include="lib\taglib\tmap.tcc">
+      <Filter>lib\taglib</Filter>
     </None>
     <None Include="xbmc\guilib\ReadMe.txt">
       <Filter>guilib</Filter>
