@@ -103,11 +103,11 @@ Each decompressed file block contains:
 
 ## Runtime Integration
 
-The runtime TextureBundle class (`xbmc360/guilib/TextureBundle.cpp`) is
+The runtime TextureBundle class (`xbmc/guilib/TextureBundle.cpp`) is
 automatically used by the TextureManager when a `Textures.xpr` file is present
 in the skin's media directory.
 
-### Files Added to xbmc360
+### Files Added to xbmc
 
 | File | Purpose |
 |------|---------|

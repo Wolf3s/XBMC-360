@@ -21,7 +21,7 @@
 /**
  * @file
  * smb:// for the streams DVDPlayer has FFmpeg open (CDVDInputStreamSMB):
- * the app's CFile does the I/O, through xbmc360/filesystem/XBFS_Wrap. Sizes
+ * the app's CFile does the I/O, through xbmc/filesystem/XBFS_Wrap. Sizes
  * and offsets are 64-bit, for files of 2 GB and more.
  */
 
