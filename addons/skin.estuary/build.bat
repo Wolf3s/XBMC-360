@@ -24,7 +24,7 @@ Echo exclude.txt>>exclude.txt
 ECHO ----------------------------------------
 ECHO Creating XPR File...
 if /i "%TARGET%"=="x360" (
-    START /B /WAIT ..\..\tools\XBMC360Tex\Release\XBMC360Tex -input media -output media\Textures.xpr
+    START /B /WAIT ..\..\tools\XBMC360Tex\dist\XBMC360Tex -input media -output media\Textures.xpr
 ) else (
     START /B /WAIT ..\..\tools\XBMCTex\dist\XBMCTex -input media -output media -noprotect
 )
