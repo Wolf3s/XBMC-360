@@ -96,7 +96,11 @@
 #include "utils/SystemInfo.h"
 #include "utils/TimeUtils.h"
 #include "utils/log.h"
+#ifdef TARGET_X360
+#include "windowing/xbox360/WinSystemXbox360.h"
+#else
 #include "windowing/xbox/WinSystemXbox.h"
+#endif
 
 #include <cmath>
 
@@ -365,7 +369,11 @@ bool CApplication::CreateGUI()
 {
   m_frameMoveGuard.lock();
 
+#ifdef TARGET_X360
+  m_pWinSystem = CWinSystemXbox360::CreateWinSystem();
+#else
   m_pWinSystem = CWinSystemXbox::CreateWinSystem();
+#endif
   CServiceBroker::RegisterWinSystem(m_pWinSystem.get());
 
   if (!m_pWinSystem->InitWindowSystem())

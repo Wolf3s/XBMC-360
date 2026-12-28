@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="addons">
@@ -475,9 +475,6 @@
     <Filter Include="windowing">
       <UniqueIdentifier>{58DD90D4-32A3-5028-AC50-69322811D941}</UniqueIdentifier>
     </Filter>
-    <Filter Include="windowing\xbox">
-      <UniqueIdentifier>{33D12445-74B4-56EA-A1B7-681601EEEECF}</UniqueIdentifier>
-    </Filter>
     <Filter Include="windows">
       <UniqueIdentifier>{B2831A8A-67AD-5DAA-ADC4-0AC3D549BC3E}</UniqueIdentifier>
     </Filter>
@@ -486,6 +483,12 @@
     </Filter>
     <Filter Include="xbox\socket_emu">
       <UniqueIdentifier>{37BD81D9-7445-5D33-AB34-6714F03D5321}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="windowing\xbox360">
+      <UniqueIdentifier>{7f52179c-2e1a-470a-a36e-304c8b47e8fe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="rendering\xbox360">
+      <UniqueIdentifier>{700d2a64-826c-4534-9d05-36879e1f874a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -4095,9 +4098,6 @@
     <ClInclude Include="xbmc\windowing\WinSystem.h">
       <Filter>windowing</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\windowing\xbox\WinSystemXbox.h">
-      <Filter>windowing\xbox</Filter>
-    </ClInclude>
     <ClInclude Include="xbmc\windows\GUIMediaWindow.h">
       <Filter>windows</Filter>
     </ClInclude>
@@ -4137,6 +4137,12 @@
     </ClInclude>
     <ClInclude Include="xbmc\xbox\XBKernalExports.h">
       <Filter>xbox</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\windowing\xbox360\WinSystemXbox360.h">
+      <Filter>windowing\xbox360</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\rendering\xbox360\RenderSystemXbox360.h">
+      <Filter>rendering\xbox360</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -7090,9 +7096,6 @@
     <ClCompile Include="xbmc\windowing\WinSystem.cpp">
       <Filter>windowing</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\windowing\xbox\WinSystemXbox.cpp">
-      <Filter>windowing\xbox</Filter>
-    </ClCompile>
     <ClCompile Include="xbmc\windows\GUIMediaWindow.cpp">
       <Filter>windows</Filter>
     </ClCompile>
@@ -7132,6 +7135,12 @@
     </ClCompile>
     <ClCompile Include="xbmc\xbox\XBKernalExports.cpp">
       <Filter>xbox</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\windowing\xbox360\WinSystemXbox360.cpp">
+      <Filter>windowing\xbox360</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\rendering\xbox360\RenderSystemXbox360.cpp">
+      <Filter>rendering\xbox360</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

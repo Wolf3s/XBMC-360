@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="CodeAnalysis|Xbox 360">
@@ -1315,6 +1315,7 @@
     <ClInclude Include="xbmc\programs\ProgramInfoTag.h" />
     <ClInclude Include="xbmc\programs\ProgramLibraryQueue.h" />
     <ClInclude Include="xbmc\rendering\RenderSystem.h" />
+    <ClInclude Include="xbmc\rendering\xbox360\RenderSystemXbox360.h" />
     <ClInclude Include="xbmc\rendering\xbox\RenderSystemXbox.h" />
     <ClInclude Include="xbmc\SectionLoader.h" />
     <ClInclude Include="xbmc\SeekHandler.h" />
@@ -1564,7 +1565,7 @@
     <ClInclude Include="xbmc\windowing\GraphicContext.h" />
     <ClInclude Include="xbmc\windowing\Resolution.h" />
     <ClInclude Include="xbmc\windowing\WinSystem.h" />
-    <ClInclude Include="xbmc\windowing\xbox\WinSystemXbox.h" />
+    <ClInclude Include="xbmc\windowing\xbox360\WinSystemXbox360.h" />
     <ClInclude Include="xbmc\windows\GUIMediaWindow.h" />
     <ClInclude Include="xbmc\windows\GUIWindowDebugInfo.h" />
     <ClInclude Include="xbmc\windows\GUIWindowFileManager.h" />
@@ -2919,6 +2920,7 @@
     <ClCompile Include="xbmc\programs\ProgramInfoTag.cpp" />
     <ClCompile Include="xbmc\programs\ProgramLibraryQueue.cpp" />
     <ClCompile Include="xbmc\rendering\RenderSystem.cpp" />
+    <ClCompile Include="xbmc\rendering\xbox360\RenderSystemXbox360.cpp" />
     <ClCompile Include="xbmc\rendering\xbox\RenderSystemXbox.cpp" />
     <ClCompile Include="xbmc\SectionLoader.cpp" />
     <ClCompile Include="xbmc\SeekHandler.cpp" />
@@ -3136,7 +3138,7 @@
     <ClCompile Include="xbmc\windowing\GraphicContext.cpp" />
     <ClCompile Include="xbmc\windowing\Resolution.cpp" />
     <ClCompile Include="xbmc\windowing\WinSystem.cpp" />
-    <ClCompile Include="xbmc\windowing\xbox\WinSystemXbox.cpp" />
+    <ClCompile Include="xbmc\windowing\xbox360\WinSystemXbox360.cpp" />
     <ClCompile Include="xbmc\windows\GUIMediaWindow.cpp" />
     <ClCompile Include="xbmc\windows\GUIWindowDebugInfo.cpp" />
     <ClCompile Include="xbmc\windows\GUIWindowFileManager.cpp" />
