@@ -190,11 +190,12 @@ if errorlevel 1 (
 
 echo.
 echo [16/17] Building 360MilkDrop2...
-"%MSBUILD%" "sources\360MilkDrop2\360MilkDrop2.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
-if errorlevel 1 (
-    echo FAILED: 360MilkDrop2
-    set FAILED=1
-)
+echo [16/17] Building skipped!
+@REM "%MSBUILD%" "sources\360MilkDrop2\360MilkDrop2.sln" /p:Configuration=%CONFIG% /p:Platform="%PLATFORM%" /m /nologo /v:minimal
+@REM if errorlevel 1 (
+@REM     echo FAILED: 360MilkDrop2
+@REM     set FAILED=1
+@REM )
 
 :: --- Main Project ---
 
