@@ -3195,7 +3195,6 @@
     <None Include="xbmc\interfaces\swig\AddonModuleXbmcvfs.i" />
     <None Include="xbmc\interfaces\swig\AddonModuleXbmcwsgi.i" />
     <None Include="xbmc\svn_rev.tmpl" />
-    <None Include="xbmc\xbox\Microsoft.Cpp.Xbox 360.user.props" />
     <None Include="xex.xml" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -7262,9 +7262,6 @@
       <Filter>interfaces\swig</Filter>
     </None>
     <None Include="xbmc\svn_rev.tmpl" />
-    <None Include="xbmc\xbox\Microsoft.Cpp.Xbox 360.user.props">
-      <Filter>xbox</Filter>
-    </None>
     <None Include="xex.xml" />
   </ItemGroup>
 </Project>

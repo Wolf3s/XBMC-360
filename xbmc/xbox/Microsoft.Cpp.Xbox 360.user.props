@@ -1,8 +1,0 @@
-<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <!-- Xodi provides its own C++ wrapper for libsmb2. -->
-  <Target Name="UseXodiWrappers" BeforeTargets="PrepareForBuild">
-    <ItemGroup>
-      <ClCompile Remove="XBLibSmb2.cpp" Condition="'$(MSBuildProjectName)' == 'libsmb2'" />
-    </ItemGroup>
-  </Target>
-</Project>

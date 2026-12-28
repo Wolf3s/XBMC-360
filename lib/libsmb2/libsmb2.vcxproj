@@ -165,7 +165,6 @@
     <ClInclude Include="include\smb3-seal.h" />
     <ClInclude Include="include\socket.h" />
     <ClInclude Include="include\xbox_defines.h" />
-    <ClInclude Include="XBLibSmb2.h" />
   </ItemGroup>
   <ItemGroup>
     <!-- Sources -->
@@ -211,9 +210,6 @@
     <ClCompile Include="source\timestamps.c" />
     <ClCompile Include="source\unicode.c" />
     <ClCompile Include="source\usha.c" />
-    <ClCompile Include="XBLibSmb2.cpp">
-      <CompileAs>CompileAsCpp</CompileAs>
-    </ClCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
