@@ -946,7 +946,6 @@
     <ClInclude Include="xbmc\guilib\GUITextBox.h" />
     <ClInclude Include="xbmc\guilib\GUITextLayout.h" />
     <ClInclude Include="xbmc\guilib\GUITexture.h" />
-    <ClInclude Include="xbmc\guilib\GUITextureD3D8.h" />
     <ClInclude Include="xbmc\guilib\GUITextureD3D9.h" />
     <ClInclude Include="xbmc\guilib\GUIToggleButtonControl.h" />
     <ClInclude Include="xbmc\guilib\GUIVideoControl.h" />
@@ -1317,7 +1316,6 @@
     <ClInclude Include="xbmc\programs\ProgramLibraryQueue.h" />
     <ClInclude Include="xbmc\rendering\RenderSystem.h" />
     <ClInclude Include="xbmc\rendering\xbox360\RenderSystemXbox360.h" />
-    <ClInclude Include="xbmc\rendering\xbox\RenderSystemXbox.h" />
     <ClInclude Include="xbmc\SectionLoader.h" />
     <ClInclude Include="xbmc\SeekHandler.h" />
     <ClInclude Include="xbmc\ServiceBroker.h" />
@@ -2481,7 +2479,6 @@
     <ClCompile Include="xbmc\guilib\GUITextBox.cpp" />
     <ClCompile Include="xbmc\guilib\GUITextLayout.cpp" />
     <ClCompile Include="xbmc\guilib\GUITexture.cpp" />
-    <ClCompile Include="xbmc\guilib\GUITextureD3D8.cpp" />
     <ClCompile Include="xbmc\guilib\GUITextureD3D9.cpp" />
     <ClCompile Include="xbmc\guilib\GUIToggleButtonControl.cpp" />
     <ClCompile Include="xbmc\guilib\GUIVideoControl.cpp" />
@@ -2923,7 +2920,6 @@
     <ClCompile Include="xbmc\programs\ProgramLibraryQueue.cpp" />
     <ClCompile Include="xbmc\rendering\RenderSystem.cpp" />
     <ClCompile Include="xbmc\rendering\xbox360\RenderSystemXbox360.cpp" />
-    <ClCompile Include="xbmc\rendering\xbox\RenderSystemXbox.cpp" />
     <ClCompile Include="xbmc\SectionLoader.cpp" />
     <ClCompile Include="xbmc\SeekHandler.cpp" />
     <ClCompile Include="xbmc\ServiceBroker.cpp" />

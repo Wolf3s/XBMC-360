@@ -25,6 +25,8 @@ titleimage.xbx
 *.aps
 ipch/
 .vs/
+*vcxproj.user
+
 
 # Editor and local tool settings
 .vscode/
