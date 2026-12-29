@@ -2298,9 +2298,6 @@
     <ClInclude Include="xbmc\guilib\GUITexture.h">
       <Filter>guilib</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\guilib\GUITextureD3D.h">
-      <Filter>guilib</Filter>
-    </ClInclude>
     <ClInclude Include="xbmc\guilib\GUIToggleButtonControl.h">
       <Filter>guilib</Filter>
     </ClInclude>
@@ -4144,6 +4141,12 @@
     <ClInclude Include="xbmc\rendering\xbox360\RenderSystemXbox360.h">
       <Filter>rendering\xbox360</Filter>
     </ClInclude>
+    <ClInclude Include="xbmc\guilib\GUITextureD3D8.h">
+      <Filter>guilib</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\guilib\GUITextureD3D9.h">
+      <Filter>guilib</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="xbmc\addons\Addon.cpp">
@@ -5607,9 +5610,6 @@
       <Filter>guilib</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\guilib\GUITexture.cpp">
-      <Filter>guilib</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\guilib\GUITextureD3D.cpp">
       <Filter>guilib</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\guilib\GUIToggleButtonControl.cpp">
@@ -7141,6 +7141,12 @@
     </ClCompile>
     <ClCompile Include="xbmc\rendering\xbox360\RenderSystemXbox360.cpp">
       <Filter>rendering\xbox360</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\guilib\GUITextureD3D9.cpp">
+      <Filter>guilib</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\guilib\GUITextureD3D8.cpp">
+      <Filter>guilib</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -11,7 +11,7 @@
 #include "ServiceBroker.h"
 #include "guilib/Texture.h"
 #ifdef TARGET_X360
-#include "guilib/GUITextureD3D.h"
+#include "guilib/GUITextureD3D9.h"
 #endif
 #include "windowing/GraphicContext.h"
 
@@ -28,7 +28,7 @@ void CSlideShowPicDX::Render(float* x, float* y, CTexture* pTexture, UTILS::COLO
 {
 #ifdef TARGET_X360
   LPDIRECT3DDEVICE9 device = CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice();
-  CGUITextureD3D::BindShader(pTexture ? CGUITextureD3D::TEXTURED : CGUITextureD3D::SOLID);
+  CGUITextureD3D9::BindShader(pTexture ? CGUITextureD3D9::TEXTURED : CGUITextureD3D9::SOLID);
   device->SetTexture(0, pTexture ? pTexture->GetTextureObject() : NULL);
   const float u = pTexture ? static_cast<float>(GetWidth()) / pTexture->GetTextureWidth() : 0.0f;
   const float v = pTexture ? static_cast<float>(GetHeight()) / pTexture->GetTextureHeight() : 0.0f;

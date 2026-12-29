@@ -43,15 +43,13 @@ static uint64_t Endian_Swap64(uint64_t x) {
 #define Endian_SwapBE16(X) Endian_Swap16(X)
 #define Endian_SwapBE32(X) Endian_Swap32(X)
 #define Endian_SwapBE64(X) Endian_Swap64(X)
-#elif defined(TARGET_X360)
+#else
 #define Endian_SwapLE16(X) Endian_Swap16(X)
 #define Endian_SwapLE32(X) Endian_Swap32(X)
 #define Endian_SwapLE64(X) Endian_Swap64(X)
 #define Endian_SwapBE16(X) (X)
 #define Endian_SwapBE32(X) (X)
 #define Endian_SwapBE64(X) (X)
-#else
-#error Xbox 360 is big endian! Add the from SDL_endian.h
 #endif
 
 /* Ends C function definitions when using C++ */

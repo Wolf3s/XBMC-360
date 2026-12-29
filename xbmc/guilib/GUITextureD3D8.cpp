@@ -7,127 +7,39 @@
  */
 
 #include "include.h"
-#include "GUITextureD3D.h"
+#include "GUITextureD3D8.h"
 
 #include "ServiceBroker.h"
 #include "Texture.h"
 #include "windowing/GraphicContext.h"
 
-#ifdef TARGET_X360
-namespace
-{
-IDirect3DVertexDeclaration9* vertexDecl;
-IDirect3DVertexShader9* vertexShader;
-IDirect3DPixelShader9* pixelShaders[CGUITextureD3D::SHADER_COUNT];
-}
-
-bool CGUITextureD3D::AllocateShared(LPDIRECT3DDEVICE9 device)
-{
-  static const D3DVERTEXELEMENT9 elements[] =
-  {
-    { 0,  0, D3DDECLTYPE_FLOAT3,   D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
-    { 0, 12, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR,    0 },
-    { 0, 16, D3DDECLTYPE_FLOAT2,   D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },
-    { 0, 24, D3DDECLTYPE_FLOAT2,   D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 1 },
-    D3DDECL_END()
-  };
-  if (FAILED(device->CreateVertexDeclaration(elements, &vertexDecl)))
-    return false;
-
-  static const char source[] =
-    "float4x4 wvp : register(c0);"
-    "sampler2D image : register(s0);"
-    "sampler2D overlay : register(s1);"
-    "struct Vertex { float4 p : POSITION; float4 color : COLOR0;"
-    "                float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; };"
-    "Vertex Vert(Vertex v) { v.p = mul(wvp, v.p); return v; }"
-    "float4 Solid(float4 color : COLOR0) : COLOR { return color; }"
-    "float4 Textured(float4 color : COLOR0, float2 uv : TEXCOORD0) : COLOR"
-    "{ return color * tex2D(image, uv); }"
-    "float4 Diffuse(float4 color : COLOR0, float2 uv : TEXCOORD0, float2 uv2 : TEXCOORD1) : COLOR"
-    "{ return color * tex2D(image, uv) * tex2D(overlay, uv2); }"
-    "float4 Font(float4 color : COLOR0, float2 uv : TEXCOORD0) : COLOR"
-    "{ return float4(color.rgb, color.a * tex2D(image, uv).a); }";
-
-  static const char* entries[] = { "Solid", "Textured", "Diffuse", "Font", "Vert" };
-  for (int i = 0; i <= SHADER_COUNT; ++i)
-  {
-    ID3DXBuffer* code = NULL;
-    ID3DXBuffer* errors = NULL;
-    HRESULT hr = D3DXCompileShader(source, sizeof(source) - 1, NULL, NULL, entries[i],
-                                   i == SHADER_COUNT ? "vs_2_0" : "ps_2_0", 0, &code, &errors, NULL);
-    if (SUCCEEDED(hr))
-    {
-      const DWORD* shader = static_cast<const DWORD*>(code->GetBufferPointer());
-      hr = i == SHADER_COUNT ? device->CreateVertexShader(shader, &vertexShader)
-                             : device->CreatePixelShader(shader, &pixelShaders[i]);
-    }
-    SAFE_RELEASE(code);
-    if (FAILED(hr))
-    {
-      CLog::Log(LOGERROR, "Failed to create GUI shader %s: %s", entries[i],
-                errors ? static_cast<const char*>(errors->GetBufferPointer()) : "");
-      SAFE_RELEASE(errors);
-      FreeShared();
-      return false;
-    }
-    SAFE_RELEASE(errors);
-  }
-  return true;
-}
-
-void CGUITextureD3D::FreeShared()
-{
-  for (int i = 0; i < SHADER_COUNT; ++i)
-    SAFE_RELEASE(pixelShaders[i]);
-  SAFE_RELEASE(vertexShader);
-  SAFE_RELEASE(vertexDecl);
-}
-
-void CGUITextureD3D::BindShader(PixelShader shader)
-{
-  CGraphicContext& context = CServiceBroker::GetWinSystem()->GetGfxContext();
-  LPDIRECT3DDEVICE9 device = context.Get3DDevice();
-  device->SetVertexDeclaration(vertexDecl);
-  device->SetVertexShader(vertexShader);
-  device->SetVertexShaderConstantF(0, reinterpret_cast<const float*>(&context.GetFinalMatrix()), 4);
-  device->SetPixelShader(pixelShaders[shader]);
-}
-#endif
-
-CGUITexture* CGUITextureD3D::CreateTexture(
+CGUITexture* CGUITextureD3D8::CreateTexture(
     float posX, float posY, float width, float height, const CTextureInfo& texture)
 {
-  return new CGUITextureD3D(posX, posY, width, height, texture);
+  return new CGUITextureD3D8(posX, posY, width, height, texture);
 }
 
-CGUITextureD3D::CGUITextureD3D(
+CGUITextureD3D8::CGUITextureD3D8(
     float posX, float posY, float width, float height, const CTextureInfo& texture)
   : CGUITexture(posX, posY, width, height, texture)
 {
 }
 
-CGUITextureD3D::CGUITextureD3D(const CGUITextureD3D& texture)
+CGUITextureD3D8::CGUITextureD3D8(const CGUITextureD3D8& texture)
   : CGUITexture(texture)
 {
 }
 
-CGUITextureD3D* CGUITextureD3D::Clone() const
+CGUITextureD3D8* CGUITextureD3D8::Clone() const
 {
-  return new CGUITextureD3D(*this);
+  return new CGUITextureD3D8(*this);
 }
 
-void CGUITextureD3D::Begin(UTILS::COLOR::Color color)
+void CGUITextureD3D8::Begin(UTILS::COLOR::Color color)
 {
   const boost::shared_ptr<CTexture>& texture = m_texture.m_textures[m_currentFrame];
   LPDIRECT3DDEVICE8 p3DDevice = CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice();
 
-#ifdef TARGET_X360
-  p3DDevice->SetTexture(0, texture->GetTextureObject());
-  if (m_diffuse.size())
-    p3DDevice->SetTexture(1, m_diffuse.m_textures[0]->GetTextureObject());
-  BindShader(m_diffuse.size() ? DIFFUSE : TEXTURED);
-#else
   // Set state to render the image
 #ifdef HAS_XBOX_D3D
   if (!m_texture.m_texCoordsArePixels)
@@ -184,14 +96,13 @@ void CGUITextureD3D::Begin(UTILS::COLOR::Color color)
   p3DDevice->SetRenderState( D3DRS_YUVENABLE, FALSE);
 #endif
   p3DDevice->SetVertexShader( D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2 );
-#endif
   m_col = color;
 }
 
 void CGUITextureD3D::End()
 {
   LPDIRECT3DDEVICE8 p3DDevice = CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice();
-#if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
+#if defined(HAS_XBOX_D3D)
   if (CServiceBroker::GetWinSystem()->GetGfxContext().RectIsAngled(m_vertex.x1, m_vertex.y1, m_vertex.x2, m_vertex.y2))
   {
     p3DDevice->SetRenderState( D3DRS_MULTISAMPLEANTIALIAS, FALSE );
@@ -291,12 +202,7 @@ void CGUITextureD3D::Draw(float *x, float *y, float *z, const CRect &texture, co
   }
   verts[3].color = m_col;
 
-#ifdef TARGET_X360
-  std::swap(verts[0], verts[1]);
-  CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, verts, sizeof(CUSTOMVERTEX));
-#else
   CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice()->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, verts, sizeof(CUSTOMVERTEX));
-#endif
 }
 
 void CGUITextureD3D::DrawQuad(const CRect& rect,
@@ -313,10 +219,6 @@ void CGUITextureD3D::DrawQuad(const CRect& rect,
 
   LPDIRECT3DDEVICE8 p3DDevice = CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice();
 
-#ifdef TARGET_X360
-  p3DDevice->SetTexture(0, texture ? texture->GetTextureObject() : NULL);
-  BindShader(texture ? TEXTURED : SOLID);
-#else
   if (texture)
   {
     // Set state to render the image
@@ -350,7 +252,6 @@ void CGUITextureD3D::DrawQuad(const CRect& rect,
   p3DDevice->SetRenderState( D3DRS_YUVENABLE, FALSE);
 #endif
   p3DDevice->SetVertexShader( D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX2 );
-#endif
 
   CRect coords = texCoords ? *texCoords : CRect(0.0f, 0.0f, 1.0f, 1.0f);
   CUSTOMVERTEX verts[4] = {
@@ -359,12 +260,7 @@ void CGUITextureD3D::DrawQuad(const CRect& rect,
     { rect.x2 - 0.5f, rect.y2 - 0.5f, 0, color, coords.x2, coords.y2, 0, 0 },
     { rect.x1 - 0.5f, rect.y2 - 0.5f, 0, color, coords.x1, coords.y2, 0, 0 },
   };
-#ifdef TARGET_X360
-  std::swap(verts[0], verts[1]);
-  p3DDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, verts, sizeof(CUSTOMVERTEX));
-#else
   p3DDevice->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, verts, sizeof(CUSTOMVERTEX));
-#endif
 
   if (texture)
     p3DDevice->SetTexture( 0, NULL );

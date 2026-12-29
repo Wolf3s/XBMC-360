@@ -1,0 +1,265 @@
+/*
+ *  Copyright (C) 2005-2026
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "include.h"
+#include "GUITextureD3D9.h"
+
+#include "ServiceBroker.h"
+#include "Texture.h"
+#include "windowing/GraphicContext.h"
+
+namespace
+{
+IDirect3DVertexDeclaration9* vertexDecl;
+IDirect3DVertexShader9* vertexShader;
+IDirect3DPixelShader9* pixelShaders[CGUITextureD3D9::SHADER_COUNT];
+}
+
+bool CGUITextureD3D9::AllocateShared(LPDIRECT3DDEVICE9 device)
+{
+  static const D3DVERTEXELEMENT9 elements[] =
+  {
+    { 0,  0, D3DDECLTYPE_FLOAT3,   D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+    { 0, 12, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR,    0 },
+    { 0, 16, D3DDECLTYPE_FLOAT2,   D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },
+    { 0, 24, D3DDECLTYPE_FLOAT2,   D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 1 },
+    D3DDECL_END()
+  };
+  if (FAILED(device->CreateVertexDeclaration(elements, &vertexDecl)))
+    return false;
+
+  static const char source[] =
+    "float4x4 wvp : register(c0);"
+    "sampler2D image : register(s0);"
+    "sampler2D overlay : register(s1);"
+    "struct Vertex { float4 p : POSITION; float4 color : COLOR0;"
+    "                float2 uv : TEXCOORD0; float2 uv2 : TEXCOORD1; };"
+    "Vertex Vert(Vertex v) { v.p = mul(wvp, v.p); return v; }"
+    "float4 Solid(float4 color : COLOR0) : COLOR { return color; }"
+    "float4 Textured(float4 color : COLOR0, float2 uv : TEXCOORD0) : COLOR"
+    "{ return color * tex2D(image, uv); }"
+    "float4 Diffuse(float4 color : COLOR0, float2 uv : TEXCOORD0, float2 uv2 : TEXCOORD1) : COLOR"
+    "{ return color * tex2D(image, uv) * tex2D(overlay, uv2); }"
+    "float4 Font(float4 color : COLOR0, float2 uv : TEXCOORD0) : COLOR"
+    "{ return float4(color.rgb, color.a * tex2D(image, uv).a); }";
+
+  static const char* entries[] = { "Solid", "Textured", "Diffuse", "Font", "Vert" };
+  for (int i = 0; i <= SHADER_COUNT; ++i)
+  {
+    ID3DXBuffer* code = NULL;
+    ID3DXBuffer* errors = NULL;
+    HRESULT hr = D3DXCompileShader(source, sizeof(source) - 1, NULL, NULL, entries[i],
+                                   i == SHADER_COUNT ? "vs_2_0" : "ps_2_0", 0, &code, &errors, NULL);
+    if (SUCCEEDED(hr))
+    {
+      const DWORD* shader = static_cast<const DWORD*>(code->GetBufferPointer());
+      hr = i == SHADER_COUNT ? device->CreateVertexShader(shader, &vertexShader)
+                             : device->CreatePixelShader(shader, &pixelShaders[i]);
+    }
+    SAFE_RELEASE(code);
+    if (FAILED(hr))
+    {
+      CLog::Log(LOGERROR, "Failed to create GUI shader %s: %s", entries[i],
+                errors ? static_cast<const char*>(errors->GetBufferPointer()) : "");
+      SAFE_RELEASE(errors);
+      FreeShared();
+      return false;
+    }
+    SAFE_RELEASE(errors);
+  }
+  return true;
+}
+
+void CGUITextureD3D9::FreeShared()
+{
+  for (int i = 0; i < SHADER_COUNT; ++i)
+    SAFE_RELEASE(pixelShaders[i]);
+  SAFE_RELEASE(vertexShader);
+  SAFE_RELEASE(vertexDecl);
+}
+
+void CGUITextureD3D9::BindShader(PixelShader shader)
+{
+  CGraphicContext& context = CServiceBroker::GetWinSystem()->GetGfxContext();
+  LPDIRECT3DDEVICE9 device = context.Get3DDevice();
+  device->SetVertexDeclaration(vertexDecl);
+  device->SetVertexShader(vertexShader);
+  device->SetVertexShaderConstantF(0, reinterpret_cast<const float*>(&context.GetFinalMatrix()), 4);
+  device->SetPixelShader(pixelShaders[shader]);
+}
+
+CGUITextureD3D9* CGUITextureD3D9::CreateTexture(
+    float posX, float posY, float width, float height, const CTextureInfo& texture)
+{
+  return new CGUITextureD3D9(posX, posY, width, height, texture);
+}
+
+CGUITextureD3D9::CGUITextureD3D9(
+    float posX, float posY, float width, float height, const CTextureInfo& texture)
+  : CGUITexture(posX, posY, width, height, texture)
+{
+}
+
+CGUITextureD3D9::CGUITextureD3D9(const CGUITextureD3D9& texture)
+  : CGUITexture(texture)
+{
+}
+
+CGUITextureD3D9* CGUITextureD3D9::Clone() const
+{
+  return new CGUITextureD3D9(*this);
+}
+
+void CGUITextureD3D9::Begin(UTILS::COLOR::Color color)
+{
+  const boost::shared_ptr<CTexture>& texture = m_texture.m_textures[m_currentFrame];
+  LPDIRECT3DDEVICE9 p3DDevice = CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice();
+
+  p3DDevice->SetTexture(0, texture->GetTextureObject());
+  if (m_diffuse.size())
+    p3DDevice->SetTexture(1, m_diffuse.m_textures[0]->GetTextureObject());
+  BindShader(m_diffuse.size() ? DIFFUSE : TEXTURED);
+  m_col = color;
+}
+
+void CGUITextureD3D9::End()
+{
+  LPDIRECT3DDEVICE8 p3DDevice = CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice();
+#if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
+  if (CServiceBroker::GetWinSystem()->GetGfxContext().RectIsAngled(m_vertex.x1, m_vertex.y1, m_vertex.x2, m_vertex.y2))
+  {
+    p3DDevice->SetRenderState( D3DRS_MULTISAMPLEANTIALIAS, FALSE );
+    p3DDevice->SetRenderState( D3DRS_EDGEANTIALIAS, TRUE );
+    p3DDevice->SetRenderState( D3DRS_FILLMODE, D3DFILL_WIREFRAME );
+    float u = m_frameWidth, v = m_frameHeight;
+    if (!m_texture.m_texCoordsArePixels)
+    {
+      u *= m_texCoordsScaleU;
+      v *= m_texCoordsScaleV;
+    }
+    Render(m_vertex.x1, m_vertex.y1, m_vertex.x2, m_vertex.y2, 0, 0, u, v, u, v);
+    p3DDevice->SetRenderState( D3DRS_MULTISAMPLEANTIALIAS, TRUE );
+    p3DDevice->SetRenderState( D3DRS_EDGEANTIALIAS, FALSE );
+    p3DDevice->SetRenderState( D3DRS_FILLMODE, D3DFILL_SOLID );
+  }
+  p3DDevice->SetPalette( 0, NULL);
+  if (m_diffuse.size())
+    p3DDevice->SetPalette( 1, NULL);
+#endif
+  // unset the texture and palette or the texture caching crashes because the runtime still has a reference
+  p3DDevice->SetTexture( 0, NULL );
+  if (m_diffuse.size())
+    p3DDevice->SetTexture( 1, NULL );
+}
+
+void CGUITextureD3D9::Draw(float *x, float *y, float *z, const CRect &texture, const CRect &diffuse, int orientation)
+{
+  struct CUSTOMVERTEX {
+      FLOAT x, y, z;
+      DWORD color;
+      FLOAT tu, tv;   // Texture coordinates
+      FLOAT tu2, tv2;
+  };
+
+  // D3D aligns to half pixel boundaries
+  for (int i = 0; i < 4; i++)
+  {
+    x[i] -= 0.5f;
+    y[i] -= 0.5f;
+  };
+
+  CUSTOMVERTEX verts[4];
+  verts[0].x = x[0]; verts[0].y = y[0]; verts[0].z = z[0];
+  verts[0].tu = texture.x1;   verts[0].tv = texture.y1;
+  verts[0].tu2 = diffuse.x1;  verts[0].tv2 = diffuse.y1;
+  verts[0].color = m_col;
+
+  verts[1].x = x[1]; verts[1].y = y[1]; verts[1].z = z[1];
+  if (orientation & 4)
+  {
+    verts[1].tu = texture.x1;
+    verts[1].tv = texture.y2;
+  }
+  else
+  {
+    verts[1].tu = texture.x2;
+    verts[1].tv = texture.y1;
+  }
+  if (m_info.orientation & 4)
+  {
+    verts[1].tu2 = diffuse.x1;
+    verts[1].tv2 = diffuse.y2;
+  }
+  else
+  {
+    verts[1].tu2 = diffuse.x2;
+    verts[1].tv2 = diffuse.y1;
+  }
+  verts[1].color = m_col;
+
+  verts[2].x = x[2]; verts[2].y = y[2]; verts[2].z = z[2];
+  verts[2].tu = texture.x2;   verts[2].tv = texture.y2;
+  verts[2].tu2 = diffuse.x2;  verts[2].tv2 = diffuse.y2;
+  verts[2].color = m_col;
+
+  verts[3].x = x[3]; verts[3].y = y[3]; verts[3].z = z[3];
+  if (orientation & 4)
+  {
+    verts[3].tu = texture.x2;
+    verts[3].tv = texture.y1;
+  }
+  else
+  {
+    verts[3].tu = texture.x1;
+    verts[3].tv = texture.y2;
+  }
+  if (m_info.orientation & 4)
+  {
+    verts[3].tu2 = diffuse.x2;
+    verts[3].tv2 = diffuse.y1;
+  }
+  else
+  {
+    verts[3].tu2 = diffuse.x1;
+    verts[3].tv2 = diffuse.y2;
+  }
+  verts[3].color = m_col;
+
+  std::swap(verts[0], verts[1]);
+  CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, verts, sizeof(CUSTOMVERTEX));
+}
+
+void CGUITextureD3D9::DrawQuad(const CRect& rect,
+                              UTILS::COLOR::Color color,
+                              CTexture* texture,
+                              const CRect* texCoords)
+{
+  struct CUSTOMVERTEX {
+      FLOAT x, y, z;
+      DWORD color;
+      FLOAT tu, tv;   // Texture coordinates
+      FLOAT tu2, tv2;
+  };
+
+  LPDIRECT3DDEVICE9 p3DDevice = CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice();
+  p3DDevice->SetTexture(0, texture ? texture->GetTextureObject() : NULL);
+  BindShader(texture ? TEXTURED : SOLID);
+
+  CRect coords = texCoords ? *texCoords : CRect(0.0f, 0.0f, 1.0f, 1.0f);
+  CUSTOMVERTEX verts[4] = {
+    { rect.x1 - 0.5f, rect.y1 - 0.5f, 0, color, coords.x1, coords.y1, 0, 0 },
+    { rect.x2 - 0.5f, rect.y1 - 0.5f, 0, color, coords.x2, coords.y1, 0, 0 },
+    { rect.x2 - 0.5f, rect.y2 - 0.5f, 0, color, coords.x2, coords.y2, 0, 0 },
+    { rect.x1 - 0.5f, rect.y2 - 0.5f, 0, color, coords.x1, coords.y2, 0, 0 },
+  };
+  std::swap(verts[0], verts[1]);
+  p3DDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, verts, sizeof(CUSTOMVERTEX));
+
+  if (texture)
+    p3DDevice->SetTexture( 0, NULL );
+}

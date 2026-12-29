@@ -946,7 +946,8 @@
     <ClInclude Include="xbmc\guilib\GUITextBox.h" />
     <ClInclude Include="xbmc\guilib\GUITextLayout.h" />
     <ClInclude Include="xbmc\guilib\GUITexture.h" />
-    <ClInclude Include="xbmc\guilib\GUITextureD3D.h" />
+    <ClInclude Include="xbmc\guilib\GUITextureD3D8.h" />
+    <ClInclude Include="xbmc\guilib\GUITextureD3D9.h" />
     <ClInclude Include="xbmc\guilib\GUIToggleButtonControl.h" />
     <ClInclude Include="xbmc\guilib\GUIVideoControl.h" />
     <ClInclude Include="xbmc\guilib\GUIVisualisationControl.h" />
@@ -2480,7 +2481,8 @@
     <ClCompile Include="xbmc\guilib\GUITextBox.cpp" />
     <ClCompile Include="xbmc\guilib\GUITextLayout.cpp" />
     <ClCompile Include="xbmc\guilib\GUITexture.cpp" />
-    <ClCompile Include="xbmc\guilib\GUITextureD3D.cpp" />
+    <ClCompile Include="xbmc\guilib\GUITextureD3D8.cpp" />
+    <ClCompile Include="xbmc\guilib\GUITextureD3D9.cpp" />
     <ClCompile Include="xbmc\guilib\GUIToggleButtonControl.cpp" />
     <ClCompile Include="xbmc\guilib\GUIVideoControl.cpp" />
     <ClCompile Include="xbmc\guilib\GUIVisualisationControl.cpp" />

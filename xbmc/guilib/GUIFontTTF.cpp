@@ -9,7 +9,9 @@
 #include "include.h"
 #include "GUIFontTTF.h"
 #ifdef TARGET_X360
-#include "GUITextureD3D.h"
+#include "GUITextureD3D9.h"
+#else
+#include "GUITextureD3D8.h"
 #endif
 
 #include "GUIFontManager.h"
@@ -1185,7 +1187,7 @@ void CGUIFontTTF::LastEnd()
     CGraphicContext& context = CServiceBroker::GetWinSystem()->GetGfxContext();
     CD3DDeviceLock deviceLock(context);
     LPDIRECT3DDEVICE9 device = context.Get3DDevice();
-    CGUITextureD3D::BindShader(CGUITextureD3D::FONT);
+    CGUITextureD3D9::BindShader(CGUITextureD3D9::FONT);
     device->SetTexture(0, m_texture);
     device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, m_vertices.size() / 3, &m_vertices[0], sizeof(GUIVertex360));
     device->SetTexture(0, NULL);

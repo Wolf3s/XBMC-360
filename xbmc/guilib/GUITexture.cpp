@@ -14,7 +14,11 @@
 #include "utils/StringUtils.h"
 #include "windowing/GraphicContext.h"
 
-#include "GUITextureD3D.h"
+#ifdef TARGET_X360
+#include "GUITextureD3D9.h"
+#else
+#include "GUITextureD3D8.h"
+#endif
 
 #include <stdexcept>
 
@@ -35,7 +39,11 @@ CTextureInfo::CTextureInfo(const std::string &file):
 CGUITexture* CGUITexture::CreateTexture(
     float posX, float posY, float width, float height, const CTextureInfo& texture)
 {
-  return CGUITextureD3D::CreateTexture(posX, posY, width, height, texture);
+#ifdef TARGET_X360
+  return CGUITextureD3D9::CreateTexture(posX, posY, width, height, texture);
+#else
+  return CGUITextureD3D8::CreateTexture(posX, posY, width, height, texture);
+#endif
 }
 
 void CGUITexture::DrawQuad(const CRect& coords,
@@ -43,7 +51,11 @@ void CGUITexture::DrawQuad(const CRect& coords,
                            CTexture* texture,
                            const CRect* texCoords)
 {
-  CGUITextureD3D::DrawQuad(coords, color, texture, texCoords);
+#ifdef TARGET_X360
+  CGUITextureD3D9::DrawQuad(coords, color, texture, texCoords);
+#else
+  CGUITextureD3D8::DrawQuad(coords, color, texture, texCoords);
+#endif
 }
 
 CGUITexture::CGUITexture(
