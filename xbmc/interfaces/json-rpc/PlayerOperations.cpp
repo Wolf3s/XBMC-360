@@ -626,7 +626,7 @@ void GetNewValueForViewModeParameter(const CVariant &parameter, float stepSize, 
     result += stepSize;
   }
 
-  result = std::max(minValue, std::min(result, maxValue));
+  result = MAX(minValue, MIN(result, maxValue));
 }
 
 JSONRPC_STATUS CPlayerOperations::SetViewMode(const std::string &method, ITransportLayer *transport, IClient *client, const CVariant &parameterObject, CVariant &result)

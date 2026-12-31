@@ -44,7 +44,7 @@ bool CXBE::ExtractIcon(const std::string& strFilename, const std::string& strIco
   DWORD dwRead;
   if ( !::ReadFile( (HANDLE)hFile,
                     m_pHeader,
-                    std::min( m_iHeaderSize,
+                    MIN( m_iHeaderSize,
                          ( int )GetFileSize( (HANDLE)hFile, ( LPDWORD )NULL ) ),
                     &dwRead,
                     NULL ) )
@@ -93,7 +93,7 @@ bool CXBE::ExtractIcon(const std::string& strFilename, const std::string& strIco
         // Read the image
         if ( ::ReadFile( (HANDLE)hFile,
                          m_pImage,
-                         std::min( m_iImageSize,
+                         MIN( m_iImageSize,
                               ( int )m_XBEInfo.pSection_Header->sizeof_raw ),
                          &dwRead,
                          NULL ) == ( BOOL )FALSE )
@@ -136,7 +136,7 @@ uint32 CXBE::ExtractGameRegion(const std::string& strFilename)
   DWORD dwRead;
   if ( !::ReadFile( (HANDLE)hFile,
     m_pHeader,
-    std::min( m_iHeaderSize,
+    MIN( m_iHeaderSize,
     ( int )GetFileSize( (HANDLE)hFile, ( LPDWORD )NULL ) ),
     &dwRead,
     NULL ) )

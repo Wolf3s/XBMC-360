@@ -334,8 +334,8 @@ bool CGUIDialogVideoInfo::OnAction(const CAction &action)
 
 void CGUIDialogVideoInfo::SetUserrating(int userrating) const
 {
-  userrating = std::max(userrating, 0);
-  userrating = std::min(userrating, 10);
+  userrating = MAX(userrating, 0);
+  userrating = MIN(userrating, 10);
   if (userrating != m_movieItem->GetVideoInfoTag()->m_iUserRating)
   {
     m_movieItem->GetVideoInfoTag()->SetUserrating(userrating);

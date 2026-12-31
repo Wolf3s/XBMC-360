@@ -405,19 +405,20 @@ void CGUIDialogSelect::OnInitWindow()
   }
 
   // if nothing is selected, select first item
-  m_viewControl.SetSelectedItem(std::max(GetSelectedItem(), 0));
+  m_viewControl.SetSelectedItem(MAX(GetSelectedItem(), 0));
 }
 
 void CGUIDialogSelect::OnDeinitWindow(int nextWindowID)
 {
   m_viewControl.Clear();
 
-#ifdef _XBOX
+#ifdef TARGET_XBOX
   // free the item layouts, they point to the list which is removed on close
   // this doesn't happen if keepinmemory is enabled, as the list stays in memory
-  for (int i = 0; i < m_vecList->Size(); i++)
+  for (int i = 0; i < m_vecList->Size(); ++i)
     m_vecList->Get(i)->FreeMemory(true);
 #endif
+
   CGUIDialogBoxBase::OnDeinitWindow(nextWindowID);
 }
 

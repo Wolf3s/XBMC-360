@@ -163,7 +163,7 @@ ssize_t CSmbFile::Write(const void* buffer, size_t size)
   const int count = smb2_write(m_context.get(), m_file, static_cast<const uint8_t*>(buffer), size);
   if (count < 0)
     return -1;
-  m_fileSize = std::max(m_fileSize, GetPosition());
+  m_fileSize = MAX(m_fileSize, GetPosition());
   return count;
 }
 

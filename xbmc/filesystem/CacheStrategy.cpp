@@ -118,7 +118,7 @@ int CSimpleFileCache::WriteToCache(const char *pBuffer, size_t iSize)
   while (iSize > 0)
   {
     const ssize_t lastWritten =
-        m_cacheFileWrite->Write(pBuffer, std::min(iSize, static_cast<size_t>(SSIZE_MAX)));
+        m_cacheFileWrite->Write(pBuffer, MIN(iSize, static_cast<size_t>(SSIZE_MAX)));
     if (lastWritten <= 0)
     {
       CLog::Log(LOGERROR, "SimpleFileCache::%s - <%s> Failed to write to cache", __FUNCTION__,
@@ -147,13 +147,13 @@ int CSimpleFileCache::ReadFromCache(char *pBuffer, size_t iMaxSize)
   if ( iAvailable <= 0 )
     return m_bEndOfInput ? 0 : CACHE_RC_WOULD_BLOCK;
 
-  size_t toRead = std::min(iMaxSize, static_cast<size_t>(iAvailable));
+  size_t toRead = MIN(iMaxSize, static_cast<size_t>(iAvailable));
 
   size_t readBytes = 0;
   while (toRead > 0)
   {
     const ssize_t lastRead =
-      m_cacheFileRead->Read(pBuffer, std::min(toRead, static_cast<size_t>(SSIZE_MAX)));
+      m_cacheFileRead->Read(pBuffer, MIN(toRead, static_cast<size_t>(SSIZE_MAX)));
 
     if (lastRead == 0)
       break;
@@ -423,7 +423,7 @@ int64_t CDoubleCache::CachedDataEndPosIfSeekTo(int64_t iFilePosition)
    */
   int64_t ret = m_pCache->CachedDataEndPosIfSeekTo(iFilePosition);
   if (m_pCacheOld)
-    return std::max(ret, m_pCacheOld->CachedDataEndPosIfSeekTo(iFilePosition));
+    return MAX(ret, m_pCacheOld->CachedDataEndPosIfSeekTo(iFilePosition));
   return ret;
 }
 

@@ -7,6 +7,7 @@
  */
 
 #include "ColorUtils.h"
+#include "system.h"
 
 using namespace UTILS::COLOR;
 
@@ -21,8 +22,8 @@ void GetHSLValues(ColorInfo& colorInfo)
   r /= 255;
   g /= 255;
   b /= 255;
-  const double& maxVal = std::max<double>(std::max(r, g), b);
-  const double& minVal = std::min<double>(std::min(r, g), b);
+  const double& maxVal = std::max<double>(MAX(r, g), b);
+  const double& minVal = std::min<double>(MIN(r, g), b);
   double h = 0;
   double s = 0;
   double l = (minVal + maxVal) / 2;

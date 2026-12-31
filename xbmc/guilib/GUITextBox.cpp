@@ -215,7 +215,7 @@ void CGUITextBox::Render()
     {
       if (m_font)
       {
-        float textHeight = m_font->GetTextHeight(std::min((unsigned int)m_lines.size(), m_itemsPerPage));
+        float textHeight = m_font->GetTextHeight(MIN((unsigned int)m_lines.size(), m_itemsPerPage));
 
         if (textHeight <= m_renderHeight)
           posY += (m_renderHeight - textHeight) * 0.5f;

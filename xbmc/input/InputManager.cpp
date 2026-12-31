@@ -121,8 +121,8 @@ void CInputManager::ReadInput()
       m_DefaultGamepad.wLastButtons |= m_Gamepad[i].wLastButtons;
 
 #ifdef TARGET_X360
-      m_DefaultGamepad.bLeftTrigger = std::max(m_DefaultGamepad.bLeftTrigger, m_Gamepad[i].bLeftTrigger);
-      m_DefaultGamepad.bRightTrigger = std::max(m_DefaultGamepad.bRightTrigger, m_Gamepad[i].bRightTrigger);
+      m_DefaultGamepad.bLeftTrigger = MAX(m_DefaultGamepad.bLeftTrigger, m_Gamepad[i].bLeftTrigger);
+      m_DefaultGamepad.bRightTrigger = MAX(m_DefaultGamepad.bRightTrigger, m_Gamepad[i].bRightTrigger);
 #else
       for (int b = 0; b < 8; b++)
       {

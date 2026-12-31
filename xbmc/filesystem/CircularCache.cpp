@@ -10,6 +10,7 @@
 
 #include "threads/SystemClock.h"
 #include "utils/log.h"
+#include "system.h"
 
 #include <algorithm>
 #include <string.h>
@@ -74,10 +75,10 @@ size_t CCircularCache::GetMaxWriteSize(const size_t& iRequestSize)
 
   size_t back  = (size_t)(m_cur - m_beg); // Backbuffer size
   size_t front = (size_t)(m_end - m_cur); // Frontbuffer size
-  size_t limit = m_size - std::min(back, m_size_back) - front;
+  size_t limit = m_size - MIN(back, m_size_back) - front;
 
   // Never return more than limit and size requested by caller
-  return std::min(iRequestSize, limit);
+  return MIN(iRequestSize, limit);
 }
 
 /**
@@ -108,7 +109,7 @@ int CCircularCache::WriteToCache(const char *buf, size_t len)
   size_t back  = (size_t)(m_cur - m_beg);
   size_t front = (size_t)(m_end - m_cur);
 
-  size_t limit = m_size - std::min(back, m_size_back) - front;
+  size_t limit = m_size - MIN(back, m_size_back) - front;
   size_t wrap  = m_size - pos;
 
   // limit by max forward size
@@ -149,7 +150,7 @@ int CCircularCache::ReadFromCache(char *buf, size_t len)
 
   size_t pos   = m_cur % m_size;
   size_t front = (size_t)(m_end - m_cur);
-  size_t avail = std::min(m_size - pos, front);
+  size_t avail = MIN(m_size - pos, front);
 
   if(avail == 0)
   {

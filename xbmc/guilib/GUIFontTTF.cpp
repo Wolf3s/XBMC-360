@@ -625,7 +625,7 @@ float CGUIFontTTF::GetTextWidthInternal(const vecText& text)
       // choped on the end (as render width is larger than advance then).
       vecText::const_iterator next = it;
       if (++next == text.end())
-        width += std::max(c->m_right - c->m_left + c->m_offsetX, c->m_advance);
+        width += MAX(c->m_right - c->m_left + c->m_offsetX, c->m_advance);
       else if ((ch & 0xffff) == static_cast<character_t>('\t'))
         width += GetTabSpaceLength();
       else
@@ -911,11 +911,11 @@ bool CGUIFontTTF::CacheCharacter(FT_UInt glyphIndex, uint32_t style, Character* 
   if (!isEmptyGlyph)
   {
     // ensure our rect will stay inside the texture (it *should* but we need to be certain)
-    unsigned int x1 = std::max(m_posX, 0);
-    unsigned int y1 = std::max(m_posY, 0);
-    unsigned int x2 = std::min(x1 + bitmap.width, m_textureWidth);
-    unsigned int y2 = std::min(y1 + bitmap.rows, m_textureHeight);
-    m_maxFontHeight = std::max(m_maxFontHeight, y2);
+    unsigned int x1 = MAX(m_posX, 0);
+    unsigned int y1 = MAX(m_posY, 0);
+    unsigned int x2 = MIN(x1 + bitmap.width, m_textureWidth);
+    unsigned int y2 = MIN(y1 + bitmap.rows, m_textureHeight);
+    m_maxFontHeight = MAX(m_maxFontHeight, y2);
     CopyCharToTexture(bitGlyph, x1, y1, x2, y2);
 
     m_posX += SPACING_BETWEEN_CHARACTERS_IN_TEXTURE +

@@ -102,7 +102,7 @@ void CGUITextureD3D8::Begin(UTILS::COLOR::Color color)
 void CGUITextureD3D::End()
 {
   LPDIRECT3DDEVICE8 p3DDevice = CServiceBroker::GetWinSystem()->GetGfxContext().Get3DDevice();
-#if defined(HAS_XBOX_D3D)
+#ifdef HAS_XBOX_D3D
   if (CServiceBroker::GetWinSystem()->GetGfxContext().RectIsAngled(m_vertex.x1, m_vertex.y1, m_vertex.x2, m_vertex.y2))
   {
     p3DDevice->SetRenderState( D3DRS_MULTISAMPLEANTIALIAS, FALSE );

@@ -567,8 +567,8 @@ void CMusicInfoTag::SetLyrics(const std::string& lyrics)
 void CMusicInfoTag::SetRating(float rating)
 {
   //This value needs to be between 0-10 - 0 will unset the rating
-  rating = std::max(rating, 0.f);
-  rating = std::min(rating, 10.f);
+  rating = MAX(rating, 0.f);
+  rating = MIN(rating, 10.f);
 
   m_Rating = rating;
 }
@@ -581,15 +581,15 @@ void CMusicInfoTag::SetVotes(int votes)
 void CMusicInfoTag::SetUserrating(int rating)
 {
   //This value needs to be between 0-10 - 0 will unset the userrating
-  rating = std::max(rating, 0);
-  rating = std::min(rating, 10);
+  rating = MAX(rating, 0);
+  rating = MIN(rating, 10);
 
   m_Userrating = rating;
 }
 
 void CMusicInfoTag::SetListeners(int listeners)
 {
-  m_listeners = std::max(listeners, 0);
+  m_listeners = MAX(listeners, 0);
 }
 
 void CMusicInfoTag::SetPlayCount(int playcount)

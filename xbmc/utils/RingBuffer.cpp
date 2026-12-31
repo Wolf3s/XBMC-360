@@ -10,6 +10,8 @@
 
 #include "threads/SingleLock.h"
 
+#include "system.h"
+
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -107,7 +109,7 @@ bool CRingBuffer::ReadData(CRingBuffer &rBuf, unsigned int size)
   bool bOk = size <= rBuf.getMaxWriteSize() && size <= getMaxReadSize();
   if (bOk)
   {
-    unsigned int chunksize = std::min(size, m_size - m_readPtr);
+    unsigned int chunksize = MIN(size, m_size - m_readPtr);
     bOk = rBuf.WriteData(&getBuffer()[m_readPtr], chunksize);
     if (bOk && chunksize < size)
       bOk = rBuf.WriteData(&getBuffer()[0], size - chunksize);
@@ -159,7 +161,7 @@ bool CRingBuffer::WriteData(CRingBuffer &rBuf, unsigned int size)
   if (bOk)
   {
     unsigned int readpos = rBuf.getReadPtr();
-    unsigned int chunksize = std::min(size, rBuf.getSize() - readpos);
+    unsigned int chunksize = MIN(size, rBuf.getSize() - readpos);
     bOk = WriteData(&rBuf.getBuffer()[readpos], chunksize);
     if (bOk && chunksize < size)
       bOk = WriteData(&rBuf.getBuffer()[0], size - chunksize);

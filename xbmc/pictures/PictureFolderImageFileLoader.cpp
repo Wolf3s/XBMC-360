@@ -52,7 +52,7 @@ boost::movelib::unique_ptr<CTexture> CPictureFolderImageFileLoader::Load(const s
 
   imagesInFolder.Randomize();
   std::vector<std::string> imagesToTile;
-  int size = std::min(4, imagesInFolder.Size());
+  int size = MIN(4, imagesInFolder.Size());
   imagesToTile.reserve(size);
   for (int thumb = 0; thumb < size; thumb++)
   {

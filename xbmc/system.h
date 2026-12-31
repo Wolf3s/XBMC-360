@@ -30,6 +30,12 @@
 #endif
 #include <xonline.h>
 
+#undef min
+#undef max
+
+#define MAX(a,b) (a)<(b)?(b):(a)
+#define MIN(a,b) (a)>(b)?(b):(a)
+
 #define XBMC_MAX_PATH 1024 // normal max path is 260, but smb shares and the like can be longer
 
 #if defined(_DEBUG) && defined(_MEMTRACKING)

@@ -326,7 +326,7 @@ void CRepositoryUpdater::ScheduleUpdate(UpdateScheduleType scheduleType)
   {
     // Repos were already checked once and we know when to check next.
     // delta must be positive and not zero (m_timer.Start() ignores 0 wait time)
-    delta = std::max(
+    delta = MAX(
         delta, (nextCheck - CDateTime::GetCurrentDateTime()).GetSecondsTotal() * 1000);
     CLog::Log(LOGDEBUG, "CRepositoryUpdater: closest next update check at %s (in %i)",
               nextCheck.GetAsLocalizedDateTime().c_str(), delta / 1000);
@@ -337,12 +337,12 @@ void CRepositoryUpdater::ScheduleUpdate(UpdateScheduleType scheduleType)
     // Enforce minimum hold-off time of 1 hour between regular updates - this is especially
     // important to handle all sorts of failure cases (e.g., failure to update the add-on database)
     // that would otherwise lead to an immediate new update attempt and continuous hammering of the servers.
-    delta = std::max(1 * 60 * 60 * 1000, delta);
+    delta = MAX(1 * 60 * 60 * 1000, delta);
   }
   else
   {
     // delta must be positive and not zero (m_timer.Start() ignores 0 wait time)
-    delta = std::max(1, delta);
+    delta = MAX(1, delta);
   }
 
   CLog::Log(LOGDEBUG, "CRepositoryUpdater: checking in %i", delta);

@@ -58,12 +58,12 @@ void CAdvancedSettings::OnSettingsLoaded()
   const boost::shared_ptr<CSettings> settings = CServiceBroker::GetSettingsComponent()->GetSettings();
   if (settings->GetBool(CSettings::SETTING_DEBUG_SHOWLOGINFO))
   {
-    m_logLevel = std::max(m_logLevelHint, LOG_LEVEL_DEBUG_FREEMEM);
+    m_logLevel = MAX(m_logLevelHint, LOG_LEVEL_DEBUG_FREEMEM);
     CLog::Log(LOGINFO, "Enabled debug logging due to GUI setting (%i)", m_logLevel);
   }
   else
   {
-    m_logLevel = std::min(m_logLevelHint, LOG_LEVEL_DEBUG/*LOG_LEVEL_NORMAL*/);
+    m_logLevel = MIN(m_logLevelHint, LOG_LEVEL_DEBUG/*LOG_LEVEL_NORMAL*/);
     CLog::Log(LOGINFO, "Disabled debug logging due to GUI setting. Level %i.", m_logLevel);
   }
   CLog::SetLogLevel(m_logLevel);
@@ -621,7 +621,7 @@ void CAdvancedSettings::ParseSettingsFile(const std::string &file)
       if (setting != NULL)
         setting->SetVisible(false);
     }
-    m_logLevel = std::max(m_logLevel, m_logLevelHint);
+    m_logLevel = MAX(m_logLevel, m_logLevelHint);
     CLog::SetLogLevel(m_logLevel);
   }
 
@@ -1008,14 +1008,14 @@ void CAdvancedSettings::SetDebugMode(bool debug)
 {
   if (debug)
   {
-    int level = std::max(m_logLevelHint, LOG_LEVEL_DEBUG_FREEMEM);
+    int level = MAX(m_logLevelHint, LOG_LEVEL_DEBUG_FREEMEM);
     m_logLevel = level;
     CLog::SetLogLevel(level);
     CLog::Log(LOGINFO, "Enabled debug logging due to GUI setting. Level %i.", level);
   }
   else
   {
-    int level = std::min(m_logLevelHint, LOG_LEVEL_DEBUG/*LOG_LEVEL_NORMAL*/);
+    int level = MIN(m_logLevelHint, LOG_LEVEL_DEBUG/*LOG_LEVEL_NORMAL*/);
     CLog::Log(LOGINFO, "Disabled debug logging due to GUI setting. Level %i.", level);
     m_logLevel = level;
     CLog::SetLogLevel(level);

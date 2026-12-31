@@ -256,7 +256,7 @@ void CDirectoryCache::PrintStats() const
   for (std::map<std::string, CDir>::const_iterator i = m_cache.begin(); i != m_cache.end(); i++)
   {
     const CDir& dir = i->second;
-    oldest = std::min(oldest, dir.GetLastAccess());
+    oldest = MIN(oldest, dir.GetLastAccess());
     numItems += dir.m_Items->Size();
     numDirs++;
   }

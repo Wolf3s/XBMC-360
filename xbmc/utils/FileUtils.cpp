@@ -191,21 +191,21 @@ CDateTime CFileUtils::GetModificationDate(const int& code, const std::string& st
       else if (code == 1)
       {
         addedTime =
-            std::max(static_cast<time_t>(buffer.st_ctime), static_cast<time_t>(buffer.st_mtime));
+            MAX(static_cast<time_t>(buffer.st_ctime), static_cast<time_t>(buffer.st_mtime));
         // if the newer of the two dates is in the future, we try it with the older one
         if (addedTime > now)
           addedTime =
-              std::min(static_cast<time_t>(buffer.st_ctime), static_cast<time_t>(buffer.st_mtime));
+              MIN(static_cast<time_t>(buffer.st_ctime), static_cast<time_t>(buffer.st_mtime));
       }
       // Prefer the earliest of ctime and mtime, fallback to other
       else
       {
         addedTime =
-            std::min(static_cast<time_t>(buffer.st_ctime), static_cast<time_t>(buffer.st_mtime));
+            MIN(static_cast<time_t>(buffer.st_ctime), static_cast<time_t>(buffer.st_mtime));
         // if the older of the two dates is invalid, we try it with the newer one
         if (addedTime == 0)
           addedTime =
-              std::max(static_cast<time_t>(buffer.st_ctime), static_cast<time_t>(buffer.st_mtime));
+              MAX(static_cast<time_t>(buffer.st_ctime), static_cast<time_t>(buffer.st_mtime));
       }
 
 

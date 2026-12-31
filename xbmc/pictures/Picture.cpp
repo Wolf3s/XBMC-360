@@ -168,8 +168,8 @@ bool CPicture::ResizeTexture(const std::string &image, uint8_t *pixels, uint32_t
   if (image.empty() || pixels == NULL)
     return false;
 
-  dest_width = std::min(width, dest_width);
-  dest_height = std::min(height, dest_height);
+  dest_width = MIN(width, dest_width);
+  dest_height = MIN(height, dest_height);
 
   // if no max width or height is specified, don't resize
   if (dest_width == 0 && dest_height == 0)
@@ -265,15 +265,15 @@ bool CPicture::CacheTexture(uint8_t *pixels, uint32_t width, uint32_t height, ui
 
   uint32_t max_width = max_height * 16/9;
 
-  dest_height = std::min(dest_height, max_height);
-  dest_width  = std::min(dest_width, max_width);
+  dest_height = MIN(dest_height, max_height);
+  dest_width  = MIN(dest_width, max_width);
 
   if (width > dest_width || height > dest_height || orientation)
   {
     bool success = false;
 
-    dest_width = std::min(width, dest_width);
-    dest_height = std::min(height, dest_height);
+    dest_width = MIN(width, dest_width);
+    dest_height = MIN(height, dest_height);
 
     // create a buffer large enough for the resulting image
     GetScale(width, height, dest_width, dest_height);

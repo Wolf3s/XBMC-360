@@ -45,7 +45,7 @@ void CGUIDialogProgressBarHandle::SetProgress(int currentItem, int itemCount)
 {
   float fPercentage = (currentItem*100.0f)/itemCount;
   if (!_isnan(fPercentage))
-    m_fPercentage = std::min(100.0f, fPercentage);
+    m_fPercentage = MIN(100.0f, fPercentage);
 }
 
 CGUIDialogExtendedProgressBar::CGUIDialogExtendedProgressBar(void)

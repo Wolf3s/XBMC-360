@@ -1749,8 +1749,8 @@ void CVideoInfoTag::SetNamedSeasons(std::map<int, std::string> namedSeasons)
 void CVideoInfoTag::SetUserrating(int userrating)
 {
   //This value needs to be between 0-10 - 0 will unset the userrating
-  userrating = std::max(userrating, 0);
-  userrating = std::min(userrating, 10);
+  userrating = MAX(userrating, 0);
+  userrating = MIN(userrating, 10);
 
   m_iUserRating = userrating;
 }

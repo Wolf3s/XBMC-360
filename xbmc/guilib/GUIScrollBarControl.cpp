@@ -160,7 +160,7 @@ bool GUIScrollBarControl::Move(int numSteps)
 {
   if (numSteps < 0 && m_offset == 0) // we are at the beginning - can't scroll up/left anymore
     return false;
-  if (numSteps > 0 && m_offset == std::max(m_numItems - m_pageSize, 0)) // we are at the end - we can't scroll down/right anymore
+  if (numSteps > 0 && m_offset == MAX(m_numItems - m_pageSize, 0)) // we are at the end - we can't scroll down/right anymore
     return false;
 
   m_offset += numSteps * m_pageSize;
@@ -263,7 +263,7 @@ bool GUIScrollBarControl::UpdateBarSize()
     changed |= m_guiNibNoFocus->SetHeight(nibSize);
     changed |= m_guiNibFocus->SetHeight(nibSize);
     // nibSize may be altered by the border size of the nib (and bar).
-    nibSize = std::max(m_guiBarFocus->GetHeight(), m_guiNibFocus->GetHeight());
+    nibSize = MAX(m_guiBarFocus->GetHeight(), m_guiNibFocus->GetHeight());
 
     // and the position
     percent = (m_numItems == m_pageSize) ? 0 : (float)m_offset / (m_numItems - m_pageSize);

@@ -6684,7 +6684,7 @@ bool CMusicDatabase::GetArtistsByWhereJSON(
     {
       strSQLExtra +=
           DatabaseUtils::BuildLimitClause(sortDescription.limitEnd, sortDescription.limitStart);
-      resultcount = std::min(
+      resultcount = MIN(
           DatabaseUtils::GetLimitCount(sortDescription.limitEnd, sortDescription.limitStart),
           resultcount);
     }
@@ -7402,7 +7402,7 @@ bool CMusicDatabase::GetAlbumsByWhereJSON(
     {
       strSQLExtra +=
           DatabaseUtils::BuildLimitClause(sortDescription.limitEnd, sortDescription.limitStart);
-      resultcount = std::min(
+      resultcount = MIN(
           DatabaseUtils::GetLimitCount(sortDescription.limitEnd, sortDescription.limitStart),
           resultcount);
     }
@@ -7550,10 +7550,10 @@ bool CMusicDatabase::GetAlbumsByWhereJSON(
               albumObj[JSONtoDBAlbum[dbfieldindex[i]].fieldJSON] = record->at(1 + i).get_asInt();
             else if (JSONtoDBAlbum[dbfieldindex[i]].formatJSON == "unsigned")
               albumObj[JSONtoDBAlbum[dbfieldindex[i]].fieldJSON] =
-                  std::max(record->at(1 + i).get_asInt(), 0);
+                  MAX(record->at(1 + i).get_asInt(), 0);
             else if (JSONtoDBAlbum[dbfieldindex[i]].formatJSON == "float")
               albumObj[JSONtoDBAlbum[dbfieldindex[i]].fieldJSON] =
-                  std::max(record->at(1 + i).get_asFloat(), 0.f);
+                  MAX(record->at(1 + i).get_asFloat(), 0.f);
             else if (JSONtoDBAlbum[dbfieldindex[i]].formatJSON == "array")
               albumObj[JSONtoDBAlbum[dbfieldindex[i]].fieldJSON] = StringUtils::Split(
                   record->at(1 + i).get_asString(), CServiceBroker::GetSettingsComponent()
@@ -7885,7 +7885,7 @@ bool CMusicDatabase::GetSongsByWhereJSON(
     {
       strSQLExtra +=
           DatabaseUtils::BuildLimitClause(sortDescription.limitEnd, sortDescription.limitStart);
-      resultcount = std::min(
+      resultcount = MIN(
           DatabaseUtils::GetLimitCount(sortDescription.limitEnd, sortDescription.limitStart),
           resultcount);
     }
@@ -8148,10 +8148,10 @@ bool CMusicDatabase::GetSongsByWhereJSON(
               songObj[JSONtoDBSong[dbfieldindex[i]].fieldJSON] = record->at(1 + i).get_asInt();
             else if (JSONtoDBSong[dbfieldindex[i]].formatJSON == "unsigned")
               songObj[JSONtoDBSong[dbfieldindex[i]].fieldJSON] =
-                  std::max(record->at(1 + i).get_asInt(), 0);
+                  MAX(record->at(1 + i).get_asInt(), 0);
             else if (JSONtoDBSong[dbfieldindex[i]].formatJSON == "float")
               songObj[JSONtoDBSong[dbfieldindex[i]].fieldJSON] =
-                  std::max(record->at(1 + i).get_asFloat(), 0.f);
+                  MAX(record->at(1 + i).get_asFloat(), 0.f);
             else if (JSONtoDBSong[dbfieldindex[i]].formatJSON == "array")
               songObj[JSONtoDBSong[dbfieldindex[i]].fieldJSON] = StringUtils::Split(
                   record->at(1 + i).get_asString(), CServiceBroker::GetSettingsComponent()

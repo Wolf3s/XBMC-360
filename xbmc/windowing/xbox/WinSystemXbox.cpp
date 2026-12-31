@@ -18,9 +18,6 @@ boost::movelib::unique_ptr<CWinSystemBase> CWinSystemXbox::CreateWinSystem()
 
 void CWinSystemXbox::PresentRenderImpl(bool rendered)
 {
-#ifdef TARGET_X360
-  CD3DDeviceLock deviceLock(*m_gfxContext);
-#endif
   m_pd3dDevice->Present(NULL, NULL, NULL, NULL);
 }
 

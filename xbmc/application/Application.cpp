@@ -839,7 +839,7 @@ bool CApplication::OnAction(const CAction &action)
     int userrating = MUSIC_UTILS::ShowSelectRatingDialog(m_itemCurrentFile->GetMusicInfoTag()->GetUserrating());
     if (userrating < 0) // Nothing selected, so user rating unchanged
       return true;
-    userrating = std::min(userrating, 10);
+    userrating = MIN(userrating, 10);
     if (userrating != m_itemCurrentFile->GetMusicInfoTag()->GetUserrating())
     {
       m_itemCurrentFile->GetMusicInfoTag()->SetUserrating(userrating);
@@ -2869,12 +2869,12 @@ float CApplication::GetCachePercentage() const
       float stackedTotalTime = (float) GetTotalTime();
       // We need to take into account the stack's total time vs. currently playing file's total time
       if (stackedTotalTime > 0.0f)
-        return std::min(100.0f,
+        return MIN(100.0f,
                         GetPercentage() + (appPlayer->GetCachePercentage() *
                                            appPlayer->GetTotalTime() * 0.001f / stackedTotalTime));
     }
     else
-      return std::min(100.0f, appPlayer->GetPercentage() + appPlayer->GetCachePercentage());
+      return MIN(100.0f, appPlayer->GetPercentage() + appPlayer->GetCachePercentage());
   }
   return 0.0f;
 }

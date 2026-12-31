@@ -40,7 +40,7 @@
 #include "network/httprequesthandler/python/HTTPPythonWsgiInvoker.h"
 #endif
 
-#if defined(_XBOX) && !defined(TARGET_X360)
+#ifdef TARGET_XBOX
 #include "libPython/XBPythonDll.h"
 #endif
 
@@ -55,7 +55,7 @@ XBPython::XBPython()
   : m_mainThreadState(NULL), m_iDllScriptCounter(0)
 {
   CServiceBroker::GetAnnouncementManager()->AddAnnouncer(this);
-#if defined(_XBOX) && !defined(TARGET_X360)
+#ifdef TARGET_XBOX
   m_endtime = 0;
   m_pDll = NULL;
 #endif
@@ -448,7 +448,7 @@ void XBPython::OnNotification(const std::string& sender,
   }
 }
 
-#if defined(_XBOX) && !defined(TARGET_X360)
+#ifdef TARGET_XBOX
 bool FileExist(const char* strFile)
 {
   if (!strFile)
@@ -459,19 +459,6 @@ bool FileExist(const char* strFile)
 
   CLog::Log(LOGERROR, "Python: Cannot find '%s'", strFile);
   return false;
-}
-
-void XBPython::UnloadExtensionLibs()
-{
-  CLog::Log(LOGDEBUG, "%s, clearing python extension libraries", __FUNCTION__);
-  CSingleLock lock(m_critSection);
-  PythonExtensionLibraries::iterator iter = m_extensions.begin();
-  while (iter != m_extensions.end())
-  {
-      DllLoaderContainer::ReleaseModule(*iter);
-      ++iter;
-  }
-  m_extensions.clear();
 }
 
 // Always called with the lock held on m_critSection
@@ -492,14 +479,18 @@ void XBPython::Finalize()
       PyEval_RestoreThread(curTs);
       Py_Finalize();
     }
-
-    UnloadExtensionLibs();
-
+	
     // first free all dlls loaded by python, after that unload python (this is done by UnloadPythonDlls
     DllLoaderContainer::UnloadPythonDlls();
 
     python_clear_dll();
     m_pDll = NULL;
+
+    // Inform caller that Python has been unloaded
+    boost::shared_ptr<CEvent> unloaded = m_unloadEvent.lock();
+    if (unloaded)
+      unloaded->Set();
+    m_unloadEvent.reset();
   }
 }
 #endif
@@ -543,9 +534,10 @@ void XBPython::Process()
     //delete scripts which are done
     tmpvec.clear();
 
-#if defined(_XBOX) && !defined(TARGET_X360)
+#ifdef TARGET_XBOX
     CSingleLock l2(m_critSection);
-    if(m_iDllScriptCounter == 0 && (XbmcThreads::SystemClockMillis() - m_endtime) > 10000 )
+    if (m_iDllScriptCounter == 0 &&
+        (!m_unloadEvent.expired() || XbmcThreads::SystemClockMillis() - m_endtime > 10000))
     {
       Finalize();
     }
@@ -566,7 +558,7 @@ bool XBPython::OnScriptInitialized(ILanguageInvoker* invoker)
   {
 #ifdef TARGET_X360
     Py_SetPath(L"game:\\system\\python\\lib");
-#elif defined(_XBOX)
+#elif defined(TARGET_XBOX)
     if (!FileExist("special://xbmc/system/python/python315.zlib") ||
       !FileExist("special://xbmc/system/python/DLLs/_bz2.pyd") ||
       !FileExist("special://xbmc/system/python/DLLs/_decimal.pyd") ||
@@ -748,7 +740,7 @@ void XBPython::OnScriptFinalized(ILanguageInvoker* invoker)
     m_iDllScriptCounter--;
   else
     CLog::Log(LOGERROR, "Python script counter attempted to become negative");
-#if defined(_XBOX) && !defined(TARGET_X360)
+#ifdef TARGET_XBOX
   m_endtime = XbmcThreads::SystemClockMillis();
 #endif
 }

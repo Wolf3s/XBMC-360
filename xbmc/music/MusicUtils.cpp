@@ -362,8 +362,8 @@ int ShowSelectRatingDialog(int iSelected)
     dialog->Open();
 
     int userrating = dialog->GetSelectedItem();
-    userrating = std::max(userrating, -1);
-    userrating = std::min(userrating, 10);
+    userrating = MAX(userrating, -1);
+    userrating = MIN(userrating, 10);
     return userrating;
   }
   return -1;

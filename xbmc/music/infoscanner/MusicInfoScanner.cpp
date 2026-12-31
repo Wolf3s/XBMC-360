@@ -1570,7 +1570,7 @@ CMusicInfoScanner::DownloadAlbumInfo(const CAlbum& album,
 
           // if we're doing auto-selection (ie querying all albums at once, then allow 95->100% for perfect matches)
           // otherwise, perfect matches only
-          if (relevance >= std::max(minRelevance, bestRelevance))
+          if (relevance >= MAX(minRelevance, bestRelevance))
           { // we auto-select the best of these
             bestRelevance = relevance;
             iSelectedAlbum = i;

@@ -188,7 +188,7 @@ void CGUIListContainer::ValidateOffset()
   GetOffsetRange(minOffset, maxOffset);
   if (GetOffset() > maxOffset || (!m_scroller.IsScrolling() && m_scroller.GetValue() > maxOffset * m_layout->Size(m_orientation)))
   {
-    SetOffset(std::max(0, maxOffset));
+    SetOffset(MAX(0, maxOffset));
     m_scroller.SetValue(GetOffset() * m_layout->Size(m_orientation));
   }
   if (GetOffset() < 0 || (!m_scroller.IsScrolling() && m_scroller.GetValue() < 0))

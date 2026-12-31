@@ -173,8 +173,8 @@ boost::movelib::unique_ptr<CTexture> CTexture::LoadFromARGB(const BYTE* pixels, 
 
 bool CTexture::LoadFromFileInternal(const std::string& texturePath, unsigned int maxWidth, unsigned int maxHeight, bool autoRotate)
 {
-  unsigned int width = maxWidth ? std::min(maxWidth, (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize()) : (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize();
-  unsigned int height = maxHeight ? std::min(maxHeight, (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize()) : (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize();
+  unsigned int width = maxWidth ? MIN(maxWidth, (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize()) : (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize();
+  unsigned int height = maxHeight ? MIN(maxHeight, (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize()) : (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize();
 
 #ifdef TARGET_X360
   if (CServiceBroker::GetSettingsComponent()->GetAdvancedSettings()->m_useDDSFanart)
@@ -323,8 +323,8 @@ bool CTexture::LoadFromFileInMem(unsigned char* buffer, size_t size, const std::
   if (!buffer || !size)
     return false;
 
-  unsigned int width = maxWidth ? std::min(maxWidth, (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize()) : (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize();
-  unsigned int height = maxHeight ? std::min(maxHeight, (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize()) : (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize();
+  unsigned int width = maxWidth ? MIN(maxWidth, (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize()) : (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize();
+  unsigned int height = maxHeight ? MIN(maxHeight, (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize()) : (unsigned int)CServiceBroker::GetWinSystem()->GetGfxContext().GetMaxTextureSize();
 
   //ImageLib is sooo sloow for jpegs. Try our own decoder first. If it fails, fall back to ImageLib.
   if (mimeType == "image/jpeg")

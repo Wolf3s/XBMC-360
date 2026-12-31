@@ -15,6 +15,7 @@
 #include "threads/Event.h"
 #include "threads/Thread.h"
 
+#include <boost/weak_ptr.hpp>
 #include <memory>
 #include <vector>
 
@@ -100,11 +101,15 @@ public:
 
   bool WaitForEvent(CEvent& hEvent, unsigned int milliseconds);
 
+#ifdef TARGET_XBOX
+  void Finalize(boost::shared_ptr<CEvent>& unloaded);
+#endif
+
 private:
-#if defined(_XBOX) && !defined(TARGET_X360)
-  void UnloadExtensionLibs();
+#ifdef TARGET_XBOX
   void Finalize();
 
+  boost::weak_ptr<CEvent> m_unloadEvent;
   unsigned int m_endtime;
   LibraryLoader* m_pDll;
 #endif
@@ -122,8 +127,4 @@ private:
 
   // any global events that scripts should be using
   CEvent m_globalEvent;
-
-  // in order to finalize and unload the python library, need to save all the extension libraries that are
-  // loaded by it and unload them first (not done by finalize)
-  PythonExtensionLibraries m_extensions;
 };

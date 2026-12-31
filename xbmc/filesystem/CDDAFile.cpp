@@ -115,7 +115,7 @@ ssize_t CFileCDDA::Read(void* lpBuf, size_t uiBufSize)
     uiBufSize = SSIZE_MAX;
 
   // limit number of sectors that fits in buffer by m_iSectorCount
-  int iSectorCount = std::min((int)uiBufSize / CDIO_CD_FRAMESIZE_RAW, m_iSectorCount);
+  int iSectorCount = MIN((int)uiBufSize / CDIO_CD_FRAMESIZE_RAW, m_iSectorCount);
 
   if (iSectorCount <= 0)
     return -1;

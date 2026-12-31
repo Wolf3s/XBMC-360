@@ -323,11 +323,12 @@ bool CSystemGUIInfo::GetLabel(std::string& value, const CFileItem *item, int con
         GetFPS());
       return true;
     }
+#ifndef TARGET_X360
     case SYSTEM_BUILD_VERSION_SHORT:
       value = APP_VERSION_MAJOR "." APP_VERSION_MINOR;
       return true;
     case SYSTEM_BUILD_VERSION:
-      value = StringUtils::Format("Git: %s", APP_SCMID);
+      value = APP_VERSION_MAJOR "." APP_VERSION_MINOR " (" APP_VERSION_CODE ") Git:" APP_VERSION_GIT;
       return true;
     case SYSTEM_BUILD_DATE:
       value = __DATE__;
@@ -336,8 +337,9 @@ bool CSystemGUIInfo::GetLabel(std::string& value, const CFileItem *item, int con
       value = APP_VERSION_CODE;
       return true;
     case SYSTEM_BUILD_VERSION_GIT:
-      value = APP_SCMID;
+      value = APP_VERSION_GIT;
       return true;
+#endif
     case SYSTEM_FREE_MEMORY:
     case SYSTEM_FREE_MEMORY_PERCENT:
     case SYSTEM_USED_MEMORY:

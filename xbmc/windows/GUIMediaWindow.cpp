@@ -1318,7 +1318,7 @@ void CGUIMediaWindow::RestoreSelectedItemFromHistory()
   int selectedItemIndex = m_history.GetSelectedItemIndex(m_vecItems->GetPath());
   if (selectedItemIndex >= 0 && m_vecItems->Size() > 0)
   {
-    int newIndex = std::min(selectedItemIndex, m_vecItems->Size() - 1);
+    int newIndex = MIN(selectedItemIndex, m_vecItems->Size() - 1);
     m_viewControl.SetSelectedItem(newIndex);
     return;
   }

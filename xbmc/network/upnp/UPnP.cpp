@@ -827,7 +827,7 @@ bool CUPnP::StartServer()
     if (CUPnPSettings::GetInstance().GetMaximumReturnedItems() > 0)
     {
       // must be > UPNP_DEFAULT_MIN_RETURNED_ITEMS
-      CUPnPServer::m_MaxReturnedItems = std::max(
+      CUPnPServer::m_MaxReturnedItems = MAX(
           UPNP_DEFAULT_MIN_RETURNED_ITEMS, CUPnPSettings::GetInstance().GetMaximumReturnedItems());
     }
     CUPnPSettings::GetInstance().SetMaximumReturnedItems(CUPnPServer::m_MaxReturnedItems);

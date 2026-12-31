@@ -98,7 +98,7 @@ bool CCharsetDetection::DetectXmlEncoding(const char* const xmlContent, const si
   /* have some guessed encoding, try to use it */
   std::string convertedXml;
   /* use 'm_XmlDeclarationMaxLength * 4' below for UTF-32-like encodings */
-  if (!g_charsetConverter.ToUtf8(guessedEncoding, std::string(xmlContent, std::min(contentLength, m_XmlDeclarationMaxLength * 4)), convertedXml)
+  if (!g_charsetConverter.ToUtf8(guessedEncoding, std::string(xmlContent, MIN(contentLength, m_XmlDeclarationMaxLength * 4)), convertedXml)
       || convertedXml.empty())
     return false;  /* can't convert, guessed encoding is wrong */
 
@@ -175,7 +175,7 @@ bool CCharsetDetection::GetXmlEncodingFromDeclaration(const char* const xmlConte
   declaredEncoding.clear();
 
   // avoid extra large search
-  std::string strXml(xmlContent, std::min(contentLength, m_XmlDeclarationMaxLength));
+  std::string strXml(xmlContent, MIN(contentLength, m_XmlDeclarationMaxLength));
 
   size_t pos = strXml.find("<?xml");
   if (pos == std::string::npos || pos + 6 > strXml.length() || pos > strXml.find('<'))
@@ -183,7 +183,7 @@ bool CCharsetDetection::GetXmlEncodingFromDeclaration(const char* const xmlConte
 
   pos += 5; // 5 is length of "<?xml"
 
-  const size_t declLength = std::min(std::min(m_XmlDeclarationMaxLength, contentLength - pos), strXml.find('>', pos) - pos);
+  const size_t declLength = MIN(MIN(m_XmlDeclarationMaxLength, contentLength - pos), strXml.find('>', pos) - pos);
   const std::string xmlDecl(xmlContent + pos, declLength);
   const char* const xmlDeclC = xmlDecl.c_str(); // for faster processing of [] and for null-termination
 

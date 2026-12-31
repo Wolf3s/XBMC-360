@@ -300,7 +300,7 @@ bool CPartyModeManager::AddRandomSongs()
   if (iMissingSongs > 0)
   {
     // Limit songs fetched to remainder of songID cache
-    iMissingSongs = std::min(iMissingSongs, static_cast<int>(m_songIDCache.size()) - m_iMatchingSongsPicked);
+    iMissingSongs = MIN(iMissingSongs, static_cast<int>(m_songIDCache.size()) - m_iMatchingSongsPicked);
 
     // Pick iMissingSongs from remaining songID cache
     std::string sqlWhereMusic = "songview.idSong IN (";

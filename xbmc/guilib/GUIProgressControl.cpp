@@ -143,7 +143,7 @@ bool CGUIProgressControl::OnMessage(CGUIMessage& message)
 
 void CGUIProgressControl::SetPercentage(float fPercent)
 {
-  fPercent = std::max(0.0f, std::min(fPercent, 100.0f));
+  fPercent = MAX(0.0f, MIN(fPercent, 100.0f));
   if (m_fPercent != fPercent)
     SetInvalid();
   m_fPercent = fPercent;
@@ -350,13 +350,13 @@ void CGUIProgressControl::UpdateInfo(const CGUIListItem *item)
     {
       int value;
       if (CServiceBroker::GetGUI()->GetInfoManager().GetInt(value, m_iInfoCode, m_parentID, item))
-        m_fPercent = std::max(0.0f, std::min(static_cast<float>(value), 100.0f));
+        m_fPercent = MAX(0.0f, MIN(static_cast<float>(value), 100.0f));
     }
     if (m_iInfoCode2)
     {
       int value;
       if (CServiceBroker::GetGUI()->GetInfoManager().GetInt(value, m_iInfoCode2, m_parentID, item))
-        m_fPercent2 = std::max(0.0f, std::min(static_cast<float>(value), 100.0f));
+        m_fPercent2 = MAX(0.0f, MIN(static_cast<float>(value), 100.0f));
     }
   }
 }

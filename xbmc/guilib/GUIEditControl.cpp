@@ -418,7 +418,7 @@ void CGUIEditControl::RecalcRightLabelPosition()
   const float textWidth = m_label2.CalcTextWidth(text + L'|');
   const float beforeCursorWidth = m_label2.CalcTextWidth(text.substr(0, m_cursorPos));
   const float afterCursorWidth = m_label2.CalcTextWidth(text.substr(0, m_cursorPos) + L'|');
-  const float leftTextWidth = std::min(m_label.GetTextWidth(), m_label.GetMaxWidth());
+  const float leftTextWidth = MIN(m_label.GetTextWidth(), m_label.GetMaxWidth());
   float maxTextWidth = m_width - 2 * m_label.GetLabelInfo().offsetX;
 
   if (leftTextWidth > 0)
@@ -463,7 +463,7 @@ void CGUIEditControl::ProcessText(unsigned int currentTime)
   const float maxTextWidth = m_width * (HasFocus() ? 0.5f : 0.7f);
 
   const float leftTextWidth =
-      std::min(m_label.GetTextWidth(), maxTextWidth - 2 * m_label.GetLabelInfo().offsetX);
+      MIN(m_label.GetTextWidth(), maxTextWidth - 2 * m_label.GetLabelInfo().offsetX);
 
   changed |= m_label.SetMaxRect(m_posX, m_posY, maxTextWidth, m_height);
 

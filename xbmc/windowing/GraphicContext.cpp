@@ -1042,10 +1042,10 @@ CRect CGraphicContext::GenerateAABB(const CRect &rect) const
   z = 0.0f;
   ScaleFinalCoords(x4, y4, z);
 
-  return CRect( std::min(std::min(std::min(x1, x2), x3), x4),
-                std::min(std::min(std::min(y1, y2), y3), y4),
-                std::max(std::max(std::max(x1, x2), x3), x4),
-                std::max(std::max(std::max(y1, y2), y3), y4));
+  return CRect( MIN(MIN(MIN(x1, x2), x3), x4),
+                MIN(MIN(MIN(y1, y2), y3), y4),
+                MAX(MAX(MAX(x1, x2), x3), x4),
+                MAX(MAX(MAX(y1, y2), y3), y4));
 }
 
 void CGraphicContext::UpdateCameraPosition(const CPoint &camera)

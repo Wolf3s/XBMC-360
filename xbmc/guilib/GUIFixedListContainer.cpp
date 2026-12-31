@@ -18,7 +18,7 @@ CGUIFixedListContainer::CGUIFixedListContainer(int parentID, int controlID, floa
   ControlType = GUICONTAINER_FIXEDLIST;
   m_type = VIEW_TYPE_LIST;
   m_fixedCursor = fixedPosition;
-  m_cursorRange = std::max(0, cursorRange);
+  m_cursorRange = MAX(0, cursorRange);
   SetCursor(m_fixedCursor);
 }
 
@@ -141,15 +141,15 @@ void CGUIFixedListContainer::ValidateOffset()
   int minCursor, maxCursor;
   GetCursorRange(minCursor, maxCursor);
   // assure our cursor is between these limits
-  SetCursor(std::max(GetCursor(), minCursor));
-  SetCursor(std::min(GetCursor(), maxCursor));
+  SetCursor(MAX(GetCursor(), minCursor));
+  SetCursor(MIN(GetCursor(), maxCursor));
   int minOffset, maxOffset;
   GetOffsetRange(minOffset, maxOffset);
   // and finally ensure our offset is valid
   // don't validate offset if we are scrolling in case the tween image exceed <0, 1> range
   if (GetOffset() > maxOffset || (!m_scroller.IsScrolling() && m_scroller.GetValue() > maxOffset * m_layout->Size(m_orientation)))
   {
-    SetOffset(std::max(-minCursor, maxOffset));
+    SetOffset(MAX(-minCursor, maxOffset));
     m_scroller.SetValue(GetOffset() * m_layout->Size(m_orientation));
   }
   if (GetOffset() < minOffset || (!m_scroller.IsScrolling() && m_scroller.GetValue() < minOffset * m_layout->Size(m_orientation)))
@@ -207,7 +207,7 @@ bool CGUIFixedListContainer::SelectItemFromPoint(const CPoint &point)
   { // scroll backward
     if (!InsideLayout(m_layout, point))
       return false;
-    float amount = std::min((start - pos) / sizeOfItem, mouse_max_amount);
+    float amount = MIN((start - pos) / sizeOfItem, mouse_max_amount);
     m_analogScrollCount += amount * amount * mouse_scroll_speed;
     if (m_analogScrollCount > 1)
     {
@@ -221,7 +221,7 @@ bool CGUIFixedListContainer::SelectItemFromPoint(const CPoint &point)
     if (!InsideLayout(m_layout, point))
       return false;
     // scroll forward
-    float amount = std::min((pos - end) / sizeOfItem, mouse_max_amount);
+    float amount = MIN((pos - end) / sizeOfItem, mouse_max_amount);
     m_analogScrollCount += amount * amount * mouse_scroll_speed;
     if (m_analogScrollCount > 1)
     {
@@ -255,9 +255,9 @@ void CGUIFixedListContainer::SelectItem(int item)
 
     int cursor;
     if ((int)m_items.size() - 1 - item <= maxCursor - m_fixedCursor)
-      cursor = std::max(m_fixedCursor, maxCursor + item - (int)m_items.size() + 1);
+      cursor = MAX(m_fixedCursor, maxCursor + item - (int)m_items.size() + 1);
     else if (item <= m_fixedCursor - minCursor)
-      cursor = std::min(m_fixedCursor, minCursor + item);
+      cursor = MIN(m_fixedCursor, minCursor + item);
     else
       cursor = m_fixedCursor;
     if (cursor != GetCursor())
@@ -288,8 +288,8 @@ int CGUIFixedListContainer::GetCurrentPage() const
 
 void CGUIFixedListContainer::GetCursorRange(int &minCursor, int &maxCursor) const
 {
-  minCursor = std::max(m_fixedCursor - m_cursorRange, 0);
-  maxCursor = std::min(m_fixedCursor + m_cursorRange, m_itemsPerPage);
+  minCursor = MAX(m_fixedCursor - m_cursorRange, 0);
+  maxCursor = MIN(m_fixedCursor + m_cursorRange, m_itemsPerPage);
 
   if (!m_items.size())
   {

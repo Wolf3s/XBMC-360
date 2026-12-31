@@ -24,6 +24,7 @@
 #include <limits>
 
 #include "Event.h"
+#include "system.h"
 
 void CEvent::addGroup(XbmcThreads::CEventGroup* group)
 {

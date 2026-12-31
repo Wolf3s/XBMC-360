@@ -575,7 +575,7 @@ void CProfileManager::AddProfile(const CProfile &profile)
     CSingleLock lock(m_critical);
     // data integrity check - covers off migration from old profiles.xml,
     // incrementing of the m_nextIdProfile,and bad data coming in
-    m_nextProfileId = std::max(m_nextProfileId, profile.getId() + 1);
+    m_nextProfileId = MAX(m_nextProfileId, profile.getId() + 1);
 
     m_profiles.push_back(profile);
   }

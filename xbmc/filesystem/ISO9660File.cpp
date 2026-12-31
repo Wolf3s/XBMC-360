@@ -74,7 +74,7 @@ ssize_t CISO9660File::Read(void *buffer, size_t size)
     {
       if (m_cache.getMaxReadSize() )
       {
-        unsigned int lBytes2Read = std::min(m_cache.getMaxReadSize(), static_cast<unsigned int>(size));
+        unsigned int lBytes2Read = MIN(m_cache.getMaxReadSize(), static_cast<unsigned int>(size));
         m_cache.ReadData(pData, lBytes2Read );
         size -= lBytes2Read ;
         pData += lBytes2Read;

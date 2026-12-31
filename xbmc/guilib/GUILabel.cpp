@@ -219,7 +219,7 @@ void CGUILabel::UpdateRenderRect()
   // recalculate our text layout
   float width, height;
   m_textLayout.GetTextExtent(width, height);
-  width = std::min(width, GetMaxWidth());
+  width = MIN(width, GetMaxWidth());
   if (m_label.align & XBFONT_CENTER_Y)
     m_renderRect.y1 = m_maxRect.y1 + (m_maxRect.Height() - height) * 0.5f;
   else

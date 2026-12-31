@@ -328,7 +328,7 @@ bool CGUIPanelContainer::MoveUp(bool wrapAround)
   else if (wrapAround)
   { // move last item in list in this column
     SetCursor((GetCursor() % m_itemsPerRow) + (m_itemsPerPage - 1) * m_itemsPerRow);
-    int offset = std::max((int)GetRows() - m_itemsPerPage, 0);
+    int offset = MAX((int)GetRows() - m_itemsPerPage, 0);
     // should check here whether cursor is actually allowed here, and reduce accordingly
     if (offset * m_itemsPerRow + GetCursor() >= (int)m_items.size())
       SetCursor((int)m_items.size() - offset * m_itemsPerRow - 1);
@@ -388,7 +388,7 @@ void CGUIPanelContainer::ValidateOffset()
   // don't validate offset if we are scrolling in case the tween image exceed <0, 1> range
   if (GetOffset() > (int)GetRows() - m_itemsPerPage || (!m_scroller.IsScrolling() && m_scroller.GetValue() > ((int)GetRows() - m_itemsPerPage) * m_layout->Size(m_orientation)))
   {
-    SetOffset(std::max(0, (int)GetRows() - m_itemsPerPage));
+    SetOffset(MAX(0, (int)GetRows() - m_itemsPerPage));
     m_scroller.SetValue(GetOffset() * m_layout->Size(m_orientation));
   }
   if (GetOffset() < 0 || (!m_scroller.IsScrolling() && m_scroller.GetValue() < 0))

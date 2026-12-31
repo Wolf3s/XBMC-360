@@ -956,9 +956,9 @@ NPT_Result CUPnPServer::BuildResponse(PLT_ActionReference& action,
   // won't return more than UPNP_MAX_RETURNED_ITEMS items at a time to keep things smooth
   // 0 requested means as many as possible
   NPT_UInt32 max_count = (requested_count == 0) ? m_MaxReturnedItems
-                                                : std::min((unsigned long)requested_count,
+                                                : MIN((unsigned long)requested_count,
                                                            (unsigned long)m_MaxReturnedItems);
-  NPT_UInt32 stop_index = std::min((unsigned long)(starting_index + max_count),
+  NPT_UInt32 stop_index = MIN((unsigned long)(starting_index + max_count),
                                    (unsigned long)items.Size()); // don't return more than we can
 
   NPT_Cardinal count = 0;

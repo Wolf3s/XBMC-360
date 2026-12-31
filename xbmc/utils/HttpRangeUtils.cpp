@@ -288,7 +288,7 @@ bool CHttpRanges::Parse(const std::string& header, uint64_t totalLength)
 
     // make sure that the end position makes sense
     if (hasEnd)
-      end = std::min(end, lastPossiblePosition);
+      end = MIN(end, lastPossiblePosition);
 
     if (!hasStart && hasEnd)
     {

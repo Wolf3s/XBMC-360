@@ -245,7 +245,7 @@ void CGUIDialogColorPicker::OnInitWindow()
   }
 
   // if nothing is selected, select first item
-  m_viewControl.SetSelectedItem(std::max(GetSelectedItem(), 0));
+  m_viewControl.SetSelectedItem(MAX(GetSelectedItem(), 0));
 }
 
 void CGUIDialogColorPicker::OnDeinitWindow(int nextWindowID)

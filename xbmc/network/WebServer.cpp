@@ -1066,7 +1066,7 @@ ssize_t CWebServer::ContentReaderCallback(void* cls, uint64_t pos, char* buf, si
   if (context->writePosition < start || context->writePosition > end)
     context->writePosition = start;
   // adjust the maximum number of read bytes
-  maximum = std::min(maximum, end - context->writePosition + 1);
+  maximum = MIN(maximum, end - context->writePosition + 1);
 
   // seek to the position if necessary
   if (context->file->GetPosition() < 0 ||

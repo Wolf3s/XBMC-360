@@ -87,7 +87,7 @@ public:
         items.Sort(m_sort);
 
       // limit must not exceed the number of items
-      int limit = (m_limit == 0) ? items.Size() : std::min(static_cast<int>(m_limit), items.Size());
+      int limit = (m_limit == 0) ? items.Size() : MIN(static_cast<int>(m_limit), items.Size());
       if (limit < items.Size())
         m_items.reserve(limit + 1);
       else

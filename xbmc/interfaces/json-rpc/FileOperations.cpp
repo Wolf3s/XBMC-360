@@ -247,7 +247,7 @@ JSONRPC_STATUS CFileOperations::SetFileDetails(const std::string &method, ITrans
   {
     lastPlayed.Reset();
     SetFromDBDateTime(parameterObject["lastplayed"], lastPlayed);
-    playcount = lastPlayed.IsValid() ? std::max(1, playcount) : 0;
+    playcount = lastPlayed.IsValid() ? MAX(1, playcount) : 0;
   }
   if (!parameterObject["playcount"].isNull())
     playcount = parameterObject["playcount"].asInteger();

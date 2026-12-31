@@ -276,7 +276,7 @@ bool CGUIControlFactory::GetDimensions(const TiXmlNode* node,
   {
     if (hasRight)
     {
-      width = std::max(0.0f, right - left); // if left=0, this fills to size of parent
+      width = MAX(0.0f, right - left); // if left=0, this fills to size of parent
       hasLeft = true;
       hasWidth = true;
     }
@@ -284,12 +284,12 @@ bool CGUIControlFactory::GetDimensions(const TiXmlNode* node,
     {
       if (hasLeft)
       {
-        width = std::max(0.0f, (center - left) * 2);
+        width = MAX(0.0f, (center - left) * 2);
         hasWidth = true;
       }
       else if (center > 0 && center < parentSize)
       { // centre given, so fill to edge of parent
-        width = std::max(0.0f, std::min(parentSize - center, center) * 2);
+        width = MAX(0.0f, MIN(parentSize - center, center) * 2);
         left = center - width / 2;
         hasLeft = true;
         hasWidth = true;
@@ -297,7 +297,7 @@ bool CGUIControlFactory::GetDimensions(const TiXmlNode* node,
     }
     else if (hasLeft) // neither right nor center specified
     {
-      width = std::max(0.0f, parentSize - left); // if left=0, this fills to parent
+      width = MAX(0.0f, parentSize - left); // if left=0, this fills to parent
       hasWidth = true;
     }
   }
@@ -569,11 +569,11 @@ bool CGUIControlFactory::GetHitRect(const TiXmlNode* control, CRect& rect, const
     if (node->Attribute("w"))
       rect.x2 = (float)atof(node->Attribute("w")) + rect.x1;
     else if (node->Attribute("right"))
-      rect.x2 = std::min(ParsePosition(node->Attribute("right"), parentRect.Width()), rect.x1);
+      rect.x2 = MIN(ParsePosition(node->Attribute("right"), parentRect.Width()), rect.x1);
     if (node->Attribute("h"))
       rect.y2 = (float)atof(node->Attribute("h")) + rect.y1;
     else if (node->Attribute("bottom"))
-      rect.y2 = std::min(ParsePosition(node->Attribute("bottom"), parentRect.Height()), rect.y1);
+      rect.y2 = MIN(ParsePosition(node->Attribute("bottom"), parentRect.Height()), rect.y1);
     return true;
   }
   return false;
@@ -877,14 +877,14 @@ CGUIControl* CGUIControlFactory::Create(int parentID,
         posX -= width;
     }
     if (!width) // no width specified, so compute from parent
-      width = std::max(rect.Width() - posX, 0.0f);
+      width = MAX(rect.Width() - posX, 0.0f);
   }
   if (!GetDimensions(pControlNode, "top", "bottom", "centertop", "centerbottom", "height",
                      rect.Height(), posY, height, minHeight))
   {
     GetPosition(pControlNode, "posy", rect.Height(), posY);
     if (!height)
-      height = std::max(rect.Height() - posY, 0.0f);
+      height = MAX(rect.Height() - posY, 0.0f);
   }
 
   XMLUtils::GetFloat(pControlNode, "offsetx", offset.x);

@@ -298,8 +298,8 @@ CZoomEffect::CZoomEffect(const TiXmlElement *node, const CRect &rect) : CAnimEff
   float endPosX = rect.x1;
   float endPosY = rect.y1;
 
-  float width = std::max(rect.Width(), 0.001f);
-  float height = std::max(rect.Height(),0.001f);
+  float width = MAX(rect.Width(), 0.001f);
+  float height = MAX(rect.Height(),0.001f);
 
   const char *start = node->Attribute("start");
   if (start)
@@ -713,8 +713,8 @@ void CAnimation::Create(const TiXmlElement *node, const CRect &rect, int context
   unsigned int total = 0;
   for (std::vector<CAnimEffect*>::const_iterator i = m_effects.begin(); i != m_effects.end(); ++i)
   {
-    m_delay = std::min(m_delay, (*i)->GetDelay());
-    total = std::max(total, (*i)->GetLength());
+    m_delay = MIN(m_delay, (*i)->GetDelay());
+    total = MAX(total, (*i)->GetLength());
   }
   m_length = total - m_delay;
 }

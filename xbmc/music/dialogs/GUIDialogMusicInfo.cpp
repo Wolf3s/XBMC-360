@@ -672,8 +672,8 @@ void CGUIDialogMusicInfo::RefreshInfo()
 
 void CGUIDialogMusicInfo::SetUserrating(int userrating) const
 {
-  userrating = std::max(userrating, 0);
-  userrating = std::min(userrating, 10);
+  userrating = MAX(userrating, 0);
+  userrating = MIN(userrating, 10);
   if (userrating != m_item->GetMusicInfoTag()->GetUserrating())
   {
     m_item->GetMusicInfoTag()->SetUserrating(userrating);

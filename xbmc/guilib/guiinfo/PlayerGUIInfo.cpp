@@ -75,7 +75,7 @@ float CPlayerGUIInfo::GetSeekPercent() const
   float fPercentPerSecond = 100.0f / static_cast<float>(iTotal);
   float fPercent =
       fPercentPlayTime + fPercentPerSecond * m_appPlayer->GetSeekHandler().GetSeekSize();
-  fPercent = std::max(0.0f, std::min(fPercent, 100.0f));
+  fPercent = MAX(0.0f, MIN(fPercent, 100.0f));
   return fPercent;
 }
 

@@ -334,7 +334,7 @@ void CFileCache::Process()
     int64_t maxSourceRead = m_chunkSize;
     // Cap source read size by space available between current write position and EOF
     if (m_fileSize.value() != 0)
-      maxSourceRead = std::min(maxSourceRead, m_fileSize.value() - m_writePos);
+      maxSourceRead = MIN(maxSourceRead, m_fileSize.value() - m_writePos);
 
     /* Only read from source if there's enough write space in the cache
      * else we may keep disposing data and seeking back on (slow) source
@@ -552,7 +552,7 @@ int64_t CFileCache::Seek(int64_t iFilePosition, int iWhence)
       return m_nSeekResult;
 
     // Never request closer to end than one chunk. Speeds up tag reading
-    m_seekPos = std::min(iTarget, std::max((int64_t)0, m_fileSize.value() - m_chunkSize));
+    m_seekPos = MIN(iTarget, MAX((int64_t)0, m_fileSize.value() - m_chunkSize));
 
     m_seekEvent.Set();
     while (!m_seekEnded.WaitMSec(100))

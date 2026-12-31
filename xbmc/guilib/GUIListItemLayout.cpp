@@ -204,8 +204,8 @@ void CGUIListItemLayout::LoadLayout(TiXmlElement *layout, int context, bool focu
     m_width = maxWidth;
   if (!m_height)
     m_height = maxHeight;
-  m_width = std::max(1.0f, m_width);
-  m_height = std::max(1.0f, m_height);
+  m_width = MAX(1.0f, m_width);
+  m_height = MAX(1.0f, m_height);
   m_group.SetWidth(m_width);
   m_group.SetHeight(m_height);
 

@@ -31,6 +31,7 @@
 #include <time.h>
 #endif
 #include "SystemClock.h"
+#include "system.h"
 
 namespace XbmcThreads
 {
