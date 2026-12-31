@@ -41,7 +41,7 @@ CInputManager::~CInputManager()
 void CInputManager::InitializeInputs()
 {
 #ifdef TARGET_X360
-  m_Gamepad = Input::m_Gamepads;
+  m_Gamepad = ATG::Input::m_Gamepads;
 #else
   if (FAILED(XBInput_CreateGamepads(&m_Gamepad)))
   {
@@ -82,7 +82,7 @@ float MaxTrigger(XBGAMEPAD &gamepad)
 void CInputManager::ReadInput()
 {
 #ifdef TARGET_X360
-  Input::GetInput(m_Gamepad);
+  ATG::Input::GetInput(m_Gamepad);
 #else
   // Read the input from IR remote
   XBInput_GetInput(m_IR_Remote);

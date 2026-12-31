@@ -120,9 +120,9 @@
       <MinimalRebuild>true</MinimalRebuild>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
-      <PreprocessorDefinitions>_DEBUG;_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;_ITERATOR_DEBUG_LEVEL=0;_HAS_ITERATOR_DEBUGGING=0;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;_ITERATOR_DEBUG_LEVEL=0;_HAS_ITERATOR_DEBUGGING=0;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
       <CallAttributedProfiling>Callcap</CallAttributedProfiling>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;$(XEDK)Source\Samples\Common;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <CompileAs>CompileAsCpp</CompileAs>
@@ -153,7 +153,7 @@
       <MinimalRebuild>true</MinimalRebuild>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <PreprocessorDefinitions>_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;NDEBUG;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;NDEBUG;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
       <CallAttributedProfiling>Callcap</CallAttributedProfiling>
       <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
@@ -186,9 +186,9 @@
       <PREfast>AnalyzeOnly</PREfast>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
-      <PreprocessorDefinitions>_DEBUG;_XBOX;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;_ITERATOR_DEBUG_LEVEL=0;_HAS_ITERATOR_DEBUGGING=0;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
+      <PreprocessorDefinitions>_DEBUG;_XBOX;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;_ITERATOR_DEBUG_LEVEL=0;_HAS_ITERATOR_DEBUGGING=0;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
       <CallAttributedProfiling>Callcap</CallAttributedProfiling>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;$(XEDK)Source\Samples\Common;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
     </ClCompile>
@@ -211,9 +211,9 @@
       <FavorSizeOrSpeed>Size</FavorSizeOrSpeed>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <PreprocessorDefinitions>NDEBUG;_XBOX;PROFILE;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NDEBUG;_XBOX;PROFILE;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
       <CallAttributedProfiling>Callcap</CallAttributedProfiling>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;$(XEDK)Source\Samples\Common;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
     </ClCompile>
@@ -244,8 +244,8 @@
       <FavorSizeOrSpeed>Size</FavorSizeOrSpeed>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <PreprocessorDefinitions>NDEBUG;_XBOX;PROFILE;FASTCAP;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NDEBUG;_XBOX;PROFILE;FASTCAP;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;$(XEDK)Source\Samples\Common;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
     </ClCompile>
@@ -271,8 +271,8 @@
       <ExceptionHandling>false</ExceptionHandling>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <PreprocessorDefinitions>NDEBUG;_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NDEBUG;_XBOX;__STDC_CONSTANT_MACROS;HAS_UPNP;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;_ENABLE_SUBTITLES;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;$(XEDK)\Source\Samples\Common;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <BasicRuntimeChecks>Default</BasicRuntimeChecks>
       <InlineAssemblyOptimization>true</InlineAssemblyOptimization>
       <PreschedulingOptimization>true</PreschedulingOptimization>
@@ -318,8 +318,8 @@
       <ExceptionHandling>false</ExceptionHandling>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <PreprocessorDefinitions>NDEBUG;_XBOX;LTCG;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;NOMINMAX;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>NDEBUG;_XBOX;LTCG;HAS_UPNP;_ENABLE_SUBTITLES;__STDC_CONSTANT_MACROS;HAS_WEB_SERVER;CURL_STATICLIB;HAS_PYTHON;Py_NO_ENABLE_SHARED;TARGET_X360;_XBMC;WORDS_BIGENDIAN;__STDC_FORMAT_MACROS;__STDC_LIMIT_MACROS;HAVE_MSWINDOWS;BOOST_ALL_NO_LIB;TAGLIB_STATIC;HAS_GAMEPAD;HAS_FILESYSTEM;HAS_FILESYSTEM_SMB;HAS_VIDEO_PLAYBACK;HAS_XBOX_D3D;HAS_XBOX_NETWORK;HAS_EVENT_SERVER;HAS_TIME_SERVER;HAS_SYSINFO;HAS_WEB_INTERFACE</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>xbmc;xbmc\guilib;xbmc\platform\xbox;xbmc\utils;xbmc\cores\DVDPlayer;lib\boost;lib;lib\tinyxml;lib\fribidi;lib\pcre;lib\taglib;lib\libmicrohttpd\include;lib\libUPnP;lib\ffmpeg\vcproj\external;lib\libPython\Include;lib\libPython\PC;lib\libPython\xbox360;lib\libid3tag\include;lib\libjpeg\include;lib\freetype\freetype\include;lib\ffmpeg\;lib\ffmpeg\vcproj\external\include;sources\PAPlayer\libFlac\include;sources\PAPlayer\libmad\include;lib\libUPnP\Neptune\Source\Core;lib\libUPnP\Platinum\Source\Core;lib\libUPnP\Platinum\Source\Platinum;lib\libUPnP\Platinum\Source\Devices\MediaServer;lib\libUPnP\Platinum\Source\Devices\MediaRenderer;lib\libUPnP\Platinum\Source\Devices\MediaConnect;lib\libUPnP\Neptune\Source\System\Xbox;lib\libUPnP\Neptune\Source\System\Win32;lib\libcurl\include;lib\libsmb2;lib\libsmb2\include;lib\sqlite3\include;lib\libiconv\include;lib\libmicrohttpd\compat;lib\libdvdnav;lib\libdvdnav\src;lib\libdvdnav\src\dvdnav;lib\libdvdread;lib\libdvdread\src;lib\libdvdread\src\dvdread;lib\ffmpeg\vcproj\external\zlib;$(XEDK)Source\Samples\Common;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHa /bigobj %(AdditionalOptions)</AdditionalOptions>
       <RuntimeTypeInfo>true</RuntimeTypeInfo>
     </ClCompile>
@@ -334,6 +334,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="$(XEDK)\Source\Samples\Common\AtgInput.h" />
+    <ClInclude Include="$(XEDK)\Source\Samples\Common\AtgResource.h" />
+    <ClInclude Include="$(XEDK)\Source\Samples\Common\AtgUtil.h" />
+    <ClInclude Include="$(XEDK)\Source\Samples\Common\AtgApp.h" />
+    <ClInclude Include="$(XEDK)\Source\Samples\Common\AtgDevice.h" />
     <ClInclude Include="xbmc\addons\Addon.h" />
     <ClInclude Include="xbmc\addons\AddonBuilder.h" />
     <ClInclude Include="xbmc\addons\AddonDatabase.h" />
@@ -1233,52 +1238,25 @@
     <ClInclude Include="xbmc\platform\Filesystem.h" />
     <ClInclude Include="xbmc\platform\win32\CharsetConverter.h" />
     <ClInclude Include="xbmc\platform\xbmc.h" />
-    <ClInclude Include="xbmc\platform\xbox\atomic.h" />
-    <ClInclude Include="xbmc\platform\xbox\custom_launch_params.h" />
-    <ClInclude Include="xbmc\platform\xbox\emergency\Recovery.h" />
-    <ClInclude Include="xbmc\platform\xbox\filesystem\dosfs.h" />
-    <ClInclude Include="xbmc\platform\xbox\filesystem\Fat32Device.h" />
-    <ClInclude Include="xbmc\platform\xbox\filesystem\Fat32FileSystem.h" />
-    <ClInclude Include="xbmc\platform\xbox\filesystem\FatXDevice.h" />
-    <ClInclude Include="xbmc\platform\xbox\filesystem\FatXFileSystem.h" />
-    <ClInclude Include="xbmc\platform\xbox\filesystem\IDevice.h" />
-    <ClInclude Include="xbmc\platform\xbox\filesystem\IFileSystem.h" />
-    <ClInclude Include="xbmc\platform\xbox\filesystem\MemoryUnitManager.h" />
-    <ClInclude Include="xbmc\platform\xbox\input\Keyboard.h" />
-    <ClInclude Include="xbmc\platform\xbox\input\XboxKeyboard.h" />
-    <ClInclude Include="xbmc\platform\xbox\inttypes.h" />
-    <ClInclude Include="xbmc\platform\xbox\lcd\LCD.h" />
-    <ClInclude Include="xbmc\platform\xbox\lcd\LCDFactory.h" />
-    <ClInclude Include="xbmc\platform\xbox\ntddcdrm.h" />
-    <ClInclude Include="xbmc\platform\xbox\ntddstor.h" />
-    <ClInclude Include="xbmc\platform\xbox\PlatformDefs.h" />
-    <ClInclude Include="xbmc\platform\xbox\stat_utf8.h" />
-    <ClInclude Include="xbmc\platform\xbox\stdafx.h" />
-    <ClInclude Include="xbmc\platform\xbox\stdint.h" />
-    <ClInclude Include="xbmc\platform\xbox\stdio_utf8.h" />
-    <ClInclude Include="xbmc\platform\xbox\storage\IoSupport.h" />
-    <ClInclude Include="xbmc\platform\xbox\threads\Idle.h" />
-    <ClInclude Include="xbmc\platform\xbox\Undocumented.h" />
-    <ClInclude Include="xbmc\platform\xbox\utils\DelayController.h" />
-    <ClInclude Include="xbmc\platform\xbox\utils\FanController.h" />
-    <ClInclude Include="xbmc\platform\xbox\utils\FilterFlickerPatch.h" />
-    <ClInclude Include="xbmc\platform\xbox\utils\LED.h" />
-    <ClInclude Include="xbmc\platform\xbox\utils\memutil.h" />
-    <ClInclude Include="xbmc\platform\xbox\utils\Trainer.h" />
-    <ClInclude Include="xbmc\platform\xbox\XBAudioConfig.h" />
-    <ClInclude Include="xbmc\platform\xbox\xbeheader.h" />
-    <ClInclude Include="xbmc\platform\xbox\XBInputEx.h" />
-    <ClInclude Include="xbmc\platform\xbox\XBTimeZone.h" />
-    <ClInclude Include="xbmc\platform\xbox\XBVideoConfig.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKCRC.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKEEPROM.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKExports.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKflash.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKGeneral.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKHDD.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKRC4.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKSHA1.h" />
-    <ClInclude Include="xbmc\platform\xbox\XKUtils.h" />
+    <ClInclude Include="xbmc\platform\xbox360\atomic.h" />
+    <ClInclude Include="xbmc\platform\xbox360\custom_launch_params.h" />
+    <ClInclude Include="xbmc\platform\xbox360\input\Keyboard.h" />
+    <ClInclude Include="xbmc\platform\xbox360\input\XboxKeyboard.h" />
+    <ClInclude Include="xbmc\platform\xbox360\inttypes.h" />
+    <ClInclude Include="xbmc\platform\xbox360\ntddcdrm.h" />
+    <ClInclude Include="xbmc\platform\xbox360\ntddstor.h" />
+    <ClInclude Include="xbmc\platform\xbox360\PlatformDefs.h" />
+    <ClInclude Include="xbmc\platform\xbox360\stat_utf8.h" />
+    <ClInclude Include="xbmc\platform\xbox360\stdafx.h" />
+    <ClInclude Include="xbmc\platform\xbox360\stdio_utf8.h" />
+    <ClInclude Include="xbmc\platform\xbox360\Undocumented.h" />
+    <ClInclude Include="xbmc\platform\xbox360\utils\DelayController.h" />
+    <ClInclude Include="xbmc\platform\xbox360\utils\memutil.h" />
+    <ClInclude Include="xbmc\platform\xbox360\XBAudioConfig.h" />
+    <ClInclude Include="xbmc\platform\xbox360\xbeheader.h" />
+    <ClInclude Include="xbmc\platform\xbox360\XBKernalExports.h" />
+    <ClInclude Include="xbmc\platform\xbox360\XBTimeZone.h" />
+    <ClInclude Include="xbmc\platform\xbox360\XBVideoConfig.h" />
     <ClInclude Include="xbmc\PlayListPlayer.h" />
     <ClInclude Include="xbmc\playlists\PlayList.h" />
     <ClInclude Include="xbmc\playlists\PlayListB4S.h" />
@@ -1576,11 +1554,13 @@
     <ClInclude Include="xbmc\windows\GUIWindowStartup.h" />
     <ClInclude Include="xbmc\windows\GUIWindowSystemInfo.h" />
     <ClInclude Include="xbmc\XBDateTime.h" />
-    <ClInclude Include="xbmc\xbox\socket_emu\xb_emu_socket.h" />
-    <ClInclude Include="xbmc\xbox\XBInput.h" />
-    <ClInclude Include="xbmc\xbox\XBKernalExports.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="$(XEDK)\Source\Samples\Common\AtgInput.cpp" />
+    <ClCompile Include="$(XEDK)\Source\Samples\Common\AtgResource.cpp" />
+    <ClCompile Include="$(XEDK)\Source\Samples\Common\AtgUtil.cpp" />
+    <ClCompile Include="$(XEDK)\Source\Samples\Common\AtgApp.cpp" />
+    <ClCompile Include="$(XEDK)\Source\Samples\Common\AtgDevice.cpp" />
     <ClCompile Include="xbmc\addons\Addon.cpp">
       <ObjectFileName>$(IntDir)addons_Addon.obj</ObjectFileName>
     </ClCompile>
@@ -2789,98 +2769,31 @@
     </ClCompile>
     <ClCompile Include="xbmc\platform\win32\XTimeUtils.cpp" />
     <ClCompile Include="xbmc\platform\xbmc.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\emergency\Recovery.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
+    <ClCompile Include="xbmc\platform\xbox360\Filesystem.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\input\Keyboard.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\input\XboxKeyboard.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\IoSupport.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\main.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\stat_utf8.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\stdafx.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\stdio_utf8.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\strptime.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\strverscmp.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\utils\DelayController.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\utils\memutil.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\XBAudioConfig.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\xbeheader.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='CodeAnalysis|Xbox 360'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Xbox 360'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Profile|Xbox 360'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Profile_FastCap|Xbox 360'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release_New|Xbox 360'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Xbox 360'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release_LTCG|Xbox 360'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\Filesystem.cpp">
-      <ObjectFileName>$(IntDir)platform_xbox_Filesystem.obj</ObjectFileName>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\filesystem\dosfs.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\filesystem\Fat32Device.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\filesystem\Fat32FileSystem.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\filesystem\FatXDevice.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\filesystem\FatXFileSystem.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\filesystem\MemoryUnitManager.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\input\Keyboard.cpp">
-      <ObjectFileName>$(IntDir)platform_xbox_input_Keyboard.obj</ObjectFileName>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\input\XboxKeyboard.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\lcd\LCD.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\lcd\LCDFactory.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\main.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\stat_utf8.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\stdafx.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\stdio_utf8.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\storage\IoSupport.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\strptime.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\strverscmp.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\threads\Idle.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\utils\DelayController.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\utils\FanController.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\utils\FilterFlickerPatch.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\utils\LED.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\utils\memutil.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\utils\Trainer.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XBAudioConfig.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\xbeheader.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XBInputEx.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XBTimeZone.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\XBVideoConfig.cpp" />
-    <ClCompile Include="xbmc\platform\xbox\XKCRC.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XKEEPROM.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XKGeneral.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XKHDD.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XKRC4.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XKSHA1.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox\XKUtils.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
+    <ClCompile Include="xbmc\platform\xbox360\XBKernalExports.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\XBTimeZone.cpp" />
+    <ClCompile Include="xbmc\platform\xbox360\XBVideoConfig.cpp" />
     <ClCompile Include="xbmc\PlayListPlayer.cpp" />
     <ClCompile Include="xbmc\playlists\PlayList.cpp">
       <ObjectFileName>$(IntDir)playlists_PlayList.obj</ObjectFileName>
@@ -3148,9 +3061,6 @@
     <ClCompile Include="xbmc\windows\GUIWindowStartup.cpp" />
     <ClCompile Include="xbmc\windows\GUIWindowSystemInfo.cpp" />
     <ClCompile Include="xbmc\XBDateTime.cpp" />
-    <ClCompile Include="xbmc\xbox\IoSupport.cpp" />
-    <ClCompile Include="xbmc\xbox\XBInput.cpp" />
-    <ClCompile Include="xbmc\xbox\XBKernalExports.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="lib\fribidi\arabic-misc.tab.i" />

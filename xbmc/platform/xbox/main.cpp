@@ -16,7 +16,7 @@
 #include "utils/XTimeUtils.h"
 
 #ifdef TARGET_X360
-#include "xbox/XBKernalExports.h"
+#include "platform/xbox360/XBKernalExports.h"
 #else
 #include "platform/xbox/XKHDD.h"
 #include "platform/xbox/XKUtils.h"

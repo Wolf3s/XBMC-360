@@ -12,7 +12,8 @@
 #include "input/keyboard/Key.h"
 
 #ifdef TARGET_X360
-#include "xbox/XBInput.h"
+#include "AtgInput.h"
+#define XBGAMEPAD ATG::GAMEPAD
 #else
 #include "XBInput.h"
 #include "XBInputEx.h"

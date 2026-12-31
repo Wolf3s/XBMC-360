@@ -100,7 +100,9 @@
 #include "programs/launchers/ProgramLauncher.h"
 #include "utils/XTimeUtils.h"
 
-#ifndef TARGET_X360
+#ifdef TARGET_X360
+#include "AtgResource.h"
+#else
 #include "xbresource.h"
 #endif
 #include "platform/xbox/Undocumented.h"
