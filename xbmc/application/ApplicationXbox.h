@@ -11,16 +11,7 @@
 #include "application/IApplicationComponent.h"
 #include "storage/DetectDVDType.h"
 #include "utils/Stopwatch.h"
-
-#ifdef TARGET_X360
-#include <boost/shared_ptr.hpp>
-#include <string>
-
-class CSetting;
-class TiXmlNode;
-#else
 #include "platform/xbox/threads/Idle.h"
-#endif
 
 class CCdgParser;
 class CGUITextLayout;
@@ -97,8 +88,8 @@ public:
 private:
 #ifndef TARGET_X360
   MEDIA_DETECT::CDetectDVDMedia m_DetectDVDType;
-  CIdleThread m_idleThread;
 #endif
+  CIdleThread m_idleThread;
 
   bool m_hasMemoryUpgrade;
 

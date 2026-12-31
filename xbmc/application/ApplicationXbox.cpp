@@ -8,9 +8,9 @@
 
 #include "ApplicationXbox.h"
 
-#ifdef TARGET_X360
+#ifdef TARGET_X360 // Separate this into another file.
 CApplicationXbox::CApplicationXbox()
-  : m_hasMemoryUpgrade(true), m_bSpinDown(false), m_bNetworkSpinDown(false),
+  : m_hasMemoryUpgrade(false), m_bSpinDown(false), m_bNetworkSpinDown(false),
     m_dwSpinDownTime(0), m_pCdgParser(NULL), g_lcd(NULL), m_debugLayout(NULL)
 {
   memset(m_karaokeVoiceMask, 0, sizeof(m_karaokeVoiceMask));
@@ -19,7 +19,7 @@ CApplicationXbox::CApplicationXbox()
 // These services require original Xbox hardware or the DirectSound voice API.
 void CApplicationXbox::OnCreate() {}
 void CApplicationXbox::OnInitialize() {}
-float CApplicationXbox::GetCPUUsage() { return 0.0f; }
+float CApplicationXbox::GetCPUUsage() { return 100.0f - m_idleThread.GetRelativeUsage() * 100.0f; }
 bool CApplicationXbox::HasMemoryUpgrade() const { return m_hasMemoryUpgrade; }
 bool CApplicationXbox::MustBlockHDSpinDown(bool) { return false; }
 void CApplicationXbox::CheckNetworkHDSpinDown(bool) {}

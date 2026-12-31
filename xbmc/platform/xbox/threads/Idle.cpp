@@ -40,6 +40,16 @@ void CIdleThread::Process()
 {
   while (!m_bStop)
   {
+#ifdef TARGET_X360
+	__asm
+	{
+		NOP
+		NOP
+		NOP
+		NOP
+		NOP
+	}
+#else
     __asm
     {
       hlt
@@ -49,5 +59,6 @@ void CIdleThread::Process()
       hlt
       hlt
     }
+#endif
   }
 }

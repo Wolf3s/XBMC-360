@@ -1108,9 +1108,6 @@
     <ClInclude Include="xbmc\interfaces\python\swig.h" />
     <ClInclude Include="xbmc\interfaces\python\XBPython.h" />
     <ClInclude Include="xbmc\IProgressCallback.h" />
-    <ClInclude Include="xbmc\karaoke\Cdg.h" />
-    <ClInclude Include="xbmc\karaoke\CdgParser.h" />
-    <ClInclude Include="xbmc\karaoke\CdgVoiceManager.h" />
     <ClInclude Include="xbmc\LangInfo.h" />
     <ClInclude Include="xbmc\LockType.h" />
     <ClInclude Include="xbmc\media\MediaLockState.h" />
@@ -1257,6 +1254,7 @@
     <ClInclude Include="xbmc\platform\xbox360\XBKernalExports.h" />
     <ClInclude Include="xbmc\platform\xbox360\XBTimeZone.h" />
     <ClInclude Include="xbmc\platform\xbox360\XBVideoConfig.h" />
+    <ClInclude Include="xbmc\platform\xbox\threads\Idle.h" />
     <ClInclude Include="xbmc\PlayListPlayer.h" />
     <ClInclude Include="xbmc\playlists\PlayList.h" />
     <ClInclude Include="xbmc\playlists\PlayListB4S.h" />
@@ -2610,15 +2608,6 @@
     <ClCompile Include="xbmc\interfaces\python\PythonInvoker.cpp" />
     <ClCompile Include="xbmc\interfaces\python\swig.cpp" />
     <ClCompile Include="xbmc\interfaces\python\XBPython.cpp" />
-    <ClCompile Include="xbmc\karaoke\Cdg.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\karaoke\CdgParser.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\karaoke\CdgVoiceManager.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
     <ClCompile Include="xbmc\LangInfo.cpp" />
     <ClCompile Include="xbmc\media\MediaType.cpp" />
     <ClCompile Include="xbmc\MediaSource.cpp" />
@@ -2794,6 +2783,7 @@
     <ClCompile Include="xbmc\platform\xbox360\XBKernalExports.cpp" />
     <ClCompile Include="xbmc\platform\xbox360\XBTimeZone.cpp" />
     <ClCompile Include="xbmc\platform\xbox360\XBVideoConfig.cpp" />
+    <ClCompile Include="xbmc\platform\xbox\threads\Idle.cpp" />
     <ClCompile Include="xbmc\PlayListPlayer.cpp" />
     <ClCompile Include="xbmc\playlists\PlayList.cpp">
       <ObjectFileName>$(IntDir)playlists_PlayList.obj</ObjectFileName>

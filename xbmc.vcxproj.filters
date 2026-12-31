@@ -307,9 +307,6 @@
     <Filter Include="interfaces\swig">
       <UniqueIdentifier>{E9E53435-0042-5198-A266-8F13D10F580B}</UniqueIdentifier>
     </Filter>
-    <Filter Include="karaoke">
-      <UniqueIdentifier>{5D2CE058-B741-5742-B663-1304F04FF5E9}</UniqueIdentifier>
-    </Filter>
     <Filter Include="media">
       <UniqueIdentifier>{67319E1E-B6D6-52D2-A0DB-B7F559E99868}</UniqueIdentifier>
     </Filter>
@@ -468,6 +465,9 @@
     </Filter>
     <Filter Include="platform\xbox360\xedk">
       <UniqueIdentifier>{5de788eb-d95d-4dcd-89f6-1f543db25225}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="platform\xbox360\threads">
+      <UniqueIdentifier>{6b4aaae5-090a-4f87-b748-d546ca9e10a8}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -685,9 +685,6 @@
       <Filter>application</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\application\ApplicationVolumeHandling.h">
-      <Filter>application</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\application\ApplicationXbox.h">
       <Filter>application</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\application\IApplicationComponent.h">
@@ -2735,15 +2732,6 @@
       <Filter>interfaces\python</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\IProgressCallback.h" />
-    <ClInclude Include="xbmc\karaoke\Cdg.h">
-      <Filter>karaoke</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\karaoke\CdgParser.h">
-      <Filter>karaoke</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\karaoke\CdgVoiceManager.h">
-      <Filter>karaoke</Filter>
-    </ClInclude>
     <ClInclude Include="xbmc\LangInfo.h" />
     <ClInclude Include="xbmc\LockType.h" />
     <ClInclude Include="xbmc\media\MediaLockState.h">
@@ -4045,6 +4033,12 @@
     <ClInclude Include="$(XEDK)\Source\Samples\Common\AtgApp.h">
       <Filter>platform\xbox360\xedk</Filter>
     </ClInclude>
+    <ClInclude Include="xbmc\platform\xbox\threads\Idle.h">
+      <Filter>platform\xbox360\threads</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\application\ApplicationXbox.h">
+      <Filter>application</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="xbmc\addons\Addon.cpp">
@@ -4207,9 +4201,6 @@
       <Filter>application</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\application\ApplicationVolumeHandling.cpp">
-      <Filter>application</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\application\ApplicationXbox.cpp">
       <Filter>application</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\Autorun.cpp" />
@@ -5872,15 +5863,6 @@
     <ClCompile Include="xbmc\interfaces\python\XBPython.cpp">
       <Filter>interfaces\python</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\karaoke\Cdg.cpp">
-      <Filter>karaoke</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\karaoke\CdgParser.cpp">
-      <Filter>karaoke</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\karaoke\CdgVoiceManager.cpp">
-      <Filter>karaoke</Filter>
-    </ClCompile>
     <ClCompile Include="xbmc\LangInfo.cpp" />
     <ClCompile Include="xbmc\media\MediaType.cpp">
       <Filter>media</Filter>
@@ -6982,6 +6964,12 @@
     </ClCompile>
     <ClCompile Include="$(XEDK)\Source\Samples\Common\AtgApp.cpp">
       <Filter>platform\xbox360\xedk</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\platform\xbox\threads\Idle.cpp">
+      <Filter>platform\xbox360\threads</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\application\ApplicationXbox.cpp">
+      <Filter>application</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
