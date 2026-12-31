@@ -20,11 +20,10 @@
 CRenderSystemXbox360::CRenderSystemXbox360() : CRenderSystemBase()
 {
   ZeroMemory(&m_d3dpp, sizeof(m_d3dpp));
-  m_d3dpp.BackBufferWidth = 720;
-  m_d3dpp.BackBufferHeight = 576;
+  m_d3dpp.BackBufferWidth = 1280;
+  m_d3dpp.BackBufferHeight = 720;
   m_d3dpp.BackBufferFormat = D3DFMT_LIN_X8R8G8B8;
   m_d3dpp.BackBufferCount = 1;
-  m_d3dpp.AutoDepthStencilFormat = D3DFMT_D24S8;
   m_d3dpp.SwapEffect = D3DSWAPEFFECT_DISCARD;
   m_d3dpp.PresentationInterval = D3DPRESENT_INTERVAL_DEFAULT;
 
@@ -52,7 +51,7 @@ bool CRenderSystemXbox360::InitRenderSystem()
 
   // TODO: CGraphicsContext refactor (next two lines)
   CServiceBroker::GetWinSystem()->GetGfxContext().SetD3DParameters(&m_d3dpp);
-  CServiceBroker::GetWinSystem()->GetGfxContext().SetVideoResolution(initialResolution, TRUE);
+  CServiceBroker::GetWinSystem()->GetGfxContext().SetVideoResolution(initialResolution);
 
   if (FAILED(m_pD3D->CreateDevice(0, D3DDEVTYPE_HAL, NULL, D3DCREATE_HARDWARE_VERTEXPROCESSING, &m_d3dpp, &m_pd3dDevice)) ||
       !CGUITextureD3D9::AllocateShared(m_pd3dDevice))
