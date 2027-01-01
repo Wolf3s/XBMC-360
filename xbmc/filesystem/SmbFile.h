@@ -43,19 +43,6 @@
 
 #include <string>
 
-#ifdef TARGET_X360
-#include <boost/shared_ptr.hpp>
-
-struct smb2_context;
-struct smb2fh;
-
-namespace XFILE
-{
-typedef boost::shared_ptr<smb2_context> SMB2Context;
-SMB2Context ConnectSMBShare(const CURL& url, std::string& path, int* error = NULL);
-}
-
-#else
 #define NT_STATUS_CONNECTION_REFUSED long(0xC0000000 | 0x0236)
 #define NT_STATUS_INVALID_HANDLE long(0xC0000000 | 0x0008)
 #define NT_STATUS_ACCESS_DENIED long(0xC0000000 | 0x0022)
@@ -87,7 +74,6 @@ private:
 
 extern CSMB smb;
 
-#endif
 namespace XFILE
 {
 class CSmbFile : public IFile
@@ -116,18 +102,11 @@ public:
   //virtual int  GetChunkSize() {return 1;}
 
 protected:
-#ifdef TARGET_X360
-  bool OpenFile(const CURL& url, int flags);
-  SMB2Context m_context;
-  smb2fh* m_file;
-  int64_t m_fileSize;
-#else
   CURL m_url;
   bool IsValidFile(const std::string& strFileName);
   std::string GetAuthenticatedPath(const CURL &url);
   int64_t m_fileSize;
   int m_fd;
-#endif
 };
 }
 

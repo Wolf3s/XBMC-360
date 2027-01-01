@@ -832,8 +832,8 @@
     <ClInclude Include="xbmc\filesystem\ShoutcastFile.h" />
     <ClInclude Include="xbmc\filesystem\SIDFileDirectory.h" />
     <ClInclude Include="xbmc\filesystem\SmartPlaylistDirectory.h" />
-    <ClInclude Include="xbmc\filesystem\SMBDirectory.h" />
-    <ClInclude Include="xbmc\filesystem\SmbFile.h" />
+    <ClInclude Include="xbmc\filesystem\SMB2Directory.h" />
+    <ClInclude Include="xbmc\filesystem\Smb2File.h" />
     <ClInclude Include="xbmc\filesystem\SndtrkDirectory.h" />
     <ClInclude Include="xbmc\filesystem\SndtrkFile.h" />
     <ClInclude Include="xbmc\filesystem\SourcesDirectory.h" />
@@ -2333,8 +2333,8 @@
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="xbmc\filesystem\SmartPlaylistDirectory.cpp" />
-    <ClCompile Include="xbmc\filesystem\SMBDirectory.cpp" />
-    <ClCompile Include="xbmc\filesystem\SmbFile.cpp" />
+    <ClCompile Include="xbmc\filesystem\SMB2Directory.cpp" />
+    <ClCompile Include="xbmc\filesystem\Smb2File.cpp" />
     <ClCompile Include="xbmc\filesystem\SndtrkDirectory.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>

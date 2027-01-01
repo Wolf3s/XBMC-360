@@ -43,13 +43,6 @@
 #include "threads/SingleLock.h"
 #include "PasswordManager.h"
 
-#ifdef TARGET_X360
-#include <errno.h>
-#include <libsmb2.h>
-
-using namespace XFILE;
-
-#else
 #include "libsmb/xbLibSmb.h"
 
 struct CachedDirEntry
@@ -61,7 +54,6 @@ struct CachedDirEntry
 using namespace XFILE;
 using namespace std;
 
-#endif
 CSMBDirectory::CSMBDirectory(void)
 {
 }
@@ -70,69 +62,6 @@ CSMBDirectory::~CSMBDirectory(void)
 {
 }
 
-#ifdef TARGET_X360
-bool CSMBDirectory::GetDirectory(const CURL& url, CFileItemList& items)
-{
-  std::string path;
-  int error = 0;
-  SMB2Context context = ConnectSMBShare(url, path, &error);
-  if (!context)
-  {
-    if (error == -EACCES && (m_flags & DIR_FLAG_ALLOW_PROMPT))
-      RequireAuthentication(url);
-    return false;
-  }
-
-  smb2dir* directory = smb2_opendir(context.get(), path.c_str());
-  if (!directory)
-    return false;
-
-  while (smb2dirent* entry = smb2_readdir(context.get(), directory))
-  {
-    const std::string name(entry->name);
-    if (name == "." || name == ".." || name == "lost+found")
-      continue;
-    CFileItemPtr item(new CFileItem(name));
-    item->m_bIsFolder = entry->st.smb2_type == SMB2_TYPE_DIRECTORY;
-    std::string itemPath = URIUtils::AddFileToFolder(url.Get(), name);
-    if (item->m_bIsFolder)
-      URIUtils::AddSlashAtEnd(itemPath);
-    else
-      item->m_dwSize = entry->st.smb2_size;
-    item->SetPath(itemPath);
-    item->m_dateTime.SetFromUTCDateTime(static_cast<time_t>(entry->st.smb2_mtime));
-    items.Add(item);
-  }
-  smb2_closedir(context.get(), directory);
-  return true;
-}
-
-bool CSMBDirectory::Create(const CURL& url)
-{
-  std::string path;
-  SMB2Context context = ConnectSMBShare(url, path);
-  if (!context || path.empty())
-    return false;
-  const int status = smb2_mkdir(context.get(), path.c_str());
-  return status == 0 || status == -EEXIST;
-}
-
-bool CSMBDirectory::Remove(const CURL& url)
-{
-  std::string path;
-  SMB2Context context = ConnectSMBShare(url, path);
-  if (!context || path.empty())
-    return false;
-  const int status = smb2_rmdir(context.get(), path.c_str());
-  return status == 0 || status == -ENOENT;
-}
-
-bool CSMBDirectory::Exists(const CURL& url)
-{
-  struct __stat64 info;
-  return CSmbFile().Stat(url, &info) == 0 && (info.st_mode & _S_IFDIR) != 0;
-}
-#else
 bool CSMBDirectory::GetDirectory(const CURL& url, CFileItemList &items)
 {
   // We accept smb://[[[domain;]user[:password@]]server[/share[/path[/file]]]]
@@ -469,4 +398,3 @@ bool CSMBDirectory::Exists(const CURL& url2)
 
   return (info.st_mode & S_IFDIR) ? true : false;
 }
-#endif

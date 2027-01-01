@@ -13,7 +13,11 @@
 #include "DAVFile.h"
 #include "ShoutcastFile.h"
 #ifdef HAS_FILESYSTEM_SMB
+#ifdef TARGET_X360
+#include "Smb2File.h"
+#else
 #include "SmbFile.h"
+#endif
 #endif
 #ifndef TARGET_X360
 #include "SndtrkFile.h"

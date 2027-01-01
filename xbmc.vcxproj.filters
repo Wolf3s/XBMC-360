@@ -1921,12 +1921,6 @@
     <ClInclude Include="xbmc\filesystem\SmartPlaylistDirectory.h">
       <Filter>filesystem</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\filesystem\SMBDirectory.h">
-      <Filter>filesystem</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\filesystem\SmbFile.h">
-      <Filter>filesystem</Filter>
-    </ClInclude>
     <ClInclude Include="xbmc\filesystem\SndtrkDirectory.h">
       <Filter>filesystem</Filter>
     </ClInclude>
@@ -4039,6 +4033,12 @@
     <ClInclude Include="xbmc\application\ApplicationXbox.h">
       <Filter>application</Filter>
     </ClInclude>
+    <ClInclude Include="xbmc\filesystem\SMB2Directory.h">
+      <Filter>filesystem</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\filesystem\Smb2File.h">
+      <Filter>filesystem</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="xbmc\addons\Addon.cpp">
@@ -5173,12 +5173,6 @@
       <Filter>filesystem</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\filesystem\SmartPlaylistDirectory.cpp">
-      <Filter>filesystem</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\filesystem\SMBDirectory.cpp">
-      <Filter>filesystem</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\filesystem\SmbFile.cpp">
       <Filter>filesystem</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\filesystem\SndtrkDirectory.cpp">
@@ -6970,6 +6964,12 @@
     </ClCompile>
     <ClCompile Include="xbmc\application\ApplicationXbox.cpp">
       <Filter>application</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\filesystem\SMB2Directory.cpp">
+      <Filter>filesystem</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\filesystem\Smb2File.cpp">
+      <Filter>filesystem</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

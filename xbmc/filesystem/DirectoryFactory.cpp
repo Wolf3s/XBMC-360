@@ -31,7 +31,11 @@
 
 #include "HDDirectory.h"
 #ifdef HAS_FILESYSTEM_SMB
+#ifdef TARGET_X360
+#include "SMB2Directory.h"
+#else
 #include "SMBDirectory.h"
+#endif
 #endif
 #ifndef TARGET_X360
 #include "CDDADirectory.h"

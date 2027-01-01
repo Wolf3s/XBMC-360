@@ -34,12 +34,9 @@ public:
   virtual bool Create(const CURL& url);
   virtual bool Exists(const CURL& url);
   virtual bool Remove(const CURL& url);
-
-#ifndef TARGET_X360
   int Open(const CURL &url);
 
 private:
   int OpenDir(const CURL &url, std::string& strAuth);
-#endif
 };
 }
