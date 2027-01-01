@@ -1,14 +1,4 @@
 @echo off
-setlocal
-set "TARGET=ogxbox"
-if not "%~1"=="" (
-    if /i not "%~1"=="--target" goto :usage
-    if /i not "%~2"=="ogxbox" if /i not "%~2"=="x360" goto :usage
-    if not "%~3"=="" goto :usage
-    set "TARGET=%~2"
-)
-
-cd /d "%~dp0" || exit /b 1
 ECHO ----------------------------------------
 echo Creating Estuary Build Folder
 IF EXIST BUILD rmdir BUILD /S /Q
@@ -23,12 +13,7 @@ Echo exclude.txt>>exclude.txt
 
 ECHO ----------------------------------------
 ECHO Creating XPR File...
-if /i "%TARGET%"=="x360" (
-    START /B /WAIT ..\..\tools\XBMC360Tex\dist\XBMC360Tex -input media -output media\Textures.xpr
-) else (
-    START /B /WAIT ..\..\tools\XBMCTex\dist\XBMCTex -input media -output media -noprotect
-)
-if errorlevel 1 exit /b 1
+START /B /WAIT ..\..\Tools\XBMCTex\dist\XBMCTex -input media -output media -noprotect
 
 ECHO ----------------------------------------
 ECHO Copying XPR File...
@@ -53,8 +38,3 @@ del exclude.txt
 
 copy *.xml "BUILD\skin.estuary\"
 copy *.txt "BUILD\skin.estuary\"
-exit /b %ERRORLEVEL%
-
-:usage
-echo Usage: build.bat [--target ogxbox^|x360]
-exit /b 1
