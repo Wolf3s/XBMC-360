@@ -1364,11 +1364,9 @@
     <ClInclude Include="xbmc\threads\LockFree.h" />
     <ClInclude Include="xbmc\threads\platform\Condition.h" />
     <ClInclude Include="xbmc\threads\platform\CriticalSection.h" />
-    <ClInclude Include="xbmc\threads\platform\ThreadImpl.h" />
     <ClInclude Include="xbmc\threads\platform\ThreadLocal.h" />
     <ClInclude Include="xbmc\threads\platform\win\Condition.h" />
     <ClInclude Include="xbmc\threads\platform\win\CriticalSection.h" />
-    <ClInclude Include="xbmc\threads\platform\win\ThreadImpl.h" />
     <ClInclude Include="xbmc\threads\platform\win\ThreadLocal.h" />
     <ClInclude Include="xbmc\threads\platform\win\Win32Exception.h" />
     <ClInclude Include="xbmc\threads\SharedSection.h" />
@@ -2886,15 +2884,7 @@
     <ClCompile Include="xbmc\threads\Atomics.cpp" />
     <ClCompile Include="xbmc\threads\Event.cpp" />
     <ClCompile Include="xbmc\threads\LockFree.cpp" />
-    <ClCompile Include="xbmc\threads\platform\Implementation.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\threads\platform\ThreadImpl.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
-    <ClCompile Include="xbmc\threads\platform\win\ThreadImpl.cpp">
-      <ExcludedFromBuild>true</ExcludedFromBuild>
-    </ClCompile>
+    <ClCompile Include="xbmc\threads\platform\Implementation.cpp" />
     <ClCompile Include="xbmc\threads\platform\win\Win32Exception.cpp" />
     <ClCompile Include="xbmc\threads\SystemClock.cpp" />
     <ClCompile Include="xbmc\threads\Thread.cpp" />

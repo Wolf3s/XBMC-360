@@ -3387,13 +3387,7 @@
     <ClInclude Include="xbmc\threads\LockFree.h">
       <Filter>threads</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\threads\platform\Condition.h">
-      <Filter>threads\platform</Filter>
-    </ClInclude>
     <ClInclude Include="xbmc\threads\platform\CriticalSection.h">
-      <Filter>threads\platform</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\threads\platform\ThreadImpl.h">
       <Filter>threads\platform</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\threads\platform\ThreadLocal.h">
@@ -3403,9 +3397,6 @@
       <Filter>threads\platform\win</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\threads\platform\win\CriticalSection.h">
-      <Filter>threads\platform\win</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\threads\platform\win\ThreadImpl.h">
       <Filter>threads\platform\win</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\threads\platform\win\ThreadLocal.h">
@@ -4038,6 +4029,9 @@
     </ClInclude>
     <ClInclude Include="xbmc\filesystem\Smb2File.h">
       <Filter>filesystem</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\threads\platform\Condition.h">
+      <Filter>threads\platform</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -6436,15 +6430,6 @@
     <ClCompile Include="xbmc\threads\LockFree.cpp">
       <Filter>threads</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\threads\platform\Implementation.cpp">
-      <Filter>threads\platform</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\threads\platform\ThreadImpl.cpp">
-      <Filter>threads\platform</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\threads\platform\win\ThreadImpl.cpp">
-      <Filter>threads\platform\win</Filter>
-    </ClCompile>
     <ClCompile Include="xbmc\threads\platform\win\Win32Exception.cpp">
       <Filter>threads\platform\win</Filter>
     </ClCompile>
@@ -6970,6 +6955,9 @@
     </ClCompile>
     <ClCompile Include="xbmc\filesystem\Smb2File.cpp">
       <Filter>filesystem</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\threads\platform\Implementation.cpp">
+      <Filter>threads\platform</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

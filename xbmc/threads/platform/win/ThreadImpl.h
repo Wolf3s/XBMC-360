@@ -28,11 +28,6 @@
 
 struct threadOpaque
 {
-#ifdef TARGET_X360
-  threadOpaque() : handle(NULL) {}
-  // Thread.h undefines the XDK macro to declare CThread::GetCurrentThread.
-  static HANDLE CurrentThreadHandle() { return GetCurrentThread(); }
-#endif
   HANDLE handle;
 };
 

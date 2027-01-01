@@ -140,9 +140,7 @@ bool CThread::WaitForThreadExit(unsigned int milliseconds)
   {
     // boost priority of thread we are waiting on to same as caller
     int callee = GetThreadPriority(m_ThreadOpaque.handle);
-#ifdef TARGET_X360
-    int caller = GetThreadPriority(ThreadOpaque::CurrentThreadHandle());
-#elif defined(_XBOX)
+#ifdef _XBOX
     int caller = GetThreadPriority(NtCurrentThread());
 #else
     int caller = GetThreadPriority(::GetCurrentThread());
