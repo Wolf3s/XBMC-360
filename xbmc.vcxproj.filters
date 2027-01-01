@@ -469,6 +469,9 @@
     <Filter Include="platform\xbox360\threads">
       <UniqueIdentifier>{6b4aaae5-090a-4f87-b748-d546ca9e10a8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="cores\DllLoader\exports\emu_socket">
+      <UniqueIdentifier>{6e99156b-5f92-4012-8105-265790e4ffa4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="xbmc\addons\Addon.h">
@@ -1311,19 +1314,7 @@
     <ClInclude Include="xbmc\cores\AudioRenderers\XAudio2.h">
       <Filter>cores\AudioRenderers</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\cores\DllLoader\exports\addrinfo.h">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\cores\DllLoader\exports\addrsize.h">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\cores\DllLoader\exports\bittypes.h">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClInclude>
     <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket.h">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\cores\DllLoader\exports\sockstorage.h">
       <Filter>cores\DllLoader\exports</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\cores\DllLoader\exports\xb_emu_socket.h">
@@ -4039,6 +4030,24 @@
     <ClInclude Include="xbmc\filesystem\Smb2File.h">
       <Filter>filesystem</Filter>
     </ClInclude>
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_dummy.h">
+      <Filter>cores\DllLoader\exports</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\bittypes.h">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\emu_socket.h">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\sockstorage.h">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\addrinfo.h">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\addrsize.h">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="xbmc\addons\Addon.cpp">
@@ -4666,21 +4675,6 @@
       <Filter>cores\AudioRenderers</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket.cpp">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\getaddrinfo.c">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\getnameinfo.c">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\inet_aton.c">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\inet_ntop.c">
-      <Filter>cores\DllLoader\exports</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\inet_pton.c">
       <Filter>cores\DllLoader\exports</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\cores\DVDPlayer\DVDAudio.cpp">
@@ -6970,6 +6964,24 @@
     </ClCompile>
     <ClCompile Include="xbmc\filesystem\Smb2File.cpp">
       <Filter>filesystem</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_dummy.cpp">
+      <Filter>cores\DllLoader\exports</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\getaddrinfo.c">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\getnameinfo.c">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\inet_aton.c">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\inet_ntop.c">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\inet_pton.c">
+      <Filter>cores\DllLoader\exports\emu_socket</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

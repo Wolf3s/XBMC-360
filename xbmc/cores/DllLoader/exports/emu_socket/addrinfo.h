@@ -27,7 +27,7 @@
  * SUCH DAMAGE.
  */
 
-/* $Id: addrinfo.h 31144 2012-07-15 15:38:56Z buzz $ */
+/* $Id$ */
 
 #ifndef HAVE_ADDRINFO
 

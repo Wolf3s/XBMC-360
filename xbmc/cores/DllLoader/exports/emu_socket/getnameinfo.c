@@ -55,18 +55,18 @@
 #include <errno.h>
 
 #ifdef _XBOX
-extern struct mphostent* __stdcall sckemu_gethostbyname(const char* name);
-#define gethostbyname(name) sckemu_gethostbyname(name)
+extern struct mphostent* __stdcall dllgethostbyname(const char* name);
+#define gethostbyname(name) dllgethostbyname(name)
 
-extern struct mphostent* __stdcall sckemu_gethostbyaddr(const char* addr, int len, int type);
-#define gethostbyaddr(addr, len, type) sckemu_gethostbyaddr(addr, len, type)
+extern struct mphostent* __stdcall dllgethostbyaddr(const char* addr, int len, int type);
+#define gethostbyaddr(addr, len, type) dllgethostbyaddr(addr, len, type)
 #endif
 
-extern struct servent* __stdcall sckemu_getservbyname(const char* name, const char* proto);
-#define getservbyname(name, proto) sckemu_getservbyname(name, proto)
+extern struct servent* __stdcall dllgetservbyname(const char* name, const char* proto);
+#define getservbyname(name, proto) dllgetservbyname(name, proto)
 
-extern struct servent* __stdcall sckemu_getservbyport(int port, const char* proto);
-#define getservbyport(port, proto) sckemu_getservbyport(port, proto)
+extern struct servent* __stdcall dllgetservbyport(int port, const char* proto);
+#define getservbyport(port, proto) dllgetservbyport(port, proto)
 
 #define hostent mphostent
 

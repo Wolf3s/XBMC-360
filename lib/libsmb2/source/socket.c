@@ -103,7 +103,9 @@
 #include <winsockx.h>
 #include <io.h>
 
-#include "xbox\socket_emu\xb_emu_socket.h"
+#include "cores\DllLoader\exports\emu_socket\xb_emu_socket.h"
+
+#include "cores\DllLoader\exports\emu_socket\emu_socket.h"
 
 #include "xbox_defines.h"
 
@@ -1092,7 +1094,7 @@ smb2_connect_async(struct smb2_context *smb2, const char *server,
         }
 
         /* is it a hostname ? */
-        err = sckemu_getaddrinfo(host, port, NULL, &smb2->addrinfos);
+        err = dllgetaddrinfo(host, port, NULL, &smb2->addrinfos);
         if (err != 0) {
                 free(addr);
 #if defined(_WINDOWS) || defined(_XBOX)

@@ -624,11 +624,13 @@
     <ClInclude Include="xbmc\cores\AudioRenderers\IAudioRenderer.h" />
     <ClInclude Include="xbmc\cores\AudioRenderers\NullSound.h" />
     <ClInclude Include="xbmc\cores\AudioRenderers\XAudio2.h" />
-    <ClInclude Include="xbmc\cores\DllLoader\exports\addrinfo.h" />
-    <ClInclude Include="xbmc\cores\DllLoader\exports\addrsize.h" />
-    <ClInclude Include="xbmc\cores\DllLoader\exports\bittypes.h" />
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_dummy.h" />
     <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket.h" />
-    <ClInclude Include="xbmc\cores\DllLoader\exports\sockstorage.h" />
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\addrinfo.h" />
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\addrsize.h" />
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\bittypes.h" />
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\emu_socket.h" />
+    <ClInclude Include="xbmc\cores\DllLoader\exports\emu_socket\sockstorage.h" />
     <ClInclude Include="xbmc\cores\DllLoader\exports\xb_emu_socket.h" />
     <ClInclude Include="xbmc\cores\DllLoader\LibraryLoader.h" />
     <ClInclude Include="xbmc\cores\DVDPlayer\Codecs\DllSwScale.h" />
@@ -2103,21 +2105,52 @@
     </ClCompile>
     <ClCompile Include="xbmc\cores\AudioRenderers\NullSound.cpp" />
     <ClCompile Include="xbmc\cores\AudioRenderers\XAudio2.cpp" />
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_dummy.cpp" />
     <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket.cpp" />
-    <ClCompile Include="xbmc\cores\DllLoader\exports\getaddrinfo.c">
-      <CompileAs>CompileAsC</CompileAs>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\getaddrinfo.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='CodeAnalysis|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile_FastCap|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_New|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_LTCG|Xbox 360'">CompileAsC</CompileAs>
     </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\getnameinfo.c">
-      <CompileAs>CompileAsC</CompileAs>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\getnameinfo.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='CodeAnalysis|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile_FastCap|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_New|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_LTCG|Xbox 360'">CompileAsC</CompileAs>
     </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\inet_aton.c">
-      <CompileAs>CompileAsC</CompileAs>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\inet_aton.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='CodeAnalysis|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile_FastCap|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_New|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_LTCG|Xbox 360'">CompileAsC</CompileAs>
     </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\inet_ntop.c">
-      <CompileAs>CompileAsC</CompileAs>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\inet_ntop.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='CodeAnalysis|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile_FastCap|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_New|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_LTCG|Xbox 360'">CompileAsC</CompileAs>
     </ClCompile>
-    <ClCompile Include="xbmc\cores\DllLoader\exports\inet_pton.c">
-      <CompileAs>CompileAsC</CompileAs>
+    <ClCompile Include="xbmc\cores\DllLoader\exports\emu_socket\inet_pton.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='CodeAnalysis|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Profile_FastCap|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_New|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|Xbox 360'">CompileAsC</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release_LTCG|Xbox 360'">CompileAsC</CompileAs>
     </ClCompile>
     <ClCompile Include="xbmc\cores\DVDPlayer\DVDAudio.cpp" />
     <ClCompile Include="xbmc\cores\DVDPlayer\DVDClock.cpp" />

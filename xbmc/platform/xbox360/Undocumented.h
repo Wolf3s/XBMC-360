@@ -12,7 +12,7 @@
 #define __XBOX_INTERNAL_UNDOCUMENTE_H__
 #pragma once
 #ifdef TARGET_X360
-#include "xbox/XBKernalExports.h"
+#include "XBKernalExports.h"
 
 inline void NtYieldExecution()
 {

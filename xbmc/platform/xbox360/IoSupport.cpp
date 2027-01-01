@@ -6,7 +6,7 @@
 
 #include "platform/xbox/storage/IoSupport.h"
 #include "utils/log.h"
-#include "xbox/XBKernalExports.h"
+#include "XBKernalExports.h"
 
 HRESULT CIoSupport::MapDriveLetter(const char* drive, const char* szDevice)
 {

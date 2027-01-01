@@ -17,12 +17,22 @@
  *  <http://www.gnu.org/licenses/>.
  *
  */
- 
 
-#include "utils\Log.h"
+#include "network/Network.h"
+#include "system.h"
+#include "utils/log.h"
+#ifndef TARGET_X360
+#include "../DllLoaderContainer.h"
+#endif
+
+#include "network/DNSNameCache.h"
+#include "emu_dummy.h"
 #include "emu_socket.h"
+#include "application/Application.h"
+
 
 #define MAX_SOCKETS 100
+#define SO_ERROR    0x1007
 
 #define MSG_PEEK 0x2
 
@@ -53,9 +63,7 @@ SOCKET GetSocketForIndex(int iIndex)
   }
 
   if (InterlockedCompareExchangePointer((PVOID*)&m_sockets[iIndex].sock, (PVOID)INVALID_SOCKET, (PVOID)INVALID_SOCKET) == (PVOID)INVALID_SOCKET)
-  {
-	  CLog::Log(LOGWARNING, "GetSocketForIndex() invalid socket for index: %i", iIndex);
-  }
+    CLog::Log(LOGWARNING, "GetSocketForIndex() invalid socket for index: %i", iIndex);
 
   return m_sockets[iIndex].sock;
 }
@@ -114,14 +122,19 @@ extern "C"
 {
 
 #ifdef _XBOX
-  int __stdcall sckemu_gethostname(char* name, int namelen)
+  int __stdcall dllgethostname(char* name, int namelen)
   {
+#ifdef TARGET_X360
+    if ((unsigned int)namelen < strlen("xbox360") + 1) return -1;
+    strcpy(name, "xbox360");
+#else
     if ((unsigned int)namelen < strlen("xbox") + 1) return -1;
     strcpy(name, "xbox");
-    return 0;
+#endif
+	return 0;
   }
 #else
-  int __stdcall sckemu_gethostname(char* name, int namelen)
+  int __stdcall dllgethostname(char* name, int namelen)
   {
     return gethostname(name, namelen);
   }
@@ -134,13 +147,12 @@ extern "C"
   static char hbn_hostname[128];
 
 #ifdef _XBOX
-  struct mphostent* __stdcall sckemu_gethostbyname(const char* name) // TODO: Not currently used or needed
+  struct mphostent* __stdcall dllgethostbyname(const char* name)
   {
-	  CLog::Log(LOGERROR, "Socket Emu - gethostbyname() not implemented.");
 
-	  return NULL;
-#if 0
-	CStdString strIpAdres;
+#ifndef TARGET_X360
+
+    std::string strIpAdres;
 
     hbn_hostent.h_name = hbn_hostname;
     hbn_hostname[0] = '\0'; // clear hostname
@@ -150,12 +162,12 @@ extern "C"
     hbn_hostent.h_addr_list = hbn_dwlist1;
     hbn_hostent.h_addr_list[0] = (char*)hbn_dwList2;
 
-    sckemu_gethostname(hbn_hostname, 128);
+    dllgethostname(hbn_hostname, 128);
 
     if (!strcmp(hbn_hostname, name))
     {
-      if(g_application.getNetwork().IsAvailable())
-        hbn_dwList2[0] = inet_addr(g_application.getNetwork().m_networkinfo.ip);
+      if(CServiceBroker::GetNetwork().IsAvailable())
+        hbn_dwList2[0] = inet_addr(CServiceBroker::GetNetwork().m_networkinfo.ip);
 
       return &hbn_hostent;
     }
@@ -170,42 +182,46 @@ extern "C"
       OutputDebugString("DNS:no ipadres found\n");
       return NULL;
     }
+#else
+	  CLog::Log(LOGERROR, "Socket Emu - gethostbyname() not implemented.");
+	  return NULL;
+#endif
   }
 
   // libRV.lib depends on gethostbyname
   struct hostent;
   struct hostent* gethostbyname(const char* name)
   {
-    return (hostent*)sckemu_gethostbyname(name);
-#endif
+    return (hostent*)dllgethostbyname(name);
   }
+
 #else
-  struct mphostent* __stdcall sckemu_gethostbyname(const char* name)
+  struct mphostent* __stdcall dllgethostbyname(const char* name)
   {
     return (mphostent*)gethostbyname(name);
   }
 #endif
 
-  int __stdcall sckemu_connect(int s, const struct sockaddr FAR *name, int namelen)
+  int __stdcall dllconnect(int s, const struct sockaddr FAR *name, int namelen)
   {
     SOCKET socket = GetSocketForIndex(s);
     struct sockaddr_in* pTmp = (struct sockaddr_in*)name;
     char szBuf[128];
-//    sprintf(szBuf, "connect: family:%i port:%i ip:%i.%i.%i.%i\n",
- //           pTmp->sin_family,
-  //          ntohs(pTmp->sin_port),
-     //       pTmp->sin_addr.S_un.S_addr&0xff,
-     //       (pTmp->sin_addr.S_un.S_addr&0xff00) >> 8,
-      //      (pTmp->sin_addr.S_un.S_addr&0xff0000) >> 16,
-      //      (pTmp->sin_addr.S_un.S_addr) >> 24
-      //     );
+    sprintf(szBuf, "connect: family:%i port:%i ip:%i.%i.%i.%i\n",
+            pTmp->sin_family,
+            ntohs(pTmp->sin_port),
+            pTmp->sin_addr.S_un.S_addr&0xff,
+            (pTmp->sin_addr.S_un.S_addr&0xff00) >> 8,
+            (pTmp->sin_addr.S_un.S_addr&0xff0000) >> 16,
+            (pTmp->sin_addr.S_un.S_addr) >> 24
+           );
     OutputDebugString(szBuf);
 
     int iResult = connect( socket, name, namelen);
     if(iResult == SOCKET_ERROR)
     {
       errno = WSAGetLastError();
-   //   sprintf(szBuf, "connect returned:%i %i\n", iResult, WSAGetLastError());
+      sprintf(szBuf, "connect returned:%i %i\n", iResult, WSAGetLastError());
       // Don't OutputDebugString here, as no debugger attached
       // this will (strangely) reset WSAGetLastError()
       //OutputDebugString(szBuf);
@@ -213,8 +229,8 @@ extern "C"
 
     return iResult;
   }
-  
-  int __stdcall sckemu_send(int s, const char *buf, int len, int flags)
+
+  int __stdcall dllsend(int s, const char *buf, int len, int flags)
   {
     SOCKET socket = GetSocketForIndex(s);
     //flags Unsupported; must be zero.
@@ -224,7 +240,7 @@ extern "C"
     return res;
   }
 
-  int __stdcall sckemu_socket(int af, int type, int protocol)
+  int __stdcall dllsocket(int af, int type, int protocol)
   {
     SOCKET sock = socket(af, type, protocol);
     if(sock == INVALID_SOCKET)
@@ -232,27 +248,27 @@ extern "C"
     return AddSocket(sock);;
   }
 
-  int __stdcall sckemu_bind(int s, const struct sockaddr FAR * name, int namelen)
+  int __stdcall dllbind(int s, const struct sockaddr FAR * name, int namelen)
   {
     SOCKET socket = GetSocketForIndex(s);
     struct sockaddr_in address2;
 
-    if( name->sa_family == AF_INET 
+    if( name->sa_family == AF_INET
     &&  namelen >= sizeof(sockaddr_in) )
     {
       struct sockaddr_in* address = (struct sockaddr_in*)name;
 
-//      CLog::Log(LOGDEBUG, "sckemu_bind: family:%i port:%i ip:%i.%i.%i.%i\n",
-//            address->sin_family,
- //           ntohs(address->sin_port),
-  //          address->sin_addr.S_un.S_un_b.s_b1,
-    //        address->sin_addr.S_un.S_un_b.s_b2,
-    //        address->sin_addr.S_un.S_un_b.s_b3,
-    //        address->sin_addr.S_un.S_un_b.s_b4);
+      CLog::Log(LOGDEBUG, "dllbind: family:%i port:%i ip:%i.%i.%i.%i\n",
+            address->sin_family,
+            ntohs(address->sin_port),
+            address->sin_addr.S_un.S_un_b.s_b1,
+            address->sin_addr.S_un.S_un_b.s_b2,
+            address->sin_addr.S_un.S_un_b.s_b3,
+            address->sin_addr.S_un.S_un_b.s_b4);
 
-      
-   //   if( address->sin_addr.S_un.S_addr == inet_addr(g_application.getNetwork().m_networkinfo.ip)
-   //   ||  address->sin_addr.S_un.S_addr == inet_addr("127.0.0.1") )
+
+      if( address->sin_addr.S_un.S_addr == inet_addr(CServiceBroker::GetNetwork().m_networkinfo.ip)
+      ||  address->sin_addr.S_un.S_addr == inet_addr("127.0.0.1") )
       {
         // local xbox, correct for xbox stack
         address2 = *address;
@@ -260,7 +276,7 @@ extern "C"
         name = (sockaddr*)&address2;
         namelen = sizeof(address2);
       }
-    }    
+    }
 
     int iResult = bind(socket, name, namelen);
     if(iResult == SOCKET_ERROR)
@@ -271,7 +287,7 @@ extern "C"
     return iResult;
   }
 
-  int __stdcall sckemu_closesocket(int s)
+  int __stdcall dllclosesocket(int s)
   {
     SOCKET socket = GetSocketForIndex(s);
 
@@ -283,7 +299,7 @@ extern "C"
     return iResult;
   }
 
-  int __stdcall sckemu_getsockopt(int s, int level, int optname, char FAR * optval, int FAR * optlen)
+  int __stdcall dllgetsockopt(int s, int level, int optname, char FAR * optval, int FAR * optlen)
   {
     SOCKET socket = GetSocketForIndex(s);
 
@@ -298,11 +314,11 @@ extern "C"
       return getsockopt(socket, level, optname, optval, optlen);
   }
 
-  int __stdcall sckemu_ioctlsocket(int s, long cmd, DWORD FAR * argp)
+  int __stdcall dllioctlsocket(int s, long cmd, DWORD FAR * argp)
   {
     if (s < 3 || s >= MAX_SOCKETS)
     {
-      CLog::Log(LOGERROR, "sckemu_ioctlsocket invalid index:%i", s);
+      CLog::Log(LOGERROR, "dllioctlsocket invalid index:%i", s);
       return SOCKET_ERROR;
     }
     SSocketData& socket = m_sockets[s];
@@ -314,11 +330,11 @@ extern "C"
     return res;
   }
 
-  int __stdcall sckemu_recv(int s, char FAR * buf, int len, int flags)
+  int __stdcall dllrecv(int s, char FAR * buf, int len, int flags)
   {
     if (s < 3 || s >= MAX_SOCKETS)
     {
-      CLog::Log(LOGERROR, "sckemu_recv invalid index:%i", s);
+      CLog::Log(LOGERROR, "dllrecv invalid index:%i", s);
       return SOCKET_ERROR;
     }
     SSocketData& socket = m_sockets[s];
@@ -326,22 +342,22 @@ extern "C"
 
     if(flags & MSG_PEEK)
     {
-      CLog::Log(LOGDEBUG, __FUNCTION__" - called with MSG_PEEK set, attempting workaround");
+//      CLog::Log(LOGDEBUG, __FUNCTION__" - called with MSG_PEEK set, attempting workaround");
       // work around for peek, it will give garbage as data
-      
+
       if(socket.data == NULL)
       {
         socket.data = new char[len];
         len2 = recv(socket.sock, socket.data, len, 0);
         if(len2 == SOCKET_ERROR)
         {
-       //   SAFE_DELETE(socket.data);
+          SAFE_DELETE(socket.data);
           return SOCKET_ERROR;
         }
         socket.start = socket.data;
         socket.end = socket.start + len2;
       }
-//      len2 = std::min(len, socket.end - socket.start);
+      len2 = MIN(len, socket.end - socket.start);
       memcpy(buf, socket.start, len2);
       return len2;
     }
@@ -353,12 +369,12 @@ extern "C"
     len2 = 0;
     if(socket.start < socket.end)
     {
-//      len2 = std::min(len, socket.end - socket.start);
+      len2 = MIN(len, socket.end - socket.start);
       memcpy(buf, socket.start, len2);
       socket.start += len2;
       buf++;
       len--;
-    }      
+    }
 
     if(socket.start >= socket.end)
     {
@@ -378,7 +394,7 @@ extern "C"
     return len2 + len3;
   }
 
-  int __stdcall sckemu_select(int nfds, fd_set FAR * readfds, fd_set FAR * writefds, fd_set FAR *exceptfds, const struct timeval FAR * timeout)
+  int __stdcall dllselect(int nfds, fd_set FAR * readfds, fd_set FAR * writefds, fd_set FAR *exceptfds, const struct timeval FAR * timeout)
   {
     fd_set readset, writeset, exceptset;
     unsigned int i;
@@ -386,11 +402,11 @@ extern "C"
     fd_set* preadset = &readset;
     fd_set* pwriteset = &writeset;
     fd_set* pexceptset = &exceptset;
-    
+
     if (!readfds) preadset = NULL;
     if (!writefds) pwriteset = NULL;
     if (!exceptfds) pexceptset = NULL;
-    
+
     FD_ZERO(&readset);
     FD_ZERO(&writeset);
     FD_ZERO(&exceptset);
@@ -410,7 +426,7 @@ extern "C"
       for (i = 0; i < exceptfds->fd_count; ++i)
        FD_SET(GetSocketForIndex(exceptfds->fd_array[i]), &exceptset);
     }
-    
+
     int ifd = select(nfds, preadset, pwriteset, pexceptset, timeout);
 
     // convert real socket identifiers back to our custom ones and clean results
@@ -433,7 +449,7 @@ extern "C"
     return ifd;
   }
 
-  int __stdcall sckemu_sendto(int s, const char FAR * buf, int len, int flags, const struct sockaddr FAR * to, int tolen)
+  int __stdcall dllsendto(int s, const char FAR * buf, int len, int flags, const struct sockaddr FAR * to, int tolen)
   {
     SOCKET socket = GetSocketForIndex(s);
     int res = sendto(socket, buf, len, flags, to, tolen);
@@ -441,8 +457,8 @@ extern "C"
       errno = WSAGetLastError();
     return res;
   }
-  
-  int __stdcall sckemu_setsockopt(int s, int level, int optname, const char FAR * optval, int optlen)
+
+  int __stdcall dllsetsockopt(int s, int level, int optname, const char FAR * optval, int optlen)
   {
     SOCKET socket = GetSocketForIndex(s);
     int res = setsockopt(socket, level, optname, optval, optlen);
@@ -451,7 +467,7 @@ extern "C"
     return res;
   }
 
-  int __stdcall sckemu_accept(int s, struct sockaddr FAR * addr, OUT int FAR * addrlen)
+  int __stdcall dllaccept(int s, struct sockaddr FAR * addr, OUT int FAR * addrlen)
   {
     SOCKET socket = GetSocketForIndex(s);
     SOCKET res = accept(socket, addr, addrlen);
@@ -460,7 +476,7 @@ extern "C"
     return AddSocket(res);
   }
 
-  int __stdcall sckemu_getsockname(int s, struct sockaddr* name, int* namelen)
+  int __stdcall dllgetsockname(int s, struct sockaddr* name, int* namelen)
   {
     SOCKET socket = GetSocketForIndex(s);
     int res = getsockname(socket, name, namelen);
@@ -470,7 +486,7 @@ extern "C"
       return res;
     }
 
-    if( name->sa_family == AF_INET 
+    if( name->sa_family == AF_INET
     && *namelen >= sizeof(sockaddr_in) )
     {
       sockaddr_in *addr = (sockaddr_in*)name;
@@ -479,14 +495,14 @@ extern "C"
         // unspecifed address will always be on local xbox ip
         // some dll's assume this will return a proper address
         // even if windows standard doesn't gurantee it
-    //    if( g_application.getNetwork().IsAvailable() )
-    //      addr->sin_addr.S_un.S_addr = inet_addr(g_application.getNetwork().m_networkinfo.ip);
+        if( CServiceBroker::GetNetwork().IsAvailable() )
+          addr->sin_addr.S_un.S_addr = inet_addr(CServiceBroker::GetNetwork().m_networkinfo.ip);
       }
     }
     return res;
   }
 
-  int __stdcall sckemu_listen(int s, int backlog)
+  int __stdcall dlllisten(int s, int backlog)
   {
     SOCKET socket = GetSocketForIndex(s);
     int res = listen(socket, backlog);
@@ -495,45 +511,45 @@ extern "C"
     return res;
   }
 
-  u_short __stdcall sckemu_ntohs(u_short netshort)
+  u_short __stdcall dllntohs(u_short netshort)
   {
     return ntohs(netshort);
   }
 
-  int __stdcall sckemu_recvfrom(int s, char* buf, int len, int flags, struct sockaddr* from, int* fromlen)
+  int __stdcall dllrecvfrom(int s, char* buf, int len, int flags, struct sockaddr* from, int* fromlen)
   {
     SOCKET socket = GetSocketForIndex(s);
     int res = recvfrom(socket, buf, len, flags, from, fromlen);
     if(res == SOCKET_ERROR)
-      errno = WSAGetLastError();    
+      errno = WSAGetLastError();
     return res;
   }
 
-  int __stdcall sckemu_WSAFDIsSet(int s, fd_set* set)
+  int __stdcall dll__WSAFDIsSet(int s, fd_set* set)
   {
     fd_set real_set; // the set with real socket id's
     int real_socket = GetSocketForIndex(s);
-    
+
     FD_ZERO(&real_set);
     if (set)
     {
       for (unsigned int i = 0; i < set->fd_count; ++i)
         FD_SET(GetSocketForIndex(set->fd_array[i]), &real_set);
-    }      
+    }
 
     return __WSAFDIsSet(real_socket, &real_set);
   }
 
-  int __stdcall sckemu_shutdown(int s, int how)
+  int __stdcall dllshutdown(int s, int how)
   {
     SOCKET socket = GetSocketForIndex(s);
     return shutdown(socket, how);
   }
 
-  char* __stdcall sckemu_ntoa (struct in_addr in)
+  char* __stdcall dllinet_ntoa (struct in_addr in)
   {
     static char _inetaddress[32];
-//    sprintf(_inetaddress, "%d.%d.%d.%d", in.S_un.S_un_b.s_b1, in.S_un.S_un_b.s_b2, in.S_un.S_un_b.s_b3, in.S_un.S_un_b.s_b4);
+    sprintf(_inetaddress, "%d.%d.%d.%d", in.S_un.S_un_b.s_b1, in.S_un.S_un_b.s_b2, in.S_un.S_un_b.s_b3, in.S_un.S_un_b.s_b4);
     return _inetaddress;
   }
 
@@ -545,9 +561,10 @@ extern "C"
   static DWORD hba_dwList2[] = {0, 0, 0};
   static char hba_hostname[128];
 
-  struct mphostent* __stdcall sckemu_gethostbyaddr(const char* addr, int len, int type)
+  struct mphostent* __stdcall dllgethostbyaddr(const char* addr, int len, int type)
   {
-    CLog::Log(LOGWARNING, "Untested function sckemu_gethostbyaddr called!");
+    CLog::Log(LOGWARNING, "Untested function dllgethostbyaddr called!");
+#ifndef TARGET_X360
     XNADDR xna;
     DWORD dwState;
 
@@ -565,7 +582,7 @@ extern "C"
     if (!memcmp(addr, &(xna.ina.s_addr), 4))
     {
       //get title hostent
-      sckemu_gethostname(hba_hostname, 128);
+      dllgethostname(hba_hostname, 128);
       hba_dwList2[0] = xna.ina.S_un.S_addr;
       return &hba_hostent;
     }
@@ -573,53 +590,54 @@ extern "C"
     {
       //get client hostent
       in_addr client = {{addr[0], addr[1], addr[2], addr[3]}};
-      strcpy(hba_hostname, sckemu_ntoa(client));
+      strcpy(hba_hostname, dllinet_ntoa(client));
       hba_dwList2[0] = client.S_un.S_addr;
       return &hba_hostent;
     }
+#endif
     return 0;
   }
 #endif
 
-  struct servent* __stdcall sckemu_getservbyname(const char* name, const char* proto)
+  struct servent* __stdcall dllgetservbyname(const char* name, const char* proto)
   {
     OutputDebugString("TODO: getservbyname\n");
     return NULL;
   }
 
-  struct servent* __stdcall sckemu_getservbyport(int port, const char* proto)
+  struct servent* __stdcall dllgetservbyport(int port, const char* proto)
   {
     OutputDebugString("TODO: getservbyport\n");
     return NULL;
   }
 
-  struct protoent* __stdcall sckemu_getprotobyname(const char* name)
+  struct protoent* __stdcall dllgetprotobyname(const char* name)
   {
     OutputDebugString("TODO: getprotobyname\n");
     return NULL;
   }
-  
-  int __stdcall sckemu_getpeername(int s, struct sockaddr FAR *name, int FAR *namelen)
+
+  int __stdcall dllgetpeername(int s, struct sockaddr FAR *name, int FAR *namelen)
   {
     int socket = GetSocketForIndex(s);
     return getpeername(socket, name, namelen);
   }
 
   int getaddrinfo(const char *hostname, const char *servname, const struct addrinfo *hints, struct addrinfo **res);
-  int __stdcall sckemu_getaddrinfo(const char* nodename, const char* servname, const struct addrinfo* hints, struct addrinfo** res)
+  int __stdcall dllgetaddrinfo(const char* nodename, const char* servname, const struct addrinfo* hints, struct addrinfo** res)
   {
     return getaddrinfo(nodename, servname, hints, res);
   }
 
   int getnameinfo(const struct sockaddr *sa, size_t salen, char *host, size_t hostlen, char *serv, size_t servlen, int flags);
-  int __stdcall sckemu_getnameinfo(const struct sockaddr *sa, size_t salen, char *host, size_t hostlen, char *serv, size_t servlen, int flags)
+  int __stdcall dllgetnameinfo(const struct sockaddr *sa, size_t salen, char *host, size_t hostlen, char *serv, size_t servlen, int flags)
   {
     return getnameinfo(sa, salen, host, hostlen, serv, servlen, flags);
   }
-  
+
   void freeaddrinfo(struct addrinfo *ai);
-	void __stdcall sckemu_freeaddrinfo(struct addrinfo *ai)
-	{
-	  return freeaddrinfo(ai);
-	}	
+    void __stdcall dllfreeaddrinfo(struct addrinfo *ai)
+    {
+      return freeaddrinfo(ai);
+    }
 }
