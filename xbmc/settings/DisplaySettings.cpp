@@ -9,7 +9,11 @@
 #include "DisplaySettings.h"
 
 #include "ServiceBroker.h"
+#ifdef TARGET_X360
+#include "XB360VideoConfig.h"
+#else
 #include "XBVideoConfig.h"
+#endif
 #include "dialogs/GUIDialogFileBrowser.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/LocalizeStrings.h"

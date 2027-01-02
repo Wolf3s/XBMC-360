@@ -19,7 +19,7 @@
  */
 
 #include "system.h"
-#include "XBVideoConfig.h"
+#include "XB360VideoConfig.h"
 
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
@@ -29,9 +29,9 @@
 #include "platform/xbox/Undocumented.h"
 #endif
 
-XBVideoConfig g_videoConfig;
+XB360VideoConfig g_videoConfig;
 
-XBVideoConfig::XBVideoConfig()
+XB360VideoConfig::XB360VideoConfig()
 {
   bHasPAL = false;
   bHasNTSC = false;
@@ -44,10 +44,10 @@ XBVideoConfig::XBVideoConfig()
 #endif
 }
 
-XBVideoConfig::~XBVideoConfig()
+XB360VideoConfig::~XB360VideoConfig()
 {}
 
-void XBVideoConfig::OnSettingsLoaded()
+void XB360VideoConfig::OnSettingsLoaded()
 {
   if (HasLetterbox())
     CServiceBroker::GetSettingsComponent()->GetSettings()->SetInt(CSettings::SETTING_VIDEOSCREEN_ASPECT, VIDEO_LETTERBOX);
@@ -60,7 +60,7 @@ void XBVideoConfig::OnSettingsLoaded()
   CServiceBroker::GetSettingsComponent()->GetSettings()->SetBool(CSettings::SETTING_VIDEOSCREEN_HD1080i, Has1080i());
 }
 
-bool XBVideoConfig::HasPAL() const
+bool XB360VideoConfig::HasPAL() const
 {
 #ifdef TARGET_X360
   return !m_videoMode.fIsHiDef && m_videoMode.dwDisplayHeight == 576;
@@ -73,18 +73,12 @@ bool XBVideoConfig::HasPAL() const
 #endif
 }
 
-bool XBVideoConfig::HasPAL60() const
+bool XB360VideoConfig::HasPAL60() const
 {
-#ifdef TARGET_X360
   return false;
-#elif defined(HAS_XBOX_D3D)
-  return (m_dwVideoFlags & XC_VIDEO_FLAGS_PAL_60Hz) != 0;
-#else
-  return false; // no need for pal60 mode IMO
-#endif
 }
 
-bool XBVideoConfig::HasNTSC() const
+bool XB360VideoConfig::HasNTSC() const
 {
 #ifdef HAS_XBOX_D3D
   return !HasPAL();
@@ -93,7 +87,7 @@ bool XBVideoConfig::HasNTSC() const
 #endif
 }
 
-bool XBVideoConfig::HasWidescreen() const
+bool XB360VideoConfig::HasWidescreen() const
 {
 #ifdef TARGET_X360
   return m_videoMode.fIsWideScreen != FALSE;
@@ -104,7 +98,7 @@ bool XBVideoConfig::HasWidescreen() const
 #endif
 }
 
-bool XBVideoConfig::HasLetterbox() const
+bool XB360VideoConfig::HasLetterbox() const
 {
 #ifdef TARGET_X360
   return false;
@@ -115,7 +109,7 @@ bool XBVideoConfig::HasLetterbox() const
 #endif
 }
 
-bool XBVideoConfig::Has480p() const
+bool XB360VideoConfig::Has480p() const
 {
 #ifdef TARGET_X360
   return m_videoMode.fIsHiDef != FALSE;
@@ -126,7 +120,7 @@ bool XBVideoConfig::Has480p() const
 #endif
 }
 
-bool XBVideoConfig::Has720p() const
+bool XB360VideoConfig::Has720p() const
 {
 #ifdef TARGET_X360
   return m_videoMode.fIsHiDef != FALSE;
@@ -137,7 +131,7 @@ bool XBVideoConfig::Has720p() const
 #endif
 }
 
-bool XBVideoConfig::Has1080i() const
+bool XB360VideoConfig::Has1080i() const
 {
 #ifdef TARGET_X360
   return false;
@@ -148,7 +142,7 @@ bool XBVideoConfig::Has1080i() const
 #endif
 }
 
-bool XBVideoConfig::HasHDPack() const
+bool XB360VideoConfig::HasHDPack() const
 {
 #ifdef TARGET_X360
   return m_videoMode.fIsHiDef != FALSE;
@@ -160,12 +154,12 @@ bool XBVideoConfig::HasHDPack() const
 }
 
 #ifdef TARGET_X360
-void XBVideoConfig::GetModes(LPDIRECT3D9 pD3D)
+void XB360VideoConfig::GetModes(LPDIRECT3D9 pD3D)
 {
   XGetVideoMode(&m_videoMode);
 }
 #else
-void XBVideoConfig::GetModes(LPDIRECT3D8 pD3D)
+void XB360VideoConfig::GetModes(LPDIRECT3D8 pD3D)
 {
   bHasPAL = false;
   bHasNTSC = false;
@@ -205,13 +199,13 @@ void XBVideoConfig::GetModes(LPDIRECT3D8 pD3D)
 }
 #endif
 
-RESOLUTION XBVideoConfig::GetSafeMode() const
+RESOLUTION XB360VideoConfig::GetSafeMode() const
 {
   if (HasPAL()) return RES_PAL_4x3;
   return RES_NTSC_4x3;
 }
 
-RESOLUTION XBVideoConfig::GetBestMode() const
+RESOLUTION XB360VideoConfig::GetBestMode() const
 {
   RESOLUTION bestRes = RES_INVALID;
   RESOLUTION resolutions[] = {RES_HDTV_1080i, RES_HDTV_720p, RES_HDTV_480p_16x9, RES_HDTV_480p_4x3, RES_NTSC_16x9, RES_NTSC_4x3, RES_PAL_16x9, RES_PAL_4x3, RES_PAL60_16x9, RES_PAL60_4x3, RES_INVALID};
@@ -228,7 +222,7 @@ RESOLUTION XBVideoConfig::GetBestMode() const
   return bestRes;
 }
 
-bool XBVideoConfig::IsValidResolution(RESOLUTION res) const
+bool XB360VideoConfig::IsValidResolution(RESOLUTION res) const
 {
   bool bCanDoWidescreen = HasWidescreen();
   if (HasPAL())
@@ -253,7 +247,7 @@ bool XBVideoConfig::IsValidResolution(RESOLUTION res) const
 
 //pre: XBVideoConfig::GetModes has been called before this function
 #ifdef TARGET_X360
-RESOLUTION XBVideoConfig::GetInitialMode(LPDIRECT3D9 pD3D, D3DPRESENT_PARAMETERS *p3dParams)
+RESOLUTION XB360VideoConfig::GetInitialMode(LPDIRECT3D9 pD3D, D3DPRESENT_PARAMETERS *p3dParams)
 {
   const RESOLUTION mode = GetBestMode();
   p3dParams->BackBufferWidth = mode == RES_HDTV_720p ? 1280 : 720;
@@ -261,7 +255,7 @@ RESOLUTION XBVideoConfig::GetInitialMode(LPDIRECT3D9 pD3D, D3DPRESENT_PARAMETERS
   return mode;
 }
 #else
-RESOLUTION XBVideoConfig::GetInitialMode(LPDIRECT3D8 pD3D, D3DPRESENT_PARAMETERS *p3dParams)
+RESOLUTION XB360VideoConfig::GetInitialMode(LPDIRECT3D8 pD3D, D3DPRESENT_PARAMETERS *p3dParams)
 {
   bool bHasPal = HasPAL();
   DWORD numModes = pD3D->GetAdapterModeCount(D3DADAPTER_DEFAULT);
@@ -330,7 +324,7 @@ RESOLUTION XBVideoConfig::GetInitialMode(LPDIRECT3D8 pD3D, D3DPRESENT_PARAMETERS
 }
 #endif
 
-std::string XBVideoConfig::GetAVPack() const
+std::string XB360VideoConfig::GetAVPack() const
 {
 #ifdef HAS_XBOX_HARDWARE
   switch (XGetAVPack())
@@ -352,7 +346,7 @@ std::string XBVideoConfig::GetAVPack() const
   return "Unknown";
 }
 
-void XBVideoConfig::PrintInfo() const
+void XB360VideoConfig::PrintInfo() const
 {
 #ifdef HAS_XBOX_D3D
   CLog::Log(LOGINFO, "AV Pack: %s", GetAVPack().c_str());
@@ -367,7 +361,7 @@ void XBVideoConfig::PrintInfo() const
 #endif
 }
 
-bool XBVideoConfig::NeedsSave()
+bool XB360VideoConfig::NeedsSave()
 {
 #if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
   return m_dwVideoFlags != XGetVideoFlags();
@@ -376,7 +370,7 @@ bool XBVideoConfig::NeedsSave()
 #endif
 }
 
-void XBVideoConfig::Set480p(bool bEnable)
+void XB360VideoConfig::Set480p(bool bEnable)
 {
 #if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
   if (bEnable)
@@ -386,7 +380,7 @@ void XBVideoConfig::Set480p(bool bEnable)
 #endif
 }
 
-void XBVideoConfig::Set720p(bool bEnable)
+void XB360VideoConfig::Set720p(bool bEnable)
 {
 #if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
   if (bEnable)
@@ -396,7 +390,7 @@ void XBVideoConfig::Set720p(bool bEnable)
 #endif
 }
 
-void XBVideoConfig::Set1080i(bool bEnable)
+void XB360VideoConfig::Set1080i(bool bEnable)
 {
 #if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
   if (bEnable)
@@ -406,7 +400,7 @@ void XBVideoConfig::Set1080i(bool bEnable)
 #endif
 }
 
-void XBVideoConfig::SetNormal()
+void XB360VideoConfig::SetNormal()
 {
 #if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
   m_dwVideoFlags &= ~XC_VIDEO_FLAGS_LETTERBOX;
@@ -414,7 +408,7 @@ void XBVideoConfig::SetNormal()
 #endif
 }
 
-void XBVideoConfig::SetLetterbox(bool bEnable)
+void XB360VideoConfig::SetLetterbox(bool bEnable)
 {
 #if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
   if (bEnable)
@@ -429,7 +423,7 @@ void XBVideoConfig::SetLetterbox(bool bEnable)
 #endif
 }
 
-void XBVideoConfig::SetWidescreen(bool bEnable)
+void XB360VideoConfig::SetWidescreen(bool bEnable)
 {
 #if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)
   if (bEnable)
@@ -444,7 +438,7 @@ void XBVideoConfig::SetWidescreen(bool bEnable)
 #endif
 }
 
-void XBVideoConfig::Save()
+void XB360VideoConfig::Save()
 {
   if (!NeedsSave()) return;
 #if defined(HAS_XBOX_D3D) && !defined(TARGET_X360)

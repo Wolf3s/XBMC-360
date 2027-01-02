@@ -11,7 +11,7 @@
 
 #include "ServiceBroker.h"
 #include "Util.h"
-#include "XBVideoConfig.h"
+#include "XB360VideoConfig.h"
 #include "utils/log.h"
 #include "windowing/WinSystem.h"
 #include "guilib/GUITextureD3D9.h"

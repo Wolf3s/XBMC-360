@@ -230,7 +230,9 @@
 
 #define ACTION_TOGGLE_WATCHED         200 // Toggle watched status (videos)
 #define ACTION_SCAN_ITEM              201 // scan item
+#ifndef TARGET_X360
 #define ACTION_TOGGLE_DIGITAL_ANALOG  202 // switch digital <-> analog
+#endif
 #define ACTION_RELOAD_KEYMAPS         203 // reloads CButtonTranslator's keymaps
 
 #define ACTION_INCREASE_PAR           219

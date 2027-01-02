@@ -45,9 +45,15 @@
 #include "utils/log.h"
 #include "view/ViewStateSettings.h"
 
+#ifndef TARGET_X360
 #include "platform/xbox/XBAudioConfig.h"
+#endif
 #include "platform/xbox/XBTimeZone.h"
+#ifdef TARGET_X360
+#include "platform/xbox360/XB360VideoConfig.h"
+#else
 #include "platform/xbox/XBVideoConfig.h"
+#endif
 #ifndef TARGET_X360
 #include "platform/xbox/lcd/LCDFactory.h"
 #endif
@@ -259,6 +265,7 @@ const char* CSettings::SETTING_VIDEOSCREEN_HD480p = "videooutput.hd480p";
 const char* CSettings::SETTING_VIDEOSCREEN_HD720p = "videooutput.hd720p";
 const char* CSettings::SETTING_VIDEOSCREEN_HD1080i = "videooutput.hd1080i";
 const char* CSettings::SETTING_AUDIOOUTPUT_GUISOUNDVOLUME = "audiooutput.guisoundvolume";
+#ifndef TARGET_X360
 const char* CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH = "audiooutput.passthrough";
 const char* CSettings::SETTING_AUDIOOUTPUT_AACPASSTHROUGH = "audiooutput.aacpassthrough";
 const char* CSettings::SETTING_AUDIOOUTPUT_AC3PASSTHROUGH = "audiooutput.ac3passthrough";
@@ -266,6 +273,7 @@ const char* CSettings::SETTING_AUDIOOUTPUT_DTSPASSTHROUGH = "audiooutput.dtspass
 const char* CSettings::SETTING_AUDIOOUTPUT_MP1PASSTHROUGH = "audiooutput.mp1passthrough";
 const char* CSettings::SETTING_AUDIOOUTPUT_MP2PASSTHROUGH = "audiooutput.mp2passthrough";
 const char* CSettings::SETTING_AUDIOOUTPUT_MP3PASSTHROUGH = "audiooutput.mp3passthrough";
+#endif
 const char* CSettings::SETTING_NETWORK_USEHTTPPROXY = "network.usehttpproxy";
 const char* CSettings::SETTING_NETWORK_HTTPPROXYTYPE = "network.httpproxytype";
 const char* CSettings::SETTING_NETWORK_HTTPPROXYSERVER = "network.httpproxyserver";
@@ -573,10 +581,12 @@ void CSettings::InitializeDefaults()
   // set some default values if necessary
 #if defined(_XBOX)
   CLog::Log(LOGINFO, "Getting hardware information now...");
+#ifndef TARGET_X360
   if (boost::static_pointer_cast<CSettingBool>(GetSettingsManager()->GetSetting(CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH))->GetValue() && !g_audioConfig.HasDigitalOutput())
     boost::static_pointer_cast<CSettingBool>(GetSettingsManager()->GetSetting(CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH))->SetDefault(false);
   boost::static_pointer_cast<CSettingBool>(GetSettingsManager()->GetSetting(CSettings::SETTING_AUDIOOUTPUT_AC3PASSTHROUGH))->SetDefault(g_audioConfig.GetAC3Enabled());
   boost::static_pointer_cast<CSettingBool>(GetSettingsManager()->GetSetting(CSettings::SETTING_AUDIOOUTPUT_DTSPASSTHROUGH))->SetDefault(g_audioConfig.GetDTSEnabled());
+#endif
 
   if (g_videoConfig.HasLetterbox())
     boost::static_pointer_cast<CSettingInt>(GetSettingsManager()->GetSetting(CSettings::SETTING_VIDEOSCREEN_ASPECT))->SetDefault(VIDEO_LETTERBOX);
@@ -712,7 +722,9 @@ void CSettings::InitializeISettingsHandlers()
   GetSettingsManager()->RegisterSettingsHandler(&CRssManager::GetInstance());
   GetSettingsManager()->RegisterSettingsHandler(&g_langInfo);
 #ifdef _XBOX
+#ifndef TARGET_X360
   GetSettingsManager()->RegisterSettingsHandler(&g_audioConfig);
+#endif
   GetSettingsManager()->RegisterSettingsHandler(&g_videoConfig);
   GetSettingsManager()->RegisterSettingsHandler(&g_timezone);
 #endif
@@ -728,7 +740,9 @@ void CSettings::UninitializeISettingsHandlers()
 #ifdef HAS_UPNP
   GetSettingsManager()->UnregisterSettingsHandler(&CUPnPSettings::GetInstance());
 #endif
+#ifndef TARGET_X360
   GetSettingsManager()->UnregisterSettingsHandler(&g_audioConfig);
+#endif
   GetSettingsManager()->UnregisterSettingsHandler(&g_videoConfig);
   GetSettingsManager()->UnregisterSettingsHandler(&g_timezone);
   GetSettingsManager()->UnregisterSettingsHandler(&CMediaSourceSettings::GetInstance());

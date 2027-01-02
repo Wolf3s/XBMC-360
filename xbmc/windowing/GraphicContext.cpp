@@ -19,7 +19,11 @@
  */
 
 #include "GraphicContext.h"
+#ifdef TARGET_X360
+#include "XB360VideoConfig.h"
+#else
 #include "XBVideoConfig.h"
+#endif
 #include "application/Application.h"
 #include "messaging/ApplicationMessenger.h"
 #include "guilib/GUIAudioManager.h"

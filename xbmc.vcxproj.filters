@@ -3967,16 +3967,10 @@
     <ClInclude Include="xbmc\platform\xbox360\stat_utf8.h">
       <Filter>platform\xbox360</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\platform\xbox360\stdafx.h">
-      <Filter>platform\xbox360</Filter>
-    </ClInclude>
     <ClInclude Include="xbmc\platform\xbox360\stdio_utf8.h">
       <Filter>platform\xbox360</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\platform\xbox360\Undocumented.h">
-      <Filter>platform\xbox360</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\platform\xbox360\XBAudioConfig.h">
       <Filter>platform\xbox360</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\platform\xbox360\xbeheader.h">
@@ -3988,13 +3982,7 @@
     <ClInclude Include="xbmc\platform\xbox360\XBTimeZone.h">
       <Filter>platform\xbox360</Filter>
     </ClInclude>
-    <ClInclude Include="xbmc\platform\xbox360\XBVideoConfig.h">
-      <Filter>platform\xbox360</Filter>
-    </ClInclude>
     <ClInclude Include="xbmc\platform\xbox360\input\Keyboard.h">
-      <Filter>platform\xbox360\input</Filter>
-    </ClInclude>
-    <ClInclude Include="xbmc\platform\xbox360\input\XboxKeyboard.h">
       <Filter>platform\xbox360\input</Filter>
     </ClInclude>
     <ClInclude Include="xbmc\platform\xbox360\utils\memutil.h">
@@ -4032,6 +4020,12 @@
     </ClInclude>
     <ClInclude Include="xbmc\threads\platform\Condition.h">
       <Filter>threads\platform</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\platform\xbox360\input\Xbox360Keyboard.h">
+      <Filter>platform\xbox360\input</Filter>
+    </ClInclude>
+    <ClInclude Include="xbmc\platform\xbox360\XB360VideoConfig.h">
+      <Filter>platform\xbox360</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -6890,9 +6884,6 @@
     <ClCompile Include="xbmc\platform\xbox360\stat_utf8.cpp">
       <Filter>platform\xbox360</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox360\stdafx.cpp">
-      <Filter>platform\xbox360</Filter>
-    </ClCompile>
     <ClCompile Include="xbmc\platform\xbox360\stdio_utf8.cpp">
       <Filter>platform\xbox360</Filter>
     </ClCompile>
@@ -6900,9 +6891,6 @@
       <Filter>platform\xbox360</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\platform\xbox360\strverscmp.cpp">
-      <Filter>platform\xbox360</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox360\XBAudioConfig.cpp">
       <Filter>platform\xbox360</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\platform\xbox360\xbeheader.cpp">
@@ -6914,13 +6902,7 @@
     <ClCompile Include="xbmc\platform\xbox360\XBTimeZone.cpp">
       <Filter>platform\xbox360</Filter>
     </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox360\XBVideoConfig.cpp">
-      <Filter>platform\xbox360</Filter>
-    </ClCompile>
     <ClCompile Include="xbmc\platform\xbox360\input\Keyboard.cpp">
-      <Filter>platform\xbox360\input</Filter>
-    </ClCompile>
-    <ClCompile Include="xbmc\platform\xbox360\input\XboxKeyboard.cpp">
       <Filter>platform\xbox360\input</Filter>
     </ClCompile>
     <ClCompile Include="xbmc\platform\xbox360\utils\DelayController.cpp">
@@ -6958,6 +6940,12 @@
     </ClCompile>
     <ClCompile Include="xbmc\threads\platform\Implementation.cpp">
       <Filter>threads\platform</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\platform\xbox360\input\Xbox360Keyboard.cpp">
+      <Filter>platform\xbox360\input</Filter>
+    </ClCompile>
+    <ClCompile Include="xbmc\platform\xbox360\XB360VideoConfig.cpp">
+      <Filter>platform\xbox360</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

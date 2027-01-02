@@ -28,39 +28,18 @@
 #define __STDC_FORMAT_MACROS
 #include "inttypes.h"
 
-typedef signed   __int8   int8_t;
-typedef signed   __int16  int16_t;
-typedef signed   __int32  int32_t;
-typedef signed   __int64  int64_t;
-typedef unsigned __int8   uint8_t;
-typedef unsigned __int16  uint16_t;
-typedef unsigned __int32  uint32_t;
-typedef unsigned __int64  uint64_t;
-
-typedef unsigned int        uintptr_t;
+#ifndef strcasecmp
+#define strcasecmp _strcmpi
+#endif
+#ifndef strncasecmp
+#define strncasecmp _strnicmp
+#endif
 
 #if !defined(TARGET_X360) || !defined(_SSIZE_T_DEFINED)
 typedef int ssize_t;
 #ifdef TARGET_X360
 #define _SSIZE_T_DEFINED
 #endif
-#endif
-
-#ifndef PRIdS
-#define PRIdS "Id"
-#endif
-
-#ifndef PRId64
-#ifdef _MSC_VER
-#define PRId64 "I64d"
-#endif
-#endif
-
-#ifndef strcasecmp
-#define strcasecmp _strcmpi
-#endif
-#ifndef strncasecmp
-#define strncasecmp _strnicmp
 #endif
 
 #ifndef va_copy
@@ -74,34 +53,8 @@ typedef int ssize_t;
 #define wcstoll  _wcstoi64
 #define wcstoull _wcstoui64
 
-#define ETIMEDOUT WSAETIMEDOUT
-
 extern "C" char * strptime(const char *buf, const char *fmt, struct tm *tm);
 extern "C" int strverscmp (const char *s1, const char *s2);
-
-#ifndef TARGET_X360
-/*! \brief This is nullptr implementation from C++11.
- It doesn't work for pointers from boost library. For
- that use boost built in method reset()
- */
-const                         /* this is a const object...     */
-class nullptr_t
-{
-public:
-   template<class T>          /* convertible to any type       */
-   operator T*() const        /* of null non-member            */
-      { return 0; }           /* pointer...                    */
-
-   template<class C, class T> /* or any type of null           */
-      operator T C::*() const /* member pointer...             */
-      { return 0; }
-
-private:
-   void operator&() const;    /* Can't take address of nullptr */
-
-} nullptr = {};               /* and whose name is nullptr     */
-
-#endif
 
 #include <sstream>
 namespace std

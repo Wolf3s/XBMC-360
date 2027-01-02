@@ -22,7 +22,11 @@
 
 #include <xtl.h>
 
+#ifdef TARGET_X360
+#include "Xbox360Keyboard.h"
+#else
 #include "XboxKeyboard.h"
+#endif
 
 class CKeyboard : public CLowLevelKeyboard
 {

@@ -70,7 +70,11 @@
 #include "network/Network.h"
 #include "GUIPassword.h"
 #include "music/MusicInfoLoader.h"
+#ifdef TARGET_X360
+#include "XB360VideoConfig.h"
+#else
 #include "XBVideoConfig.h"
+#endif
 #include "music/tags/MusicInfoTag.h"
 #include "guilib/GUIComponent.h"
 #include "guilib/GUIWindowManager.h"

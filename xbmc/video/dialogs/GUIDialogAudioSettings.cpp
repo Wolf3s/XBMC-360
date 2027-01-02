@@ -33,7 +33,9 @@
 #include "utils/log.h"
 #include "video/VideoDatabase.h"
 
+#ifndef TARGET_X360
 #include "XBAudioConfig.h"
+#endif
 
 #include <memory>
 #include <string>
@@ -74,7 +76,9 @@ void CGUIDialogAudioSettings::FrameMove()
     GetSettingsManager()->SetBool(SETTING_AUDIO_OUTPUT_TO_ALL_SPEAKERS, videoSettings.m_OutputToAllSpeakers);
     GetSettingsManager()->SetNumber(SETTING_AUDIO_DELAY,
                                     static_cast<double>(videoSettings.m_AudioDelay));
+#ifndef TARGET_X360
     GetSettingsManager()->SetBool(SETTING_AUDIO_PASSTHROUGH, CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH));
+#endif
   }
 
   CGUIDialogSettingsManualBase::FrameMove();
@@ -136,11 +140,13 @@ void CGUIDialogAudioSettings::OnSettingChanged(const boost::shared_ptr<const CSe
       appPlayer->SetAudioStream(m_audioStream); // Set the audio stream to the one selected
     }
   }
+#ifndef TARGET_X360
   else if (settingId == SETTING_AUDIO_PASSTHROUGH)
   {
     m_passthrough = boost::static_pointer_cast<const CSettingBool>(setting)->GetValue();
     CServiceBroker::GetSettingsComponent()->GetSettings()->SetBool(CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH, m_passthrough);
   }
+#endif
 }
 
 void CGUIDialogAudioSettings::OnSettingAction(const boost::shared_ptr<const CSetting>& setting)
@@ -270,12 +276,14 @@ void CGUIDialogAudioSettings::InitializeSettings()
   boost::shared_ptr<CSettingBool> settingOutputToAllSpeakers = AddToggle(groupAudio, SETTING_AUDIO_OUTPUT_TO_ALL_SPEAKERS, 252, SettingLevel::Basic, videoSettings.m_OutputToAllSpeakers);
   settingOutputToAllSpeakers->SetDependencies(depsAudioOutputPassthroughDisabled);
 
+#ifndef TARGET_X360
   // audio digital/analog setting
   if (g_audioConfig.HasDigitalOutput())
   {
     m_passthrough = CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH);
     AddToggle(groupAudio, SETTING_AUDIO_PASSTHROUGH, 348, SettingLevel::Basic, m_passthrough);
   }
+#endif
 
   // subtitle stream setting
   AddButton(groupSaveAsDefault, SETTING_AUDIO_MAKE_DEFAULT, 12376, SettingLevel::Basic);

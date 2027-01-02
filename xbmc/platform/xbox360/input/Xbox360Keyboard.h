@@ -21,12 +21,7 @@
  *
  */
 
-#ifdef TARGET_X360
 #include <xtl.h>
-#else
-#define DEBUG_KEYBOARD
-#include <xkbd.h>
-#endif
 
 class CLowLevelKeyboard
 {
@@ -42,25 +37,12 @@ public:
   bool GetAlt() { return m_bAlt;};
   bool GetRAlt() { return m_bRAlt;};
   char GetAscii() { return m_cAscii;};
-#ifdef TARGET_X360
   WCHAR GetUnicode() { return m_unicode; }
-#else
-  WCHAR GetUnicode() { return GetAscii();}; // FIXME HELPME is there any unicode feature available?
-#endif
   BYTE GetKey() { return m_VKey;};
   bool KeyHeld() const { return false; };
 
 private:
-#ifdef TARGET_X360
   WCHAR m_unicode;
-#else
-  // variables for mouse state
-  XINPUT_STATE m_KeyboardState[4*2];     // one for each port
-  HANDLE m_hKeyboardDevice[4*2];    // handle to each device
-  DWORD m_dwKeyboardPort;      // mask of ports that currently hold a keyboard
-  XINPUT_DEBUG_KEYSTROKE m_CurrentKeyStroke;
-#endif
-
   bool m_bShift;
   bool m_bCtrl;
   bool m_bAlt;

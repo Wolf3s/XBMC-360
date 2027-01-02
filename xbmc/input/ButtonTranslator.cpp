@@ -119,7 +119,9 @@ static const ActionMapping actions[] =
         {"audiodelayplus"    , ACTION_AUDIO_DELAY_PLUS},
         {"audionextlanguage" , ACTION_AUDIO_NEXT_LANGUAGE},
         {"nextresolution"    , ACTION_CHANGE_RESOLUTION},
+#ifndef TARGET_X360
         {"audiotoggledigital", ACTION_TOGGLE_DIGITAL_ANALOG},
+#endif
         {"number0"           , REMOTE_0},
         {"number1"           , REMOTE_1},
         {"number2"           , REMOTE_2},

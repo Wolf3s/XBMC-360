@@ -46,6 +46,7 @@ void CApplicationSettingsHandling::RegisterSettings()
   settingsMgr->RegisterSettingsHandler(this);
 
   std::set<std::string> temp;
+#ifndef TARGET_X360
   temp.insert(CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH);
   temp.insert(CSettings::SETTING_AUDIOOUTPUT_AACPASSTHROUGH);
   temp.insert(CSettings::SETTING_AUDIOOUTPUT_AC3PASSTHROUGH);
@@ -53,6 +54,7 @@ void CApplicationSettingsHandling::RegisterSettings()
   temp.insert(CSettings::SETTING_AUDIOOUTPUT_MP1PASSTHROUGH);
   temp.insert(CSettings::SETTING_AUDIOOUTPUT_MP2PASSTHROUGH);
   temp.insert(CSettings::SETTING_AUDIOOUTPUT_MP3PASSTHROUGH);
+#endif
   temp.insert(CSettings::SETTING_KARAOKE_EXPORT);
   temp.insert(CSettings::SETTING_KARAOKE_IMPORT);
   temp.insert(CSettings::SETTING_KARAOKE_PORT_ONE_VOICEMASK);
@@ -148,6 +150,7 @@ void CApplicationSettingsHandling::OnSettingChanged(const boost::shared_ptr<cons
   if (appXbox->OnSettingChanged(*setting))
     return;
 
+#ifndef TARGET_X360
   const std::string& settingId = setting->GetId();
 
   if (settingId == CSettings::SETTING_AUDIOOUTPUT_PASSTHROUGH)
@@ -175,6 +178,7 @@ void CApplicationSettingsHandling::OnSettingChanged(const boost::shared_ptr<cons
   {
     CServiceBroker::GetAppMessenger()->PostMsg(TMSG_MEDIA_RESTART);
   }
+#endif
 }
 
 void CApplicationSettingsHandling::OnSettingAction(const boost::shared_ptr<const CSetting>& setting)

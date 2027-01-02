@@ -31,11 +31,11 @@
 #define FRAME_RATE_CONVERT      1
 #define FRAME_RATE_USE_PAL60    2
 
-class XBVideoConfig : public ISettingsHandler
+class XB360VideoConfig : public ISettingsHandler
 {
 public:
-  XBVideoConfig();
-  ~XBVideoConfig();
+  XB360VideoConfig();
+  ~XB360VideoConfig();
 
   virtual void OnSettingsLoaded();
 
@@ -83,9 +83,8 @@ private:
   bool bHasNTSC;
 #ifdef TARGET_X360
   XVIDEO_MODE m_videoMode;
-#else
-  DWORD m_dwVideoFlags;
 #endif
+  DWORD m_dwVideoFlags;
 };
 
-extern XBVideoConfig g_videoConfig;
+extern XB360VideoConfig g_videoConfig;

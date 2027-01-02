@@ -1084,6 +1084,7 @@ bool CApplication::OnAction(const CAction &action)
     return true;
   }
 
+#ifndef TARGET_X360
   if (action.GetID() == ACTION_TOGGLE_DIGITAL_ANALOG)
   {
     const boost::shared_ptr<CSettings> settings = CServiceBroker::GetSettingsComponent()->GetSettings();
@@ -1097,6 +1098,7 @@ bool CApplication::OnAction(const CAction &action)
     }
     return true;
   }
+#endif
 
   // Check for global volume control
   if ((action.GetAmount() && (action.GetID() == ACTION_VOLUME_UP || action.GetID() == ACTION_VOLUME_DOWN)) || action.GetID() == ACTION_VOLUME_SET)
